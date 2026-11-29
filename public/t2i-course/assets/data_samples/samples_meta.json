@@ -1,0 +1,35 @@
+[
+  {
+    "id": 0,
+    "file": "sample_0_orig.webp",
+    "dataset": "SPRIGHT-T2I/spright_coco",
+    "split": "train",
+    "row_idx": 0,
+    "orig_resolution": "400x400",
+    "crop_resolution": "512x512",
+    "short_caption": "A bicycle replica with a clock as the front wheel.",
+    "dense_caption": "A bicycle wheel is attached to a clock, with the clock being larger than the wheel. The clock is positioned in front of the wheel, and the wheel is located behind the clock. The bicycle wheel is also positioned next to the clock, creating a unique and interesting visual arrangement."
+  },
+  {
+    "id": 1,
+    "file": "sample_1_orig.webp",
+    "dataset": "SPRIGHT-T2I/spright_coco",
+    "split": "train",
+    "row_idx": 1,
+    "orig_resolution": "640x480",
+    "crop_resolution": "512x512",
+    "short_caption": "A black Honda motorcycle parked in front of a garage.",
+    "dense_caption": "A black motorcycle is parked in a yard, with a house in the background. The motorcycle is positioned on the grass, with the front wheel closer to the viewer and the back wheel further away. The house is located behind the motorcycle, with the yard providing a space for the motorcycle to be parked. The motorcycle is relatively large compared to the house, as it occupies a significant portion of the yard."
+  },
+  {
+    "id": 2,
+    "file": "sample_2_orig.webp",
+    "dataset": "SPRIGHT-T2I/spright_coco",
+    "split": "train",
+    "row_idx": 2,
+    "orig_resolution": "640x480",
+    "crop_resolution": "512x512",
+    "short_caption": "This is a blue and white bathroom with a wall sink and a lifesaver on the wall.",
+    "dense_caption": "The image features a bathroom with a sink and a vase on the counter. The sink is located on the left side of the room, while the vase is positioned slightly to the right of the sink. The sink is relatively small compared to the vase, which is a noticeable object in the scene."
+  }
+]

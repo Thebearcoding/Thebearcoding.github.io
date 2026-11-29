@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>模块 2：从 DDPM 弯道去噪到 Rectified Flow 直线流匹配与 Time-Shift · athebear</title>
+  <style>
+:root{
+  --bg:#f2efe7; --paper:#fbf9f3; --ink:#231e16; --mute:#756d5f; --line:#ddd6c8;
+  --mus:#f4b829; --tom:#ef6a4c; --mint:#93d3b0; --cob:#76a0e2; --blu:#f3a6bb;
+  --code-bg:#1e2220; --code-fg:#f3efe4;
+  --sans:"PingFang SC","Noto Sans SC","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.78 var(--sans);overflow-x:hidden;
+  background-image:radial-gradient(rgba(35,30,22,.045) 1px, transparent 0);background-size:20px 20px}
+a{color:var(--ink);text-decoration-color:var(--mus);text-decoration-thickness:2px;text-underline-offset:3px}
+a:hover{background:rgba(244,184,41,.22)}
+code,.mono{font-family:var(--mono);font-size:.87em;background:#ebe5d6;padding:1.5px 5.5px;border-radius:4px;border:1px solid #d9d1c0}
+pre code{background:none;border:none;padding:0;font-size:inherit;color:inherit}
+h1,h2,h3,h4{line-height:1.34;margin:0;letter-spacing:-.01em}
+p{margin:.6em 0}
+ul,ol{padding-left:1.35em;margin:.55em 0}
+li{margin:.28em 0}
+img.fig-img{width:100%;height:auto;display:block;border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);background:var(--paper);margin:12px 0}
+
+/* Top sticky bar */
+.topbar{border-bottom:1.5px solid var(--ink);background:#ebe6d8;padding:9px 22px;position:sticky;top:0;z-index:40}
+.topbar-in{max-width:1300px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px}
+.nav-pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+a.pill,button.pill{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--ink);background:var(--paper);border:1.5px solid var(--ink);border-radius:999px;padding:3.5px 11px;text-decoration:none;box-shadow:2px 2px 0 var(--ink);display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+a.pill:hover,button.pill:hover{background:var(--mus);transform:translate(-1px,-1px)}
+a.pill.active{background:var(--ink);color:var(--bg);box-shadow:none}
+a.pill.home{background:var(--mus)}
+
+/* Layout with sticky left TOC */
+.layout{display:grid;grid-template-columns:220px minmax(0,1000px);gap:38px;max-width:1300px;margin:0 auto;padding:0 26px 84px}
+nav.toc{position:sticky;top:60px;align-self:start;margin-top:30px;font-size:13.5px;max-height:calc(100vh - 80px);overflow-y:auto}
+nav.toc .toc-title{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+nav.toc ol{list-style:none;padding:0;margin:0;border-left:1.5px solid var(--line)}
+nav.toc li{margin:0}
+nav.toc a{display:block;padding:5px 0 5px 12px;margin-left:-1.5px;border-left:3px solid transparent;text-decoration:none;color:var(--mute);line-height:1.45}
+nav.toc a:hover{color:var(--ink);background:none}
+nav.toc a.on{color:var(--ink);border-left-color:var(--mus);font-weight:700}
+nav.toc .n{font-family:var(--mono);font-size:11px;margin-right:5px;opacity:.8}
+nav.toc .mod-box{margin-top:18px;padding:12px;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;box-shadow:2px 2px 0 var(--ink)}
+nav.toc .mod-box .mt{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--mute);margin-bottom:6px}
+nav.toc .mod-box a{border:none;padding:3px 0;margin:0;font-size:12.8px;color:var(--ink)}
+nav.toc .mod-box a.cur{font-weight:700;text-decoration:underline;text-decoration-color:var(--mus)}
+
+main{min-width:0}
+.hero{padding-top:32px}
+.kicker{font-family:var(--mono);font-size:12.5px;color:var(--mute);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hero h1{font-size:30px;margin:10px 0 12px}
+.hero .lead-box{font-size:16.2px;background:var(--paper);border:1.5px solid var(--ink);border-radius:12px;padding:14px 18px;box-shadow:3px 3px 0 var(--ink)}
+
+section{padding-top:42px;scroll-margin-top:64px}
+.sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.sec-no{font-family:var(--mono);font-size:12px;font-weight:700;background:var(--ink);color:var(--bg);border-radius:6px;padding:2px 8px}
+h2{font-size:23.5px}
+h3{font-size:18.5px;margin:22px 0 9px}
+h4{font-size:15.8px;margin:14px 0 6px}
+.lede{color:var(--mute);margin:2px 0 14px;font-size:14.8px}
+
+/* Cards, badges, callouts, formulas */
+.card{background:var(--paper);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);border-radius:12px;padding:18px 20px;margin:12px 0}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tag{display:inline-block;font-family:var(--mono);font-size:11.8px;font-weight:700;line-height:1.5;border:1.5px solid var(--ink);border-radius:999px;padding:1px 9px;background:var(--paper);white-space:nowrap}
+.tag.y{background:var(--mus)} .tag.t{background:var(--tom);color:#fff} .tag.m{background:var(--mint)} .tag.c{background:var(--cob);color:#fff} .tag.b{background:var(--blu)}
+.note{border-left:4px solid var(--mus);background:rgba(244,184,41,.14);padding:11px 15px;border-radius:0 9px 9px 0;margin:12px 0;font-size:14.8px}
+.note.mint{border-left-color:var(--mint);background:rgba(147,211,176,.22)}
+.note.warn{border-left-color:var(--tom);background:rgba(239,106,76,.13)}
+.note.cob{border-left-color:var(--cob);background:rgba(118,160,226,.15)}
+.eq{font-family:var(--mono);font-size:14.2px;background:#f5f1e4;border:1.5px dashed var(--ink);border-radius:9px;padding:11px 15px;margin:11px 0;overflow-x:auto;line-height:1.85}
+.hl{background:linear-gradient(transparent 58%,rgba(244,184,41,.52) 58%);padding:0 2px}
+.muted{color:var(--mute)} .small{font-size:13.8px}
+
+/* Annotated Source Code Block */
+.code-walk{border:1.5px solid var(--ink);border-radius:12px;overflow:hidden;box-shadow:3px 3px 0 var(--ink);margin:16px 0;background:var(--paper)}
+.code-hdr{background:var(--ink);color:var(--bg);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:12.5px}
+.code-hdr .path{color:var(--mus);font-weight:700}
+.code-hdr .lines{color:#cfc8b8;font-size:11.8px}
+.code-split{display:grid;grid-template-columns:minmax(0,1fr)}
+.code-split pre{margin:0;padding:14px 18px;background:var(--code-bg);color:var(--code-fg);font:13px/1.66 var(--mono);overflow-x:auto;border-bottom:1.5px solid var(--ink)}
+.code-split .ann{padding:14px 18px;font-size:14.5px;background:var(--paper)}
+.code-split .ann h4{margin:0 0 8px;font-size:14.8px;font-family:var(--mono)}
+.code-split .ann ul{margin:0;padding-left:1.2em}
+.code-split .ann li{margin:.35em 0}
+.ln{color:#7c827d;user-select:none;display:inline-block;width:32px;text-align:right;margin-right:10px;font-size:11.5px}
+.kw{color:#ff9e7d;font-weight:600} .cm{color:#8fa194;font-style:italic} .fn{color:#8ad4ff} .st{color:#b5e8a4} .nu{color:#f7cb66}
+
+/* Tables */
+.tblwrap{border:1.5px solid var(--ink);border-radius:12px;overflow-x:auto;box-shadow:3px 3px 0 var(--ink);margin:14px 0;background:var(--paper)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+.tbl th{background:var(--ink);color:var(--bg);font-weight:600;font-size:12.8px;font-family:var(--mono);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:none}
+
+/* Interactive Sandbox Box */
+.sbx{background:#f7f3e8;border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);padding:18px 20px;margin:18px 0}
+.sbx-hdr{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:9px;border-bottom:1.5px dashed var(--ink)}
+.sbx-title{font-weight:800;font-size:16.5px;display:flex;align-items:center;gap:8px}
+.sbx-ctrl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0;max-width:100%}
+.sbx-ctrl label{font-family:var(--mono);font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%}
+.sbx input[type=range]{accent-color:var(--ink);cursor:pointer;max-width:100%}
+.sbx select{font:600 12.5px var(--mono);background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);border-radius:8px;padding:4px 8px;max-width:100%}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:10px 0}
+.kpi{background:var(--paper);border:1.5px solid var(--ink);border-radius:9px;padding:8px 11px}
+.kpi .k{font-family:var(--mono);font-size:11px;color:var(--mute);text-transform:uppercase}
+.kpi .v{font-family:var(--mono);font-size:18px;font-weight:800;margin-top:2px}
+canvas.sbx-cv{width:100%;max-width:100%;height:auto;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;display:block}
+
+/* Embed iframe for 3D Figure */
+.fig-frame-wrap{background:#f2efe7;border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);overflow:hidden;margin:14px 0}
+.fig-frame-bar{background:var(--ink);color:var(--bg);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:12.5px;flex-wrap:wrap;gap:8px}
+.fig-frame-bar a{color:var(--mus);text-decoration:none;font-weight:700}
+iframe.synth-iframe{width:100%;height:780px;border:0;display:block;background:#f2efe7}
+
+/* Schedule checklist & Bottom Prev/Next Nav */
+.sched-item{display:grid;grid-template-columns:auto 125px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sched-item:last-child{border-bottom:none}
+.sched-item input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink);cursor:pointer}
+.sched-item.done{opacity:.68;background:rgba(147,211,176,.14)}
+.pager{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:44px;padding-top:20px;border-top:1.5px solid var(--ink)}
+.pager a{background:var(--paper);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);border-radius:11px;padding:11px 16px;text-decoration:none;font-weight:700;min-width:210px}
+.pager a:hover{background:var(--mus)}
+.pager .dir{display:block;font-family:var(--mono);font-size:11.5px;color:var(--mute);font-weight:600}
+
+/* Details Quiz Card */
+details.qa{background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:11px 15px;margin:10px 0;box-shadow:2px 2px 0 var(--ink)}
+details.qa summary{cursor:pointer;font-weight:700;font-size:15.2px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
+details.qa summary::-webkit-details-marker{display:none}
+details.qa summary::after{content:"展开解析 ▾";font-family:var(--mono);font-size:11.5px;background:var(--mus);border:1px solid var(--ink);border-radius:999px;padding:1px 8px;flex-shrink:0}
+details.qa[open] summary::after{content:"收起 ▴";background:var(--mint)}
+details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:14.6px}
+
+@media (max-width:960px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:12px;padding:0 14px 64px}
+  .topbar{padding:8px 14px}
+  .hero h1{font-size:23px}
+  h2{font-size:20px}
+  nav.toc{position:static;margin-top:14px;max-height:none;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:10px 12px}
+  nav.toc ol{display:flex;flex-wrap:wrap;gap:6px;border-left:none}
+  nav.toc a{border:1px solid var(--ink);border-radius:999px;padding:2px 9px;margin:0;font-size:12px;background:#f5f1e6}
+  nav.toc a.on{background:var(--mus);border-left-width:1px}
+  nav.toc .mod-box{display:none}
+  .g2,.g3{grid-template-columns:minmax(0,1fr)}
+  .sched-item{grid-template-columns:auto minmax(0,1fr);gap:8px}
+  iframe.synth-iframe{height:820px}
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-in">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <a class="pill" href="https://athebear.com/teaching/" style="background:#ebe5d6">← 教学主页</a>
+        <b>文生图一日速通 (Flow × MMDiT)</b>
+      </div>
+      <div class="nav-pills">
+        <a class='pill home' href='index.html'>总控台 &amp; 3D 机器</a>
+      <a class='pill' href='m1-data-vae.html'>M1 数据·VAE·切块</a>
+      <a class='pill active' href='m2-ddpm-rf.html'>M2 流匹配·TimeShift</a>
+      <a class='pill' href='m3-minrf.html'>M3 minRF 源码</a>
+      <a class='pill' href='m4-flux-mmdit.html'>M4 FLUX·MMDiT</a>
+      <a class='pill' href='m5-cfg-distill-kontext.html'>M5 CFG·蒸馏·Kontext</a>
+      <a class='pill' href='m6-frontier-2026.html'>M6 2026前沿·自测</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="本页目录">
+      <div class="toc-title">本节目录</div>
+      <ol>
+        <li><a href='#math-compare'><span class='n'>2.1</span>三行公式彻底看懂</a></li>
+        <li><a href='#logit-normal-timeshift'><span class='n'>2.2</span>训练与采样最关键的两个工程锦囊</a></li>
+        <li><a href='#sandbox-ode'><span class='n'>2.3</span>交互实验</a></li>
+      </ol>
+      <div class="mod-box">
+        <div class="mt">全天模块切换</div>
+        <a class='' href='index.html'>• 总控台 &amp; 3D 机器</a>
+        <a class='' href='m1-data-vae.html'>• M1 数据·VAE·切块</a>
+        <a class='cur' href='m2-ddpm-rf.html'>• M2 流匹配·TimeShift</a>
+        <a class='' href='m3-minrf.html'>• M3 minRF 源码</a>
+        <a class='' href='m4-flux-mmdit.html'>• M4 FLUX·MMDiT</a>
+        <a class='' href='m5-cfg-distill-kontext.html'>• M5 CFG·蒸馏·Kontext</a>
+        <a class='' href='m6-frontier-2026.html'>• M6 2026前沿·自测</a>
+      </div>
+    </nav>
+
+    <main>
+      <div class="hero">
+        <div class="kicker"><span>10:15–11:45 · MODULE 02 · FROM DDPM SDE TO RECTIFIED FLOW ODE</span></div>
+        <h1>模块 2：从 DDPM 弯道去噪到 Rectified Flow 直线流匹配与 Time-Shift</h1>
+        <div class="lead-box">很多同学被扩散模型论文里的随机微分方程（SDE）、变分下界（ELBO）、<code>α_t / ᾱ_t / β_t</code> 绕晕了整整一周。好消息是：<b>现代旗舰模型（SD3、FLUX、SANA、Qwen-Image、Seedream）统统抛弃了那套复杂的方差保持系数，改用小学生都能心算求导的线性插值——Rectified Flow（矫正流 / 流匹配）！</b></div>
+      </div>
+
+      
+    <section id="math-compare">
+      <div class="sec-head">
+        <span class="sec-no">2.1</span>
+        <h2>三行公式彻底看懂：为什么直线流匹配能彻底取代 DDPM？</h2>
+      </div>
+      <p class="lede">约定符号统一按 minRF 与 FLUX 源码：t=0 是干净数据集潜变量 x_0，t=1 是纯标准高斯噪声 z_1 ~ N(0, I)。（注：部分早期数学论文把 0 和 1 反过来写，看代码时认准 t=1 是纯噪声即可！）</p>
+      
+<div class="grid g2">
+  <div class="card" style="margin:0">
+    <span class="tag t">旧范式 · DDPM (Ho et al., 2020)</span>
+    <h4>球面余弦/方差保持曲线插值</h4>
+    <div class="eq">
+      x_t = √(ᾱ_t) · x_0 + √(1 - ᾱ_t) · ε, &nbsp; ε ~ N(0, I)<br>
+      Loss = E[ ‖ ε - ε_θ(x_t, t) ‖² ]
+    </div>
+    <ul class="small">
+      <li><b>为什么路径是弯的？</b> 为了保持每个时刻总方差恒为 1（<code>(√ᾱ_t)² + (√(1-ᾱ_t))² = 1</code>），系数走在四分之一圆弧上。</li>
+      <li><b>致命代价：</b>轨迹有曲率！你在 <code>t=0.8</code> 算出切线方向往外迈一大步，点直接飞出圆弧流形外，所以必须走 25～50 小步或上二阶/三阶 DPM-Solver++。</li>
+      <li><b>端点数值病态：</b>在 <code>t→1</code> 时 <code>ᾱ_T</code> 往往除不尽留一点底噪（Zero Terminal SNR 漏洞），导致早期 SD1.5 很难画出纯黑夜空或纯白背景。</li>
+    </ul>
+  </div>
+  <div class="card" style="margin:0">
+    <span class="tag m">新范式 · Rectified Flow (Liu et al., ICLR 2023)</span>
+    <h4>欧氏空间两点之间，线段最短！</h4>
+    <div class="eq">
+      z_t = (1 - t) · x_0 + t · z_1, &nbsp; z_1 ~ N(0, I), &nbsp; t ∈ [0, 1]<br>
+      dz_t / dt = z_1 - x_0 &nbsp; (对 t 求导，速度恒定不变！)<br>
+      Loss = E[ ‖ (z_1 - x_0) - v_θ(z_t, t, c) ‖² ]
+    </div>
+    <ul class="small">
+      <li><b>零跳步推导：</b>对 <code>z_t = (1 - t)x_0 + t·z_1</code> 关于时间 <code>t</code> 求一阶导数，立刻得到条件速度向量 <code>v = dz_t / dt = z_1 - x_0</code>！</li>
+      <li><b>采样怎么退回 <code>x_0</code>？</b> 既然从 <code>t=0</code> 走到 <code>t=1</code> 的导数是 <code>+v</code>，那推理时从纯噪声 <code>t=1.0</code> 倒退回 <code>t=0.0</code>（步长 <code>Δt = t_prev - t_curr &lt; 0</code>），每一步只需：<br>
+      <span class="hl"><code>z_{t - dt} = z_t - dt · v_θ(z_t, t, c)</code></span>（一阶显式欧拉积分！）。</li>
+      <li><b>严格端点：</b><code>t=1</code> 时 <code>100%</code> 纯高斯噪声无残留；<code>t=0</code> 时 <code>100%</code> 纯原图。路径越直，单步欧拉截断误差越小！</li>
+    </ul>
+  </div>
+</div>
+<img class="fig-img" src="assets/data_samples/ddpm_vs_rf_strip.webp" alt="DDPM vs Rectified Flow Pixel Trajectory">
+
+    </section>
+    <section id="logit-normal-timeshift">
+      <div class="sec-head">
+        <span class="sec-no">2.2</span>
+        <h2>训练与采样最关键的两个工程锦囊：Logit-Normal 采样与动态 Time-Shift</h2>
+      </div>
+      <p class="lede">光把公式改成直线还不够——SD3 论文通过大规模消融发现，谁掌握了时间步 t 的算力分配，谁就能白捡一大截 FID 和美学分。</p>
+      
+<div class="card">
+  <h4>锦囊一（训练期）：Logit-Normal 时间采样（见 <code>minRF/rf.py:L14–16</code>）</h4>
+  <p>思考一个问题：在 <code>t ≈ 0.01</code>（几乎已经是高清原图，随便猜猜都能对齐）和 <code>t ≈ 0.99</code>（几乎全是雪花噪点，神仙也猜不出具体哪片树叶，最优解退化为数据集均值 <code>0 - E[x_0]</code>）这两个极端，模型其实学不到多少高价值语义结构；<b>真正决定主体构图、手脚结构、文字排版的硬骨头全集中在 <code>t ∈ [0.3, 0.7]</code> 的中段相变区！</b></p>
+  <div class="eq">
+    nt = torch.randn((batch_size,)) &nbsp;&nbsp;# 标准正态 N(0, 1)，密集落在 0 附近<br>
+    t  = torch.sigmoid(nt)          &nbsp;&nbsp;# 经 Sigmoid 映射到 (0, 1)，概率密度在 t = 0.5 处筑起钟形高峰，两端平滑归零！
+  </div>
+  <img class="fig-img" src="assets/data_samples/minrf_repo_evidence.webp" alt="minRF Uniform vs Logit-Normal and CIFAR GIF">
+</div>
+
+<div class="code-walk">
+  <div class="code-hdr">
+    <span class="path">📄 black-forest-labs/flux · src/flux/sampling.py</span>
+    <span class="lines">Lines 277–305 (time_shift, get_lin_function &amp; get_schedule)</span>
+  </div>
+  <div class="code-split">
+    <pre><code><span class='ln'>277</span>def time_shift(mu: float, sigma: float, t: Tensor):
+<span class='ln'>278</span>    return math.exp(mu) / (math.exp(mu) + (1 / t - 1) ** sigma)
+<span class='ln'>281</span>def get_lin_function(x1: float = 256, y1: float = 0.5, x2: float = 4096, y2: float = 1.15):
+<span class='ln'>284</span>    m = (y2 - y1) / (x2 - x1)
+<span class='ln'>285</span>    b = y1 - m * x1
+<span class='ln'>286</span>    return lambda x: m * x + b
+<span class='ln'>289</span>def get_schedule(num_steps: int, image_seq_len: int, base_shift=0.5, max_shift=1.15, shift=True):
+<span class='ln'>297</span>    timesteps = torch.linspace(1, 0, num_steps + 1)
+<span class='ln'>300</span>    if shift:
+<span class='ln'>302</span>        mu = get_lin_function(y1=base_shift, y2=max_shift)(image_seq_len)
+<span class='ln'>303</span>        timesteps = time_shift(mu, 1.0, timesteps)
+<span class='ln'>305</span>    return timesteps.tolist()</code></pre>
+    <div class="ann">
+      <h4>🔍 为什么分辨率越高，时间表越要往 t→1（高噪端）挤？</h4>
+      <ul><li><b>直觉一秒懂：</b>拿同一个混合比例 <code>t = 0.5</code>（一半原图加一半独立像素高斯噪声）去盖一张 <code>256×256</code> 的小图和一张 <code>2048×2048</code> 的巨幅图——把巨幅图眯起眼睛缩回同样视野时，相邻 64 个像素的独立噪声平均抵消了，整张大图的全局轮廓在 <code>t=0.5</code> 依然清晰可见（<b>高分辨率天然冗余度高，破坏全局结构需要更高比例的噪声</b>）！</li><li><b>公式行为：</b>当 <code>sigma=1.0</code> 时，<code>time_shift(μ, 1, t) = e^μ·t / (1 + (e^μ - 1)·t)</code>。只要 <code>μ &gt; 0</code>，所有中间刻度都会被推高（例如原 <code>t=0.5</code> 在 <code>4096</code> Token 下被推到 <code>t' = e^1.15 / (e^1.15 + 1) ≈ 0.76</code>），强迫采样器在前期多花步数把大图的宏观构图定准！</li><li><b>特例（<code>cli_kontext.py:L308</code>）：</b>唯独 4 步蒸馏版 <code>flux-schnell</code> 设 <code>shift=False</code>，因为它固定了极少步数的直线跳点。</li></ul>
+    </div>
+  </div>
+</div>
+
+
+    </section>
+    <section id="sandbox-ode">
+      <div class="sec-head">
+        <span class="sec-no">2.3</span>
+        <h2>交互实验：亲手拖动步数 N 与分辨率，对比直线流与曲线流的欧拉误差</h2>
+      </div>
+      <p class="lede">把采样步数拉到 N=2 或 N=4，切换 Rectified Flow 与 DDPM，一眼看懂少步生成的物理根源。</p>
+      
+<div class="sbx" id="sbx-flow">
+  <div class="sbx-hdr">
+    <div class="sbx-title"><span class="tag m">交互沙盒 02</span> Rectified Flow 直线 vs DDPM 曲线积分 &amp; FLUX 分辨率动态 <code>time_shift</code></div>
+    <span class="small muted">对应源码：<code>minRF/rf.py:L21-44</code> &amp; <code>flux/sampling.py:L277-305</code></span>
+  </div>
+  <div class="sbx-ctrl">
+    <label>轨迹方程：
+      <select id="sf-mode">
+        <option value="rf" selected>Rectified Flow 直线 z_t = (1-t)x_0 + t·z_1</option>
+        <option value="ddpm">DDPM 余弦曲线 x_t = √ᾱ_t x_0 + √(1-ᾱ_t) z_1</option>
+      </select>
+    </label>
+    <label>Euler 采样步数 N：<input type="range" id="sf-steps" min="1" max="20" step="1" value="6"> <span id="sf-steps-v" class="mono">6 步</span></label>
+    <label>图像 Token 长度 (触发 FLUX time_shift)：
+      <select id="sf-seq">
+        <option value="0">不偏移 (minRF 均匀 dt, shift=False)</option>
+        <option value="256">256 Tokens (512px, μ=0.50)</option>
+        <option value="1024" selected>1024 Tokens (1024px, μ=0.63)</option>
+        <option value="4096">4096 Tokens (2048px, μ=1.15 重度偏向高噪区)</option>
+      </select>
+    </label>
+  </div>
+  <canvas id="sf-cv" class="sbx-cv" width="920" height="330"></canvas>
+  <div class="kpi-row">
+    <div class="kpi"><div class="k">偏移参数 μ (get_lin_function)</div><div class="v" id="sf-k-mu">-</div></div>
+    <div class="kpi"><div class="k">时间刻度序列 timesteps[0..N]</div><div class="v" id="sf-k-ts" style="font-size:12.5px;line-height:1.4">-</div></div>
+    <div class="kpi"><div class="k">粗糙步长终点误差 ‖z_end - x_0‖</div><div class="v" id="sf-k-err">-</div></div>
+  </div>
+</div>
+<script>
+(() => {
+  const cv = document.getElementById('sf-cv'), ctx = cv.getContext('2d');
+  const elM = document.getElementById('sf-mode'), elS = document.getElementById('sf-steps'), elQ = document.getElementById('sf-seq');
+  const pairs = [
+    { z1:[-0.82, 0.72], x0:[0.76, 0.58], col:'#ef6a4c' },
+    { z1:[-0.75, 0.15], x0:[0.72, 0.18], col:'#5a82c6' },
+    { z1:[-0.84,-0.45], x0:[0.78,-0.52], col:'#2a8c5a' },
+    { z1:[-0.68,-0.78], x0:[0.69,-0.20], col:'#c88a14' }
+  ];
+  function timeShift(mu, t){
+    if (t <= 0) return 0; if (t >= 1) return 1;
+    const em = Math.exp(mu);
+    return em / (em + (1 / t - 1));
+  }
+  function getSchedule(N, seqLen){
+    const raw = Array.from({length: N + 1}, (_, i) => 1 - i / N);
+    if (!seqLen) return { mu: 0, ts: raw };
+    const m = (1.15 - 0.5) / (4096 - 256), b = 0.5 - m * 256;
+    const mu = m * seqLen + b;
+    return { mu, ts: raw.map(t => timeShift(mu, t)) };
+  }
+  // Exact curve position and tangent
+  function exactPos(p, t, mode){
+    if (mode === 'rf'){
+      return [(1 - t)*p.x0[0] + t*p.z1[0], (1 - t)*p.x0[1] + t*p.z1[1]];
+    }
+    const ang = t * Math.PI * 0.5;
+    const a = Math.cos(ang), b = Math.sin(ang);
+    const bend = Math.sin(t * Math.PI) * 0.42;
+    return [a*p.x0[0] + b*p.z1[0], a*p.x0[1] + b*p.z1[1] + bend];
+  }
+  function velocityAt(pos, p, t, mode){
+    if (mode === 'rf'){
+      // Straight-line conditional vector field dz/dt = z1 - x0 (constant!)
+      return [p.z1[0] - p.x0[0], p.z1[1] - p.x0[1]];
+    }
+    // Curved manifold tangent dz/dt; finite Euler step along tangent drifts off high-curvature arc!
+    const eps = 1e-3, tA = Math.min(1, t + eps), tB = Math.max(0, t - eps);
+    const pA = exactPos(p, tA, 'ddpm'), pB = exactPos(p, tB, 'ddpm');
+    const tang = [(pA[0] - pB[0]) / (tA - tB), (pA[1] - pB[1]) / (tA - tB)];
+    const ideal = exactPos(p, t, 'ddpm');
+    // Slight score attraction back toward manifold + tangent curvature
+    return [tang[0] + 0.5*(pos[0] - ideal[0]), tang[1] + 0.5*(pos[1] - ideal[1])];
+  }
+  function draw(){
+    const mode = elM.value, N = +elS.value, seq = +elQ.value;
+    document.getElementById('sf-steps-v').textContent = N + ' 步';
+    const { mu, ts } = getSchedule(N, seq);
+    document.getElementById('sf-k-mu').textContent = seq ? mu.toFixed(3) : '0.000 (线性均匀)';
+    document.getElementById('sf-k-ts').textContent = ts.map(v => v.toFixed(2)).join(' → ');
+
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    const W = cv.width, H = cv.height, padX = 70, topH = 250;
+    const toScreen = ([x, y]) => [padX + (x + 1) * 0.5 * (W - 2*padX), 24 + (1 - (y + 1)*0.5) * (topH - 36)];
+
+    // Zone labels
+    ctx.fillStyle = 'rgba(118,160,226,.13)'; ctx.fillRect(20, 14, 155, topH - 16);
+    ctx.fillStyle = 'rgba(147,211,176,.18)'; ctx.fillRect(W - 175, 14, 155, topH - 16);
+    ctx.fillStyle = '#231e16'; ctx.font = 'bold 12.5px Menlo, monospace';
+    ctx.fillText('t = 1.0 高斯噪声 z1', 30, 32);
+    ctx.fillText('t = 0.0 真实元图 x0', W - 166, 32);
+
+    let errSum = 0;
+    pairs.forEach(p => {
+      // Dashed ground-truth manifold path
+      ctx.beginPath();
+      for (let k = 0; k <= 60; k++){
+        const [sx, sy] = toScreen(exactPos(p, 1 - k/60, mode));
+        k === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy);
+      }
+      ctx.strokeStyle = 'rgba(35,30,22,.25)'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.6; ctx.stroke(); ctx.setLineDash([]);
+
+      // Integrate discrete Euler ODE: img = img + (t_prev - t_curr) * pred  (flux/sampling.py:L351)
+      let cur = [...p.z1];
+      const pts = [cur];
+      for (let i = 0; i < N; i++){
+        const tCurr = ts[i], tPrev = ts[i + 1];
+        const v = velocityAt(cur, p, tCurr, mode);
+        cur = [cur[0] + (tPrev - tCurr) * v[0], cur[1] + (tPrev - tCurr) * v[1]];
+        pts.push(cur);
+      }
+      errSum += Math.hypot(cur[0] - p.x0[0], cur[1] - p.x0[1]);
+
+      ctx.beginPath();
+      pts.forEach((pt, idx) => {
+        const [sx, sy] = toScreen(pt);
+        idx === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy);
+      });
+      ctx.strokeStyle = p.col; ctx.lineWidth = 2.6; ctx.stroke();
+
+      pts.forEach((pt, idx) => {
+        const [sx, sy] = toScreen(pt);
+        ctx.beginPath(); ctx.arc(sx, sy, idx === N ? 5.5 : 3.5, 0, Math.PI*2);
+        ctx.fillStyle = idx === N ? p.col : '#fbf9f3'; ctx.fill();
+        ctx.strokeStyle = '#231e16'; ctx.lineWidth = 1.5; ctx.stroke();
+      });
+      // Target star circle
+      const [tx, ty] = toScreen(p.x0);
+      ctx.beginPath(); ctx.arc(tx, ty, 7.5, 0, Math.PI*2);
+      ctx.strokeStyle = '#231e16'; ctx.lineWidth = 2; ctx.stroke();
+    });
+
+    // Bottom Time-Shift ruler (t=1.0 -> t=0.0)
+    const ry = 292, rx0 = padX, rx1 = W - padX;
+    ctx.strokeStyle = '#231e16'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(rx0, ry); ctx.lineTo(rx1, ry); ctx.stroke();
+    ctx.font = '11.5px Menlo, monospace'; ctx.fillStyle = '#756d5f';
+    ctx.fillText('时间轴刻度 (注意高分辨率 time_shift 如何把采样点挤向左侧高噪构图区 t≈1)：', rx0, ry - 16);
+    ts.forEach((t, idx) => {
+      const x = rx0 + (1 - t) * (rx1 - rx0);
+      ctx.beginPath(); ctx.moveTo(x, ry - 7); ctx.lineTo(x, ry + 7);
+      ctx.strokeStyle = '#ef6a4c'; ctx.lineWidth = 2.2; ctx.stroke();
+      if (N <= 10 || idx % 2 === 0 || idx === N){
+        ctx.fillStyle = '#231e16';
+        ctx.fillText(t.toFixed(2), x - 13, ry + 21);
+      }
+    });
+
+    const meanErr = errSum / pairs.length;
+    const errEl = document.getElementById('sf-k-err');
+    errEl.textContent = meanErr < 1e-4 ? '0.0000 (直线零截断误差!)' : meanErr.toFixed(4) + ' (曲线离散漂移)';
+    errEl.style.color = meanErr < 0.02 ? '#1f4034' : '#cf5038';
+  }
+  [elM, elS, elQ].forEach(e => e.addEventListener('input', draw));
+  draw();
+})();
+</script>
+
+    </section>
+
+      <div class="pager">
+        <a href='m1-data-vae.html'><span class='dir'>← 上一节</span>模块 1：数据集元图、16ch VAE 与 2×2 Patchify</a>
+        <a href='m3-minrf.html' style='text-align:right'><span class='dir'>下一节 →</span>模块 3：minRF 280 行源码逐行拆透</a>
+      </div>
+    </main>
+  </div>
+
+  <script>
+document.addEventListener('DOMContentLoaded', () => {
+  // Scrollspy for sticky TOC
+  const links = [...document.querySelectorAll('nav.toc ol a')];
+  const secs = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  if (secs.length) {
+    const onScroll = () => {
+      let cur = 0;
+      for (let i = 0; i < secs.length; i++) {
+        if (secs[i].getBoundingClientRect().top <= 115) cur = i;
+      }
+      links.forEach((a, i) => a.classList.toggle('on', i === cur));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+  // Persist 1-day checklist checkboxes in localStorage
+  document.querySelectorAll('input[data-check-id]').forEach(cb => {
+    const key = 't2i_1day_' + cb.dataset.checkId;
+    cb.checked = localStorage.getItem(key) === '1';
+    if (cb.closest('.sched-item')) cb.closest('.sched-item').classList.toggle('done', cb.checked);
+    cb.addEventListener('change', () => {
+      localStorage.setItem(key, cb.checked ? '1' : '0');
+      if (cb.closest('.sched-item')) cb.closest('.sched-item').classList.toggle('done', cb.checked);
+      updateProgressBanner();
+    });
+  });
+  function updateProgressBanner(){
+    const el = document.getElementById('day-prog-txt');
+    if (!el) return;
+    const keys = ['m0','m1','m2','m3','m4','m5','m6'];
+    const done = keys.filter(k => localStorage.getItem('t2i_1day_' + k) === '1').length;
+    el.textContent = `今日通关进度：${done} / ${keys.length}`;
+  }
+  updateProgressBanner();
+});
+</script>
+</body>
+</html>

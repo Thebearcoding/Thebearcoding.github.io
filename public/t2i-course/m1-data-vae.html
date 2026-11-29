@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>模块 1：数据集元图、VLM 重打标、16 通道 VAE 与 2×2 Patchify · athebear</title>
+  <style>
+:root{
+  --bg:#f2efe7; --paper:#fbf9f3; --ink:#231e16; --mute:#756d5f; --line:#ddd6c8;
+  --mus:#f4b829; --tom:#ef6a4c; --mint:#93d3b0; --cob:#76a0e2; --blu:#f3a6bb;
+  --code-bg:#1e2220; --code-fg:#f3efe4;
+  --sans:"PingFang SC","Noto Sans SC","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.78 var(--sans);overflow-x:hidden;
+  background-image:radial-gradient(rgba(35,30,22,.045) 1px, transparent 0);background-size:20px 20px}
+a{color:var(--ink);text-decoration-color:var(--mus);text-decoration-thickness:2px;text-underline-offset:3px}
+a:hover{background:rgba(244,184,41,.22)}
+code,.mono{font-family:var(--mono);font-size:.87em;background:#ebe5d6;padding:1.5px 5.5px;border-radius:4px;border:1px solid #d9d1c0}
+pre code{background:none;border:none;padding:0;font-size:inherit;color:inherit}
+h1,h2,h3,h4{line-height:1.34;margin:0;letter-spacing:-.01em}
+p{margin:.6em 0}
+ul,ol{padding-left:1.35em;margin:.55em 0}
+li{margin:.28em 0}
+img.fig-img{width:100%;height:auto;display:block;border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);background:var(--paper);margin:12px 0}
+
+/* Top sticky bar */
+.topbar{border-bottom:1.5px solid var(--ink);background:#ebe6d8;padding:9px 22px;position:sticky;top:0;z-index:40}
+.topbar-in{max-width:1300px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px}
+.nav-pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+a.pill,button.pill{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--ink);background:var(--paper);border:1.5px solid var(--ink);border-radius:999px;padding:3.5px 11px;text-decoration:none;box-shadow:2px 2px 0 var(--ink);display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+a.pill:hover,button.pill:hover{background:var(--mus);transform:translate(-1px,-1px)}
+a.pill.active{background:var(--ink);color:var(--bg);box-shadow:none}
+a.pill.home{background:var(--mus)}
+
+/* Layout with sticky left TOC */
+.layout{display:grid;grid-template-columns:220px minmax(0,1000px);gap:38px;max-width:1300px;margin:0 auto;padding:0 26px 84px}
+nav.toc{position:sticky;top:60px;align-self:start;margin-top:30px;font-size:13.5px;max-height:calc(100vh - 80px);overflow-y:auto}
+nav.toc .toc-title{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+nav.toc ol{list-style:none;padding:0;margin:0;border-left:1.5px solid var(--line)}
+nav.toc li{margin:0}
+nav.toc a{display:block;padding:5px 0 5px 12px;margin-left:-1.5px;border-left:3px solid transparent;text-decoration:none;color:var(--mute);line-height:1.45}
+nav.toc a:hover{color:var(--ink);background:none}
+nav.toc a.on{color:var(--ink);border-left-color:var(--mus);font-weight:700}
+nav.toc .n{font-family:var(--mono);font-size:11px;margin-right:5px;opacity:.8}
+nav.toc .mod-box{margin-top:18px;padding:12px;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;box-shadow:2px 2px 0 var(--ink)}
+nav.toc .mod-box .mt{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--mute);margin-bottom:6px}
+nav.toc .mod-box a{border:none;padding:3px 0;margin:0;font-size:12.8px;color:var(--ink)}
+nav.toc .mod-box a.cur{font-weight:700;text-decoration:underline;text-decoration-color:var(--mus)}
+
+main{min-width:0}
+.hero{padding-top:32px}
+.kicker{font-family:var(--mono);font-size:12.5px;color:var(--mute);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hero h1{font-size:30px;margin:10px 0 12px}
+.hero .lead-box{font-size:16.2px;background:var(--paper);border:1.5px solid var(--ink);border-radius:12px;padding:14px 18px;box-shadow:3px 3px 0 var(--ink)}
+
+section{padding-top:42px;scroll-margin-top:64px}
+.sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.sec-no{font-family:var(--mono);font-size:12px;font-weight:700;background:var(--ink);color:var(--bg);border-radius:6px;padding:2px 8px}
+h2{font-size:23.5px}
+h3{font-size:18.5px;margin:22px 0 9px}
+h4{font-size:15.8px;margin:14px 0 6px}
+.lede{color:var(--mute);margin:2px 0 14px;font-size:14.8px}
+
+/* Cards, badges, callouts, formulas */
+.card{background:var(--paper);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);border-radius:12px;padding:18px 20px;margin:12px 0}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tag{display:inline-block;font-family:var(--mono);font-size:11.8px;font-weight:700;line-height:1.5;border:1.5px solid var(--ink);border-radius:999px;padding:1px 9px;background:var(--paper);white-space:nowrap}
+.tag.y{background:var(--mus)} .tag.t{background:var(--tom);color:#fff} .tag.m{background:var(--mint)} .tag.c{background:var(--cob);color:#fff} .tag.b{background:var(--blu)}
+.note{border-left:4px solid var(--mus);background:rgba(244,184,41,.14);padding:11px 15px;border-radius:0 9px 9px 0;margin:12px 0;font-size:14.8px}
+.note.mint{border-left-color:var(--mint);background:rgba(147,211,176,.22)}
+.note.warn{border-left-color:var(--tom);background:rgba(239,106,76,.13)}
+.note.cob{border-left-color:var(--cob);background:rgba(118,160,226,.15)}
+.eq{font-family:var(--mono);font-size:14.2px;background:#f5f1e4;border:1.5px dashed var(--ink);border-radius:9px;padding:11px 15px;margin:11px 0;overflow-x:auto;line-height:1.85}
+.hl{background:linear-gradient(transparent 58%,rgba(244,184,41,.52) 58%);padding:0 2px}
+.muted{color:var(--mute)} .small{font-size:13.8px}
+
+/* Annotated Source Code Block */
+.code-walk{border:1.5px solid var(--ink);border-radius:12px;overflow:hidden;box-shadow:3px 3px 0 var(--ink);margin:16px 0;background:var(--paper)}
+.code-hdr{background:var(--ink);color:var(--bg);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:12.5px}
+.code-hdr .path{color:var(--mus);font-weight:700}
+.code-hdr .lines{color:#cfc8b8;font-size:11.8px}
+.code-split{display:grid;grid-template-columns:minmax(0,1fr)}
+.code-split pre{margin:0;padding:14px 18px;background:var(--code-bg);color:var(--code-fg);font:13px/1.66 var(--mono);overflow-x:auto;border-bottom:1.5px solid var(--ink)}
+.code-split .ann{padding:14px 18px;font-size:14.5px;background:var(--paper)}
+.code-split .ann h4{margin:0 0 8px;font-size:14.8px;font-family:var(--mono)}
+.code-split .ann ul{margin:0;padding-left:1.2em}
+.code-split .ann li{margin:.35em 0}
+.ln{color:#7c827d;user-select:none;display:inline-block;width:32px;text-align:right;margin-right:10px;font-size:11.5px}
+.kw{color:#ff9e7d;font-weight:600} .cm{color:#8fa194;font-style:italic} .fn{color:#8ad4ff} .st{color:#b5e8a4} .nu{color:#f7cb66}
+
+/* Tables */
+.tblwrap{border:1.5px solid var(--ink);border-radius:12px;overflow-x:auto;box-shadow:3px 3px 0 var(--ink);margin:14px 0;background:var(--paper)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+.tbl th{background:var(--ink);color:var(--bg);font-weight:600;font-size:12.8px;font-family:var(--mono);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:none}
+
+/* Interactive Sandbox Box */
+.sbx{background:#f7f3e8;border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);padding:18px 20px;margin:18px 0}
+.sbx-hdr{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:9px;border-bottom:1.5px dashed var(--ink)}
+.sbx-title{font-weight:800;font-size:16.5px;display:flex;align-items:center;gap:8px}
+.sbx-ctrl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0;max-width:100%}
+.sbx-ctrl label{font-family:var(--mono);font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%}
+.sbx input[type=range]{accent-color:var(--ink);cursor:pointer;max-width:100%}
+.sbx select{font:600 12.5px var(--mono);background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);border-radius:8px;padding:4px 8px;max-width:100%}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:10px 0}
+.kpi{background:var(--paper);border:1.5px solid var(--ink);border-radius:9px;padding:8px 11px}
+.kpi .k{font-family:var(--mono);font-size:11px;color:var(--mute);text-transform:uppercase}
+.kpi .v{font-family:var(--mono);font-size:18px;font-weight:800;margin-top:2px}
+canvas.sbx-cv{width:100%;max-width:100%;height:auto;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;display:block}
+
+/* Embed iframe for 3D Figure */
+.fig-frame-wrap{background:#f2efe7;border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);overflow:hidden;margin:14px 0}
+.fig-frame-bar{background:var(--ink);color:var(--bg);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:12.5px;flex-wrap:wrap;gap:8px}
+.fig-frame-bar a{color:var(--mus);text-decoration:none;font-weight:700}
+iframe.synth-iframe{width:100%;height:780px;border:0;display:block;background:#f2efe7}
+
+/* Schedule checklist & Bottom Prev/Next Nav */
+.sched-item{display:grid;grid-template-columns:auto 125px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sched-item:last-child{border-bottom:none}
+.sched-item input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink);cursor:pointer}
+.sched-item.done{opacity:.68;background:rgba(147,211,176,.14)}
+.pager{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:44px;padding-top:20px;border-top:1.5px solid var(--ink)}
+.pager a{background:var(--paper);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);border-radius:11px;padding:11px 16px;text-decoration:none;font-weight:700;min-width:210px}
+.pager a:hover{background:var(--mus)}
+.pager .dir{display:block;font-family:var(--mono);font-size:11.5px;color:var(--mute);font-weight:600}
+
+/* Details Quiz Card */
+details.qa{background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:11px 15px;margin:10px 0;box-shadow:2px 2px 0 var(--ink)}
+details.qa summary{cursor:pointer;font-weight:700;font-size:15.2px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
+details.qa summary::-webkit-details-marker{display:none}
+details.qa summary::after{content:"展开解析 ▾";font-family:var(--mono);font-size:11.5px;background:var(--mus);border:1px solid var(--ink);border-radius:999px;padding:1px 8px;flex-shrink:0}
+details.qa[open] summary::after{content:"收起 ▴";background:var(--mint)}
+details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:14.6px}
+
+@media (max-width:960px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:12px;padding:0 14px 64px}
+  .topbar{padding:8px 14px}
+  .hero h1{font-size:23px}
+  h2{font-size:20px}
+  nav.toc{position:static;margin-top:14px;max-height:none;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:10px 12px}
+  nav.toc ol{display:flex;flex-wrap:wrap;gap:6px;border-left:none}
+  nav.toc a{border:1px solid var(--ink);border-radius:999px;padding:2px 9px;margin:0;font-size:12px;background:#f5f1e6}
+  nav.toc a.on{background:var(--mus);border-left-width:1px}
+  nav.toc .mod-box{display:none}
+  .g2,.g3{grid-template-columns:minmax(0,1fr)}
+  .sched-item{grid-template-columns:auto minmax(0,1fr);gap:8px}
+  iframe.synth-iframe{height:820px}
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-in">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <a class="pill" href="https://athebear.com/teaching/" style="background:#ebe5d6">← 教学主页</a>
+        <b>文生图一日速通 (Flow × MMDiT)</b>
+      </div>
+      <div class="nav-pills">
+        <a class='pill home' href='index.html'>总控台 &amp; 3D 机器</a>
+      <a class='pill active' href='m1-data-vae.html'>M1 数据·VAE·切块</a>
+      <a class='pill' href='m2-ddpm-rf.html'>M2 流匹配·TimeShift</a>
+      <a class='pill' href='m3-minrf.html'>M3 minRF 源码</a>
+      <a class='pill' href='m4-flux-mmdit.html'>M4 FLUX·MMDiT</a>
+      <a class='pill' href='m5-cfg-distill-kontext.html'>M5 CFG·蒸馏·Kontext</a>
+      <a class='pill' href='m6-frontier-2026.html'>M6 2026前沿·自测</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="本页目录">
+      <div class="toc-title">本节目录</div>
+      <ol>
+        <li><a href='#raw-data'><span class='n'>1.1</span>真实开源数据集元图剖析</a></li>
+        <li><a href='#vae-patchify'><span class='n'>1.2</span>从像素到视觉 Token</a></li>
+        <li><a href='#sandbox-vae'><span class='n'>1.3</span>动手算一算</a></li>
+      </ol>
+      <div class="mod-box">
+        <div class="mt">全天模块切换</div>
+        <a class='' href='index.html'>• 总控台 &amp; 3D 机器</a>
+        <a class='cur' href='m1-data-vae.html'>• M1 数据·VAE·切块</a>
+        <a class='' href='m2-ddpm-rf.html'>• M2 流匹配·TimeShift</a>
+        <a class='' href='m3-minrf.html'>• M3 minRF 源码</a>
+        <a class='' href='m4-flux-mmdit.html'>• M4 FLUX·MMDiT</a>
+        <a class='' href='m5-cfg-distill-kontext.html'>• M5 CFG·蒸馏·Kontext</a>
+        <a class='' href='m6-frontier-2026.html'>• M6 2026前沿·自测</a>
+      </div>
+    </nav>
+
+    <main>
+      <div class="hero">
+        <div class="kicker"><span>09:00–10:15 · MODULE 01 · DATA, RECAPTIONING &amp; LATENT TOKENIZATION</span></div>
+        <h1>模块 1：数据集元图、VLM 重打标、16 通道 VAE 与 2×2 Patchify</h1>
+        <div class="lead-box">看懂文生图源码的第一步，不是上来背注意力公式，而是先搞清<b>「喂给模型的训练样本到底长什么样、像素怎么变成一串一维序列 Token」</b>。本节我们直接打开开源文生图数据集 <code>SPRIGHT-T2I/spright_coco</code> 的真实元图，对比新旧两代 Caption，再跟着 FLUX 源码走完从 RGB 像素到 <code>[B, N, 64]</code> 序列的全过程。</div>
+      </div>
+
+      
+    <section id="raw-data">
+      <div class="sec-head">
+        <span class="sec-no">1.1</span>
+        <h2>真实开源数据集元图剖析：为什么 VLM 重打标（Recaptioning）救活了现代文生图？</h2>
+      </div>
+      <p class="lede">早期 LAION-5B 爬虫抓来的网页 alt-text 噪声极大、漏写空间方位；自 DALL·E 3、PixArt-α、SD3 起，用多模态大模型重写稠密描述成了标配——但真实数据也会暴露它的双刃剑效应。</p>
+      
+<div class="grid g3">
+  <div class="card" style="margin:0">
+    <span class="tag y">元图 #0 · SPRIGHT-T2I/spright_coco (row 0)</span>
+    <img class="fig-img" src="assets/data_samples/sample_0_orig.webp" alt="Dataset Sample 0">
+    <p class="small"><b>人工原始短标注 (<code>original_caption</code>)：</b><br><code>"A bicycle replica with a clock as the front wheel."</code></p>
+    <p class="small"><b>VLM 空间重打标 (<code>spatial_caption</code>)：</b><br><span class="muted">A bicycle wheel is attached to a clock, with the clock being larger than the wheel. The clock is positioned in front of the wheel, and the wheel is located behind the clock. The bicycle wheel is also positioned…</span></p>
+    <div class="note mint small" style="margin:6px 0 0"><b>观察：</b>表盘上的 <code>10 11 12 ... London</code> 微小字符，正是检验 4ch vs 16ch VAE 重建上限的试金石！</div>
+  </div>
+  <div class="card" style="margin:0">
+    <span class="tag m">元图 #1 · SPRIGHT-T2I/spright_coco (row 1)</span>
+    <img class="fig-img" src="assets/data_samples/sample_1_orig.webp" alt="Dataset Sample 1">
+    <p class="small"><b>人工原始短标注：</b><br><code>"A black Honda motorcycle parked in front of a garage."</code></p>
+    <p class="small"><b>VLM 空间重打标：</b><br><span class="muted">A black motorcycle is parked in a yard, with a house in the background. The motorcycle is positioned on the grass, with the front wheel closer to the viewer and the back wheel further away. The house is located…</span></p>
+    <div class="note small" style="margin:6px 0 0"><b>收益：</b>VLM 补齐了「草地、背景房屋、前轮近后轮远」等构图细节，训练时模型不用再靠瞎猜去拟合背景像素！</div>
+  </div>
+  <div class="card" style="margin:0">
+    <span class="tag t">元图 #2 · 警惕 VLM 幻觉！(row 2)</span>
+    <img class="fig-img" src="assets/data_samples/sample_2_orig.webp" alt="Dataset Sample 2">
+    <p class="small"><b>人工原始短标注：</b><br><code>"This is a blue and white bathroom with a wall sink and a lifesaver on the wall."</code></p>
+    <p class="small"><b>VLM 空间重打标：</b><br><span class="muted">The image features a bathroom with a sink and a vase on the counter. The sink is located on the left side of the room, while the vase is positioned slightly to the right of the sink. The sink is relatively smal…</span></p>
+    <div class="note warn small" style="margin:6px 0 0"><b>实战大坑：</b>人类一眼认出墙上是<b>救生圈 (lifesaver)</b>，而早期 VLM 重打标漏掉了救生圈、只写了洗手池与花瓶！所以 Seedream 3.0 / Qwen-Image 训练时都会<b>按比例混合短人工标注与长 VLM 标注</b>（并做去幻觉清洗）。</div>
+  </div>
+</div>
+<div class="note cob">
+  <b>工程加速常识（见 <code>minRF/advanced/main_t2i.py:L550–570, L680–693</code>）：</b>
+  真正大规模训练文生图时，<b>绝不会在每个训练 step 现场跑一遍冻结的 VAE Encoder 和 T5-XXL</b>！工业管线会提前把上亿张元图离线算好 <code>vae_latents</code>（FP16）和 <code>t5_embeddings</code>（甚至像 <code>main_t2i.py:L550 dequantize_t5</code> 那样量化成 uint8 落盘成 MosaicML StreamingDataset <code>.mds</code> 分片），训练时直接读潜变量，吞吐量提升 3～5 倍。
+</div>
+
+    </section>
+    <section id="vae-patchify">
+      <div class="sec-head">
+        <span class="sec-no">1.2</span>
+        <h2>从像素到视觉 Token：16 通道 VAE 降采样 + 2×2 Patchify 全图解</h2>
+      </div>
+      <p class="lede">用我们刚拉取的元图 #0 实算一遍：为什么 512×512 的图片进入 FLUX 主干网络时，会精准变成 1024 个 64 维向量？</p>
+      
+<img class="fig-img" src="assets/data_samples/vae_patchify_viz.webp" alt="VAE 16ch and 2x2 Patchify Pipeline">
+
+<div class="code-walk">
+  <div class="code-hdr">
+    <span class="path">📄 black-forest-labs/flux · src/flux/modules/autoencoder.py</span>
+    <span class="lines">Lines 267–318 (DiagonalGaussian &amp; AutoEncoder) + util.py:L318–328</span>
+  </div>
+  <div class="code-split">
+    <pre><code><span class='ln'>267</span>class DiagonalGaussian(nn.Module):
+<span class='ln'>273</span>    def forward(self, z: Tensor) -&gt; Tensor:
+<span class='ln'>274</span>        mean, logvar = torch.chunk(z, 2, dim=self.chunk_dim)
+<span class='ln'>275</span>        if self.sample:
+<span class='ln'>276</span>            std = torch.exp(0.5 * logvar)
+<span class='ln'>277</span>            return mean + std * torch.randn_like(mean)
+<span class='ln'>279</span>        return mean
+<span class='ln'>308</span>    def encode(self, x: Tensor) -&gt; Tensor:
+<span class='ln'>309</span>        z = self.reg(self.encoder(x))
+<span class='ln'>310</span>        z = self.scale_factor * (z - self.shift_factor)  # 0.3611 * (z - 0.1159)
+<span class='ln'>311</span>        return z
+<span class='ln'>313</span>    def decode(self, z: Tensor) -&gt; Tensor:
+<span class='ln'>314</span>        z = z / self.scale_factor + self.shift_factor
+<span class='ln'>315</span>        return self.decoder(z)</code></pre>
+    <div class="ann">
+      <h4>🔍 为什么编码后非要减 shift_factor 再乘 scale_factor？</h4>
+      <ul><li><b>输入归一化：</b>像素 <code>x</code> 先从 <code>[0,255]</code> 压到 <code>[-1, 1]</code>，经 3 次步长 2 卷积降采样（<code>ch_mult=[1,2,4,4]</code>，共 <code>2³=8</code> 倍），<code>conv_out</code> 输出 <code>2 * z_channels = 32</code> 通道（前 16 为均值 <code>mean</code>，后 16 为对数方差 <code>logvar</code>）。</li><li><b>对齐标准正态先验：</b>流匹配在 <code>t=1</code> 混入的是<b>零均值、单位方差</b>的 <code>N(0, I)</code>。如果编码器吐出的潜变量均值偏在 <code>0.1159</code>、标准差高达 <code>2.77</code>，直线插值 <code>(1-t)z_0 + t·z_1</code> 的信噪比就会严重失衡！因此 FLUX 用训练集统计出的 <code>shift_factor=0.1159, scale_factor=0.3611</code> 把 <code>z</code> 校准回接近零均值单位方差（对比 SDXL 的单一缩放因子 <code>0.13025</code>，见 <code>minRF/advanced/main_t2i.py:L685</code>）。</li><li><b>4 通道 → 16 通道的质变：</b>SD1.5/SDXL 把 <code>8×8×3 = 192</code> 个像素值硬塞进 <code>4</code> 个浮点数（压缩比 48:1），小字笔画与人脸手指必定糊成一团；SD3 与 FLUX 升级到 <code>z_channels=16</code>（压缩比仅 12:1），重建 PSNR 暴涨，直接解锁了海报级文字生成。</li></ul>
+    </div>
+  </div>
+</div>
+
+
+<div class="code-walk">
+  <div class="code-hdr">
+    <span class="path">📄 black-forest-labs/flux · src/flux/sampling.py</span>
+    <span class="lines">Lines 17–67 (get_noise &amp; prepare) + unpack (Lines 356–364)</span>
+  </div>
+  <div class="code-split">
+    <pre><code><span class='ln'>25</span>return torch.randn(num_samples, 16, 2 * math.ceil(height / 16), 2 * math.ceil(width / 16), ...)
+<span class='ln'>36</span>def prepare(t5: HFEmbedder, clip: HFEmbedder, img: Tensor, prompt: str | list[str]):
+<span class='ln'>37</span>    bs, c, h, w = img.shape  # 例: [1, 16, 128, 128] (对应 1024x1024 原图)
+<span class='ln'>41</span>    img = rearrange(img, &quot;b c (h ph) (w pw) -&gt; b (h w) (c ph pw)&quot;, ph=2, pw=2)
+<span class='ln'>45</span>    img_ids = torch.zeros(h // 2, w // 2, 3)         # [64, 64, 3] 三维整数网格坐标
+<span class='ln'>46</span>    img_ids[..., 1] = img_ids[..., 1] + torch.arange(h // 2)[:, None]  # 行坐标 y: 0..63
+<span class='ln'>47</span>    img_ids[..., 2] = img_ids[..., 2] + torch.arange(w // 2)[None, :]  # 列坐标 x: 0..63
+<span class='ln'>48</span>    img_ids = repeat(img_ids, &quot;h w c -&gt; b (h w) c&quot;, b=bs)              # [B, 4096, 3]
+<span class='ln'>52</span>    txt = t5(prompt)                                 # [B, 512, 4096] 稠密序列
+<span class='ln'>55</span>    txt_ids = torch.zeros(bs, txt.shape[1], 3)       # [B, 512, 3] 文本坐标全置 0!
+<span class='ln'>57</span>    vec = clip(prompt)                               # [B, 768] 全局池化向量</code></pre>
+    <div class="ann">
+      <h4>🔍 一行 rearrange 完成 2×2 Patchify 与三维坐标构造</h4>
+      <ul><li><b>为什么还要再做 2×2 Patchify？</b> <code>1024×1024</code> 经 8× VAE 后仍是 <code>128×128 = 16,384</code> 个空间位置，自注意力复杂度 <code>O(N²)</code> 太大。用 <code>ph=2, pw=2</code> 把相邻 <code>2×2</code> 潜像素折叠进通道维：空间变成 <code>64×64 = 4096</code> 个 Token，每个 Token 维度变成 <code>16 × 2 × 2 = 64</code>（这就是 <code>FluxParams.in_channels = 64</code> 的由来！）。</li><li><b>注意第 45–55 行的巧思：</b>每个图像 Token 拿到一个三元组 <code>[0, row, col]</code>，而所有 512 个文本 Token 的 <code>txt_ids</code> 全是 <code>[0, 0, 0]</code>！这样文本和图像之间的注意力点积不受空间距离衰减干扰，而图像内部任意两个块自动获得精确的二维相对位移旋转角。</li></ul>
+    </div>
+  </div>
+</div>
+
+
+    </section>
+    <section id="sandbox-vae">
+      <div class="sec-head">
+        <span class="sec-no">1.3</span>
+        <h2>动手算一算：不同分辨率与压缩方案下的 Token 序列长度与显存账本</h2>
+      </div>
+      <p class="lede">切换 256 / 512 / 1024 / 2048 分辨率，直观感受为什么没有 VAE + Patchify 就根本训不动大图，以及 SANA 为什么要用 32× DC-AE。</p>
+      
+<div class="sbx" id="sbx-vae">
+  <div class="sbx-hdr">
+    <div class="sbx-title"><span class="tag y">交互沙盒 01</span> 分辨率 → 潜空间 → Patchify 序列长度与注意力显存计算器</div>
+    <span class="small muted">对应源码：<code>flux/sampling.py:L25-49</code> &amp; <code>autoencoder.py:L308-315</code></span>
+  </div>
+  <div class="sbx-ctrl">
+    <label>生成图像分辨率 H×W：
+      <select id="sv-res">
+        <option value="256">256 × 256 (快速实验)</option>
+        <option value="512">512 × 512 (标准训练)</option>
+        <option value="1024" selected>1024 × 1024 (FLUX 1MP 原生)</option>
+        <option value="2048">2048 × 2048 (Seedream 2K 超清)</option>
+      </select>
+    </label>
+    <label>压缩与分块架构：
+      <select id="sv-arch">
+        <option value="pixel">无 VAE 直接像素 (f=1, C=3, p=1)</option>
+        <option value="sdxl">SD1.5 / SDXL VAE (f=8, z_ch=4, p=2)</option>
+        <option value="flux" selected>FLUX.1 / SD3.5 16ch VAE (f=8, z_ch=16, p=2)</option>
+        <option value="sana">SANA DC-AE 高倍压缩 (f=32, z_ch=32, p=1)</option>
+      </select>
+    </label>
+    <label>T5 文本 Token 数：<input type="range" id="sv-txt" min="64" max="512" step="64" value="512"> <span id="sv-txt-v" class="mono">512</span></label>
+  </div>
+  <div class="kpi-row">
+    <div class="kpi"><div class="k">原始像素张量</div><div class="v" id="sv-k-px">-</div></div>
+    <div class="kpi"><div class="k">VAE 潜空间 z</div><div class="v" id="sv-k-lat">-</div></div>
+    <div class="kpi"><div class="k">视觉 Token 数 N_img</div><div class="v" id="sv-k-tok">-</div></div>
+    <div class="kpi"><div class="k">单 Token 打包维度</div><div class="v" id="sv-k-dim">-</div></div>
+    <div class="kpi"><div class="k">联合注意力矩阵 (N_txt+N_img)²</div><div class="v" id="sv-k-mem">-</div></div>
+  </div>
+  <div id="sv-pipe" class="eq" style="margin-bottom:0"></div>
+</div>
+<script>
+(() => {
+  const ARCHS = {
+    pixel: { f:1,  c:3,  p:1, h:3072, heads:24, name:'直接像素 Transformer（无 VAE）' },
+    sdxl:  { f:8,  c:4,  p:2, h:1152, heads:16, name:'4 通道 VAE (SD1.5/SDXL/DiT-XL/2)' },
+    flux:  { f:8,  c:16, p:2, h:3072, heads:24, name:'FLUX.1 16 通道 VAE + 2×2 Pack' },
+    sana:  { f:32, c:32, p:1, h:2240, heads:20, name:'SANA 32× DC-AE + p=1 无分块' }
+  };
+  const elR = document.getElementById('sv-res'), elA = document.getElementById('sv-arch'), elT = document.getElementById('sv-txt');
+  const upd = () => {
+    const H = +elR.value, a = ARCHS[elA.value], nTxt = +elT.value;
+    document.getElementById('sv-txt-v').textContent = nTxt;
+    const hLat = H / a.f, nImg = (hLat / a.p) * (hLat / a.p), packDim = a.c * a.p * a.p;
+    const nTot = nTxt + nImg;
+    // BF16 attention score matrix [1, heads, nTot, nTot] in MB (if materialized without FlashAttn)
+    const attnMB = (a.heads * nTot * nTot * 2) / (1024 * 1024);
+    document.getElementById('sv-k-px').textContent = `[1, 3, ${H}, ${H}]`;
+    document.getElementById('sv-k-lat').textContent = `[1, ${a.c}, ${hLat}, ${hLat}]`;
+    document.getElementById('sv-k-tok').textContent = nImg.toLocaleString();
+    document.getElementById('sv-k-dim').textContent = `${packDim} (${a.c}×${a.p}×${a.p})`;
+    const memEl = document.getElementById('sv-k-mem');
+    memEl.textContent = attnMB > 1024 ? (attnMB/1024).toFixed(1) + ' GB/层' : attnMB.toFixed(1) + ' MB/层';
+    memEl.style.color = attnMB > 2048 ? '#cf5038' : '#1f4034';
+    document.getElementById('sv-pipe').innerHTML =
+      `<b>${a.name} 实时张量流追踪：</b><br>` +
+      `1. 像素输入 <code>x_pixel</code>: <code>[1, 3, ${H}, ${H}]</code> (${(3*H*H).toLocaleString()} floats)<br>` +
+      `2. VAE 编码 <code>z = ae.encode(x)</code>: <code>[1, ${a.c}, ${hLat}, ${hLat}]</code> · 数值比像素总维数变化 <b>${((a.c*hLat*hLat)/(3*H*H)*100).toFixed(2)}%</b><br>` +
+      `3. Patchify 打包 <code>rearrange("b c (h ph) (w pw) -> b (h w) (c ph pw)")</code>: <code>[1, ${nImg}, ${packDim}]</code><br>` +
+      `4. 线性投影 + 文本拼接 <code>torch.cat((txt, img), dim=1)</code>: <code>[1, ${nTxt} + ${nImg} = ${nTot.toLocaleString()}, ${a.h}]</code>`;
+  };
+  [elR, elA, elT].forEach(e => e.addEventListener('input', upd));
+  upd();
+})();
+</script>
+
+    </section>
+
+      <div class="pager">
+        <a href='index.html'><span class='dir'>← 上一节</span>总控台 &amp; 3D 流匹配合成机</a>
+        <a href='m2-ddpm-rf.html' style='text-align:right'><span class='dir'>下一节 →</span>模块 2：从 DDPM 弯道去噪到 Rectified Flow 直线流匹配</a>
+      </div>
+    </main>
+  </div>
+
+  <script>
+document.addEventListener('DOMContentLoaded', () => {
+  // Scrollspy for sticky TOC
+  const links = [...document.querySelectorAll('nav.toc ol a')];
+  const secs = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  if (secs.length) {
+    const onScroll = () => {
+      let cur = 0;
+      for (let i = 0; i < secs.length; i++) {
+        if (secs[i].getBoundingClientRect().top <= 115) cur = i;
+      }
+      links.forEach((a, i) => a.classList.toggle('on', i === cur));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+  // Persist 1-day checklist checkboxes in localStorage
+  document.querySelectorAll('input[data-check-id]').forEach(cb => {
+    const key = 't2i_1day_' + cb.dataset.checkId;
+    cb.checked = localStorage.getItem(key) === '1';
+    if (cb.closest('.sched-item')) cb.closest('.sched-item').classList.toggle('done', cb.checked);
+    cb.addEventListener('change', () => {
+      localStorage.setItem(key, cb.checked ? '1' : '0');
+      if (cb.closest('.sched-item')) cb.closest('.sched-item').classList.toggle('done', cb.checked);
+      updateProgressBanner();
+    });
+  });
+  function updateProgressBanner(){
+    const el = document.getElementById('day-prog-txt');
+    if (!el) return;
+    const keys = ['m0','m1','m2','m3','m4','m5','m6'];
+    const done = keys.filter(k => localStorage.getItem('t2i_1day_' + k) === '1').length;
+    el.textContent = `今日通关进度：${done} / ${keys.length}`;
+  }
+  updateProgressBanner();
+});
+</script>
+</body>
+</html>

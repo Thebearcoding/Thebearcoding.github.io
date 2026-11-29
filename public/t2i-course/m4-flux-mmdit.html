@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>模块 4：工业级旗舰骨架——black-forest-labs/flux 核心源码解剖 · athebear</title>
+  <style>
+:root{
+  --bg:#f2efe7; --paper:#fbf9f3; --ink:#231e16; --mute:#756d5f; --line:#ddd6c8;
+  --mus:#f4b829; --tom:#ef6a4c; --mint:#93d3b0; --cob:#76a0e2; --blu:#f3a6bb;
+  --code-bg:#1e2220; --code-fg:#f3efe4;
+  --sans:"PingFang SC","Noto Sans SC","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.78 var(--sans);overflow-x:hidden;
+  background-image:radial-gradient(rgba(35,30,22,.045) 1px, transparent 0);background-size:20px 20px}
+a{color:var(--ink);text-decoration-color:var(--mus);text-decoration-thickness:2px;text-underline-offset:3px}
+a:hover{background:rgba(244,184,41,.22)}
+code,.mono{font-family:var(--mono);font-size:.87em;background:#ebe5d6;padding:1.5px 5.5px;border-radius:4px;border:1px solid #d9d1c0}
+pre code{background:none;border:none;padding:0;font-size:inherit;color:inherit}
+h1,h2,h3,h4{line-height:1.34;margin:0;letter-spacing:-.01em}
+p{margin:.6em 0}
+ul,ol{padding-left:1.35em;margin:.55em 0}
+li{margin:.28em 0}
+img.fig-img{width:100%;height:auto;display:block;border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);background:var(--paper);margin:12px 0}
+
+/* Top sticky bar */
+.topbar{border-bottom:1.5px solid var(--ink);background:#ebe6d8;padding:9px 22px;position:sticky;top:0;z-index:40}
+.topbar-in{max-width:1300px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px}
+.nav-pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+a.pill,button.pill{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--ink);background:var(--paper);border:1.5px solid var(--ink);border-radius:999px;padding:3.5px 11px;text-decoration:none;box-shadow:2px 2px 0 var(--ink);display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+a.pill:hover,button.pill:hover{background:var(--mus);transform:translate(-1px,-1px)}
+a.pill.active{background:var(--ink);color:var(--bg);box-shadow:none}
+a.pill.home{background:var(--mus)}
+
+/* Layout with sticky left TOC */
+.layout{display:grid;grid-template-columns:220px minmax(0,1000px);gap:38px;max-width:1300px;margin:0 auto;padding:0 26px 84px}
+nav.toc{position:sticky;top:60px;align-self:start;margin-top:30px;font-size:13.5px;max-height:calc(100vh - 80px);overflow-y:auto}
+nav.toc .toc-title{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+nav.toc ol{list-style:none;padding:0;margin:0;border-left:1.5px solid var(--line)}
+nav.toc li{margin:0}
+nav.toc a{display:block;padding:5px 0 5px 12px;margin-left:-1.5px;border-left:3px solid transparent;text-decoration:none;color:var(--mute);line-height:1.45}
+nav.toc a:hover{color:var(--ink);background:none}
+nav.toc a.on{color:var(--ink);border-left-color:var(--mus);font-weight:700}
+nav.toc .n{font-family:var(--mono);font-size:11px;margin-right:5px;opacity:.8}
+nav.toc .mod-box{margin-top:18px;padding:12px;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;box-shadow:2px 2px 0 var(--ink)}
+nav.toc .mod-box .mt{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--mute);margin-bottom:6px}
+nav.toc .mod-box a{border:none;padding:3px 0;margin:0;font-size:12.8px;color:var(--ink)}
+nav.toc .mod-box a.cur{font-weight:700;text-decoration:underline;text-decoration-color:var(--mus)}
+
+main{min-width:0}
+.hero{padding-top:32px}
+.kicker{font-family:var(--mono);font-size:12.5px;color:var(--mute);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hero h1{font-size:30px;margin:10px 0 12px}
+.hero .lead-box{font-size:16.2px;background:var(--paper);border:1.5px solid var(--ink);border-radius:12px;padding:14px 18px;box-shadow:3px 3px 0 var(--ink)}
+
+section{padding-top:42px;scroll-margin-top:64px}
+.sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.sec-no{font-family:var(--mono);font-size:12px;font-weight:700;background:var(--ink);color:var(--bg);border-radius:6px;padding:2px 8px}
+h2{font-size:23.5px}
+h3{font-size:18.5px;margin:22px 0 9px}
+h4{font-size:15.8px;margin:14px 0 6px}
+.lede{color:var(--mute);margin:2px 0 14px;font-size:14.8px}
+
+/* Cards, badges, callouts, formulas */
+.card{background:var(--paper);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);border-radius:12px;padding:18px 20px;margin:12px 0}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tag{display:inline-block;font-family:var(--mono);font-size:11.8px;font-weight:700;line-height:1.5;border:1.5px solid var(--ink);border-radius:999px;padding:1px 9px;background:var(--paper);white-space:nowrap}
+.tag.y{background:var(--mus)} .tag.t{background:var(--tom);color:#fff} .tag.m{background:var(--mint)} .tag.c{background:var(--cob);color:#fff} .tag.b{background:var(--blu)}
+.note{border-left:4px solid var(--mus);background:rgba(244,184,41,.14);padding:11px 15px;border-radius:0 9px 9px 0;margin:12px 0;font-size:14.8px}
+.note.mint{border-left-color:var(--mint);background:rgba(147,211,176,.22)}
+.note.warn{border-left-color:var(--tom);background:rgba(239,106,76,.13)}
+.note.cob{border-left-color:var(--cob);background:rgba(118,160,226,.15)}
+.eq{font-family:var(--mono);font-size:14.2px;background:#f5f1e4;border:1.5px dashed var(--ink);border-radius:9px;padding:11px 15px;margin:11px 0;overflow-x:auto;line-height:1.85}
+.hl{background:linear-gradient(transparent 58%,rgba(244,184,41,.52) 58%);padding:0 2px}
+.muted{color:var(--mute)} .small{font-size:13.8px}
+
+/* Annotated Source Code Block */
+.code-walk{border:1.5px solid var(--ink);border-radius:12px;overflow:hidden;box-shadow:3px 3px 0 var(--ink);margin:16px 0;background:var(--paper)}
+.code-hdr{background:var(--ink);color:var(--bg);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:12.5px}
+.code-hdr .path{color:var(--mus);font-weight:700}
+.code-hdr .lines{color:#cfc8b8;font-size:11.8px}
+.code-split{display:grid;grid-template-columns:minmax(0,1fr)}
+.code-split pre{margin:0;padding:14px 18px;background:var(--code-bg);color:var(--code-fg);font:13px/1.66 var(--mono);overflow-x:auto;border-bottom:1.5px solid var(--ink)}
+.code-split .ann{padding:14px 18px;font-size:14.5px;background:var(--paper)}
+.code-split .ann h4{margin:0 0 8px;font-size:14.8px;font-family:var(--mono)}
+.code-split .ann ul{margin:0;padding-left:1.2em}
+.code-split .ann li{margin:.35em 0}
+.ln{color:#7c827d;user-select:none;display:inline-block;width:32px;text-align:right;margin-right:10px;font-size:11.5px}
+.kw{color:#ff9e7d;font-weight:600} .cm{color:#8fa194;font-style:italic} .fn{color:#8ad4ff} .st{color:#b5e8a4} .nu{color:#f7cb66}
+
+/* Tables */
+.tblwrap{border:1.5px solid var(--ink);border-radius:12px;overflow-x:auto;box-shadow:3px 3px 0 var(--ink);margin:14px 0;background:var(--paper)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+.tbl th{background:var(--ink);color:var(--bg);font-weight:600;font-size:12.8px;font-family:var(--mono);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:none}
+
+/* Interactive Sandbox Box */
+.sbx{background:#f7f3e8;border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);padding:18px 20px;margin:18px 0}
+.sbx-hdr{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:9px;border-bottom:1.5px dashed var(--ink)}
+.sbx-title{font-weight:800;font-size:16.5px;display:flex;align-items:center;gap:8px}
+.sbx-ctrl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0;max-width:100%}
+.sbx-ctrl label{font-family:var(--mono);font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%}
+.sbx input[type=range]{accent-color:var(--ink);cursor:pointer;max-width:100%}
+.sbx select{font:600 12.5px var(--mono);background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);border-radius:8px;padding:4px 8px;max-width:100%}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:10px 0}
+.kpi{background:var(--paper);border:1.5px solid var(--ink);border-radius:9px;padding:8px 11px}
+.kpi .k{font-family:var(--mono);font-size:11px;color:var(--mute);text-transform:uppercase}
+.kpi .v{font-family:var(--mono);font-size:18px;font-weight:800;margin-top:2px}
+canvas.sbx-cv{width:100%;max-width:100%;height:auto;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;display:block}
+
+/* Embed iframe for 3D Figure */
+.fig-frame-wrap{background:#f2efe7;border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);overflow:hidden;margin:14px 0}
+.fig-frame-bar{background:var(--ink);color:var(--bg);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:12.5px;flex-wrap:wrap;gap:8px}
+.fig-frame-bar a{color:var(--mus);text-decoration:none;font-weight:700}
+iframe.synth-iframe{width:100%;height:780px;border:0;display:block;background:#f2efe7}
+
+/* Schedule checklist & Bottom Prev/Next Nav */
+.sched-item{display:grid;grid-template-columns:auto 125px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sched-item:last-child{border-bottom:none}
+.sched-item input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink);cursor:pointer}
+.sched-item.done{opacity:.68;background:rgba(147,211,176,.14)}
+.pager{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:44px;padding-top:20px;border-top:1.5px solid var(--ink)}
+.pager a{background:var(--paper);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);border-radius:11px;padding:11px 16px;text-decoration:none;font-weight:700;min-width:210px}
+.pager a:hover{background:var(--mus)}
+.pager .dir{display:block;font-family:var(--mono);font-size:11.5px;color:var(--mute);font-weight:600}
+
+/* Details Quiz Card */
+details.qa{background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:11px 15px;margin:10px 0;box-shadow:2px 2px 0 var(--ink)}
+details.qa summary{cursor:pointer;font-weight:700;font-size:15.2px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
+details.qa summary::-webkit-details-marker{display:none}
+details.qa summary::after{content:"展开解析 ▾";font-family:var(--mono);font-size:11.5px;background:var(--mus);border:1px solid var(--ink);border-radius:999px;padding:1px 8px;flex-shrink:0}
+details.qa[open] summary::after{content:"收起 ▴";background:var(--mint)}
+details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:14.6px}
+
+@media (max-width:960px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:12px;padding:0 14px 64px}
+  .topbar{padding:8px 14px}
+  .hero h1{font-size:23px}
+  h2{font-size:20px}
+  nav.toc{position:static;margin-top:14px;max-height:none;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:10px 12px}
+  nav.toc ol{display:flex;flex-wrap:wrap;gap:6px;border-left:none}
+  nav.toc a{border:1px solid var(--ink);border-radius:999px;padding:2px 9px;margin:0;font-size:12px;background:#f5f1e6}
+  nav.toc a.on{background:var(--mus);border-left-width:1px}
+  nav.toc .mod-box{display:none}
+  .g2,.g3{grid-template-columns:minmax(0,1fr)}
+  .sched-item{grid-template-columns:auto minmax(0,1fr);gap:8px}
+  iframe.synth-iframe{height:820px}
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-in">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <a class="pill" href="https://athebear.com/teaching/" style="background:#ebe5d6">← 教学主页</a>
+        <b>文生图一日速通 (Flow × MMDiT)</b>
+      </div>
+      <div class="nav-pills">
+        <a class='pill home' href='index.html'>总控台 &amp; 3D 机器</a>
+      <a class='pill' href='m1-data-vae.html'>M1 数据·VAE·切块</a>
+      <a class='pill' href='m2-ddpm-rf.html'>M2 流匹配·TimeShift</a>
+      <a class='pill' href='m3-minrf.html'>M3 minRF 源码</a>
+      <a class='pill active' href='m4-flux-mmdit.html'>M4 FLUX·MMDiT</a>
+      <a class='pill' href='m5-cfg-distill-kontext.html'>M5 CFG·蒸馏·Kontext</a>
+      <a class='pill' href='m6-frontier-2026.html'>M6 2026前沿·自测</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="本页目录">
+      <div class="toc-title">本节目录</div>
+      <ol>
+        <li><a href='#flux-forward'><span class='n'>4.1</span>全景鸟瞰</a></li>
+        <li><a href='#double-single'><span class='n'>4.2</span>核心积木对决</a></li>
+        <li><a href='#axial-rope'><span class='n'>4.3</span>空间几何底座</a></li>
+      </ol>
+      <div class="mod-box">
+        <div class="mt">全天模块切换</div>
+        <a class='' href='index.html'>• 总控台 &amp; 3D 机器</a>
+        <a class='' href='m1-data-vae.html'>• M1 数据·VAE·切块</a>
+        <a class='' href='m2-ddpm-rf.html'>• M2 流匹配·TimeShift</a>
+        <a class='' href='m3-minrf.html'>• M3 minRF 源码</a>
+        <a class='cur' href='m4-flux-mmdit.html'>• M4 FLUX·MMDiT</a>
+        <a class='' href='m5-cfg-distill-kontext.html'>• M5 CFG·蒸馏·Kontext</a>
+        <a class='' href='m6-frontier-2026.html'>• M6 2026前沿·自测</a>
+      </div>
+    </nav>
+
+    <main>
+      <div class="hero">
+        <div class="kicker"><span>14:30–16:15 · MODULE 04 · INSIDE FLUX 12B: MMDIT, ADALN-ZERO &amp; 3D ROPE</span></div>
+        <h1>模块 4：工业级旗舰骨架——black-forest-labs/flux 核心源码解剖</h1>
+        <div class="lead-box">Stable Diffusion 原班核心作者离开 Stability AI 创立 Black Forest Labs 后发布的 <code>FLUX.1</code>，至今仍是整个开源界最标准、最优雅的工业级文生图代码标杆。令人惊喜的是：除去周边推理封装，它的整个 120 亿参数模型核心代码（<code>model.py + layers.py + math.py</code>）加起来只有 <b>426 行</b>！本节我们把它彻底剥开。</div>
+      </div>
+
+      
+    <section id="flux-forward">
+      <div class="sec-head">
+        <span class="sec-no">4.1</span>
+        <h2>全景鸟瞰：Flux.forward 的 22 行主干张量流（model.py）</h2>
+      </div>
+      <p class="lede">对照总控台 3D 合成机的内部透视图：黄色调制排在顶、蓝绿双轨在前、合并单轨在后。</p>
+      
+<div class="code-walk">
+  <div class="code-hdr">
+    <span class="path">📄 black-forest-labs/flux · src/flux/model.py</span>
+    <span class="lines">Lines 34–120 (Flux 主模型完整定义与 forward 张量流) + util.py:L303–317 (FLUX.1-dev 12B 超参)</span>
+  </div>
+  <div class="code-split">
+    <pre><code><span class='ln'>39</span>def __init__(self, params: FluxParams):              # dev配置: hidden=3072, heads=24, head_dim=128
+<span class='ln'>54</span>    self.pe_embedder = EmbedND(dim=128, theta=10000, axes_dim=[16, 56, 56])
+<span class='ln'>55</span>    self.img_in = nn.Linear(64, 3072, bias=True)     # 2x2x16=64 -&gt; 3072
+<span class='ln'>56</span>    self.time_in = MLPEmbedder(in_dim=256, hidden_dim=3072)
+<span class='ln'>57</span>    self.vector_in = MLPEmbedder(768, 3072)          # CLIP-L 768 -&gt; 3072
+<span class='ln'>58</span>    self.guidance_in = MLPEmbedder(256, 3072) if params.guidance_embed else nn.Identity()
+<span class='ln'>61</span>    self.txt_in = nn.Linear(4096, 3072)              # T5-XXL 4096 -&gt; 3072
+<span class='ln'>63</span>    self.double_blocks = nn.ModuleList([DoubleStreamBlock(...) for _ in range(19)])
+<span class='ln'>75</span>    self.single_blocks = nn.ModuleList([SingleStreamBlock(...) for _ in range(38)])
+<span class='ln'>82</span>    self.final_layer = LastLayer(3072, 1, 64)
+<span class='ln'>98</span>    img = self.img_in(img)                           # [B, 4096, 3072]
+<span class='ln'>99</span>    vec = self.time_in(timestep_embedding(timesteps, 256))
+<span class='ln'>103</span>    vec = vec + self.guidance_in(timestep_embedding(guidance, 256))
+<span class='ln'>104</span>    vec = vec + self.vector_in(y)                    # 三合一全局调制向量 vec: [B, 3072]
+<span class='ln'>105</span>    txt = self.txt_in(txt)                           # [B, 512, 3072]
+<span class='ln'>107</span>    ids = torch.cat((txt_ids, img_ids), dim=1)       # [B, 4608, 3]
+<span class='ln'>108</span>    pe = self.pe_embedder(ids)                       # 预计算全网络复数旋转矩阵
+<span class='ln'>110</span>    for block in self.double_blocks: img, txt = block(img=img, txt=txt, vec=vec, pe=pe)
+<span class='ln'>113</span>    img = torch.cat((txt, img), 1)                   # 合流! [B, 4608, 3072]
+<span class='ln'>114</span>    for block in self.single_blocks: img = block(img, vec=vec, pe=pe)
+<span class='ln'>116</span>    img = img[:, txt.shape[1] :, ...]                # 切掉前 512 个文本词元 -&gt; [B, 4096, 3072]
+<span class='ln'>118</span>    return self.final_layer(img, vec)                # 投影回速度场 [B, 4096, 64]</code></pre>
+    <div class="ann">
+      <h4>🔍 120 亿参数巨兽的主干居然只有 22 行 forward！</h4>
+      <ul><li><b>全局控制信号 <code>vec</code> 是哪三股力量加出来的？（第 99–104 行）：</b>① 当前噪声时间步 <code>timesteps</code> 正弦编码；② 蒸馏引导系数 <code>guidance</code> 正弦编码；③ CLIP-L 池化语义向量 <code>y</code>。这三者在 <code>3072</code> 维空间直接相加，化作贯穿全部 57 层的 <code>adaLN-Zero</code> 指挥棒！</li><li><b>为什么是「19 层双流 + 38 层单流」混合排布？</b> SD3 全程用双流块（每层两套独立 QKV+MLP，参数膨胀一倍）；FLUX 发现经过前 19 层双流交互后，文本和图像 Token 已经被拉进同一个语义子空间，后 38 层直接拼在一起共享一套单流权重，在相同显存预算下把网络深度推到了惊人的 <b>57 层</b>！</li></ul>
+    </div>
+  </div>
+</div>
+
+    </section>
+    <section id="double-single">
+      <div class="sec-head">
+        <span class="sec-no">4.2</span>
+        <h2>核心积木对决：DoubleStreamBlock vs SingleStreamBlock（layers.py）</h2>
+      </div>
+      <p class="lede">彻底搞懂为什么前 19 层要分设两套 MLP/QKV、在注意力处合流，而后 38 层如何用 PaLM 并行线性层榨干 GPU 算力。</p>
+      
+
+<div class="code-walk">
+  <div class="code-hdr">
+    <span class="path">📄 black-forest-labs/flux · src/flux/modules/layers.py</span>
+    <span class="lines">Lines 158–191 (DoubleStreamBlock.forward) &amp; Lines 227–240 (SingleStreamBlock.forward)</span>
+  </div>
+  <div class="code-split">
+    <pre><code><span class='ln'>159</span># === DoubleStreamBlock.forward ===
+<span class='ln'>159</span>img_mod1, img_mod2 = self.img_mod(vec);  txt_mod1, txt_mod2 = self.txt_mod(vec)
+<span class='ln'>164</span>img_modulated = (1 + img_mod1.scale) * self.img_norm1(img) + img_mod1.shift
+<span class='ln'>166</span>img_q, img_k, img_v = rearrange(self.img_attn.qkv(img_modulated), &quot;B L (K H D) -&gt; K B H L D&quot;, K=3, H=24)
+<span class='ln'>167</span>img_q, img_k = self.img_attn.norm(img_q, img_k, img_v)       # RMSNorm QK-Norm!
+<span class='ln'>170</span>txt_modulated = (1 + txt_mod1.scale) * self.txt_norm1(txt) + txt_mod1.shift
+<span class='ln'>173</span>txt_q, txt_k, txt_v = rearrange(self.txt_attn.qkv(txt_modulated), &quot;B L (K H D) -&gt; K B H L D&quot;, K=3, H=24)
+<span class='ln'>174</span>txt_q, txt_k = self.txt_attn.norm(txt_q, txt_k, txt_v)
+<span class='ln'>177</span>q = torch.cat((txt_q, img_q), dim=2)                         # 序列维拼接: 512 + 4096 = 4608
+<span class='ln'>178</span>k = torch.cat((txt_k, img_k), dim=2);  v = torch.cat((txt_v, img_v), dim=2)
+<span class='ln'>181</span>attn = attention(q, k, v, pe=pe)                             # 统一施加 3D RoPE + FlashAttn
+<span class='ln'>182</span>txt_attn, img_attn = attn[:, : txt.shape[1]], attn[:, txt.shape[1] :]
+<span class='ln'>185</span>img = img + img_mod1.gate * self.img_attn.proj(img_attn)
+<span class='ln'>186</span>img = img + img_mod2.gate * self.img_mlp((1 + img_mod2.scale) * self.img_norm2(img) + img_mod2.shift)
+<span class='ln'>227</span># === SingleStreamBlock.forward (PaLM 并行线性层) ===
+<span class='ln'>228</span>mod, _ = self.modulation(vec)
+<span class='ln'>229</span>x_mod = (1 + mod.scale) * self.pre_norm(x) + mod.shift
+<span class='ln'>230</span>qkv, mlp = torch.split(self.linear1(x_mod), [3 * 3072, 12288], dim=-1) # 一次 GEMM 算完 QKV 和 MLP!
+<span class='ln'>236</span>attn = attention(q, k, v, pe=pe)
+<span class='ln'>238</span>output = self.linear2(torch.cat((attn, self.mlp_act(mlp)), 2))
+<span class='ln'>239</span>return x + mod.gate * output</code></pre>
+    <div class="ann">
+      <h4>🔍 逐行对比 DoubleStreamBlock 与 SingleStreamBlock 的精妙差异</h4>
+      <ul><li><b>看第 137 / 222 行的 <code>elementwise_affine=False</code>：</b>为什么所有的 LayerNorm 都关掉了自带的缩放偏置参数？因为紧接着下一行就会乘 <code>(1 + mod.scale)</code> 再加 <code>mod.shift</code>！自适应调制完全接管了仿射变换，省掉冗余参数。</li><li><b>看第 230–239 行的算子融合级设计：</b>传统 Transformer 是「先算 Attention 写回残差，再做一次 LayerNorm 算 MLP」（串行两次访存）；<code>SingleStreamBlock</code> 借鉴 ViT-22B / PaLM，把 <code>QKV (9216维)</code> 和 <code>MLP升维 (12288维)</code> 合并成一个 <code>3072 → 21504</code> 的超大矩阵乘 <code>self.linear1</code>，结尾再用 <code>self.linear2 (15360 → 3072)</code> 一次性合流乘 <code>mod.gate</code>，所以单流块参数仅需 <code>3</code> 组调制量（<code>multiplier=3</code>），双流块则需要 <code>6</code> 组！</li></ul>
+    </div>
+  </div>
+</div>
+
+
+<div class="sbx" id="sbx-mmdit">
+  <div class="sbx-hdr">
+    <div class="sbx-title"><span class="tag c">交互沙盒 04</span> U-Net Cross-Attn vs FLUX MMDiT 四象限联合注意力 &amp; <code>adaLN-Zero</code> 门控</div>
+    <span class="small muted">对应源码：<code>flux/modules/layers.py:L158-240</code></span>
+  </div>
+  <div class="sbx-ctrl">
+    <label>对比架构：
+      <select id="sd-arch">
+        <option value="unet">传统 U-Net Cross-Attention (SD1.5 / SDXL)</option>
+        <option value="double" selected>FLUX DoubleStreamBlock (前 19 层双流独立权重 + 联合 QKV)</option>
+        <option value="single">FLUX SingleStreamBlock (后 38 层单流融合 QKV+MLP)</option>
+      </select>
+    </label>
+    <label>adaLN-Zero 门控 <code>gate</code> (初始化=0)：<input type="range" id="sd-gate" min="0" max="1" step="0.05" value="0.50"> <span id="sd-gate-v" class="mono">0.50</span></label>
+  </div>
+  <div class="grid g2" style="align-items:center;margin-top:8px">
+    <canvas id="sd-cv" class="sbx-cv" width="440" height="310"></canvas>
+    <div id="sd-desc" class="card" style="margin:0"></div>
+  </div>
+</div>
+<script>
+(() => {
+  const cv = document.getElementById('sd-cv'), ctx = cv.getContext('2d');
+  const elA = document.getElementById('sd-arch'), elG = document.getElementById('sd-gate');
+  const INFO = {
+    unet: {
+      title: '传统 U-Net Cross-Attention 的结构瓶颈',
+      html: `<ul>
+        <li><b>单向读取、文本死板：</b>仅计算 <code>Q_img · K_txtᵀ</code>（左下象限），文本特征全程冻结静态，无法根据当前图像空间布局动态调整语义侧重。</li>
+        <li><b>无 Txt←Img 反向感知：</b>右上象限缺失，遇到「左边红苹果、右边绿梨子」的多主体空间绑定（Attribute Binding）极易串色。</li>
+      </ul>`
+    },
+    double: {
+      title: 'FLUX DoubleStreamBlock (layers.py:L158-191)',
+      html: `<ul>
+        <li><b>两套独立参数，避免模态坍缩：</b>文本 (4096→3072) 与图像潜变量 (64→3072) 统计分布差异巨大，因此各配独立的 <code>txt_norm / txt_attn.qkv / txt_mlp</code> 与 <code>img_norm / img_attn.qkv / img_mlp</code>。</li>
+        <li><b>四象限全双向联合注意力：</b>在算 SDPA 的那一刻执行 <code>q = torch.cat((txt_q, img_q), dim=2)</code>，四个象限一次 FlashAttention 全部打通！文本也能实时“看”到图像草图落在哪块坐标。</li>
+        <li><b>残差恒等起步：</b><code>img = img + gate * proj(img_attn)</code>，当滑块 <code>gate=0</code> 时整层严格恒等映射，12B 深网第 1 步梯度不爆炸。</li>
+      </ul>`
+    },
+    single: {
+      title: 'FLUX SingleStreamBlock (layers.py:L194-240)',
+      html: `<ul>
+        <li><b>深层表征已对齐，合并权重省参数：</b>经过 19 层双流对齐后，<code>img = torch.cat((txt, img), 1)</code> 直接拼成一条长序列送入 38 层单流块。</li>
+        <li><b>PaLM 并行线性层加速：</b><code>self.linear1</code> 一次性算出 <code>3*D (QKV) + 4*D (MLP_in)</code>，注意力分支与 GELU MLP 分支并行执行后再由 <code>linear2</code> 拼回，GPU TensorCore 利用率拉满！</li>
+      </ul>`
+    }
+  };
+  function draw(){
+    const arch = elA.value, gate = +elG.value;
+    document.getElementById('sd-gate-v').textContent = gate.toFixed(2);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    const ox = 95, oy = 52, s1 = 82, s2 = 148;
+    ctx.fillStyle = '#231e16'; ctx.font = 'bold 12px Menlo, monospace';
+    ctx.fillText('Key: txt (512)', ox + 6, oy - 12);
+    ctx.fillText('Key: img (1024)', ox + s1 + 20, oy - 12);
+    ctx.fillText('Q: txt', 24, oy + 44);
+    ctx.fillText('Q: img', 24, oy + s1 + 78);
+
+    const quads = [
+      { x:ox,      y:oy,      w:s1, h:s1, lbl:'Txt → Txt\n文本自注意力', active: arch !== 'unet', col:'rgba(118,160,226,.55)' },
+      { x:ox + s1, y:oy,      w:s2, h:s1, lbl:'Txt → Img\n文本感知画面构图!', active: arch !== 'unet', col:'rgba(243,166,187,.65)' },
+      { x:ox,      y:oy + s1, w:s1, h:s2, lbl:'Img → Txt\n画面对齐提示词', active: true, col:'rgba(244,184,41,.62)' },
+      { x:ox + s1, y:oy + s1, w:s2, h:s2, lbl:'Img → Img\n全局空间自注意力\n(+3D RoPE)', active: true, col:'rgba(147,211,176,.62)' }
+    ];
+    quads.forEach(q => {
+      ctx.fillStyle = q.active ? q.col : '#e8e3d6';
+      ctx.globalAlpha = q.active ? (0.25 + 0.75 * gate) : 0.55;
+      ctx.fillRect(q.x, q.y, q.w, q.h);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#231e16'; ctx.lineWidth = 2; ctx.strokeRect(q.x, q.y, q.w, q.h);
+      ctx.fillStyle = q.active ? '#231e16' : '#8d8577';
+      ctx.font = 'bold 11.5px sans-serif';
+      const lines = (q.active ? q.lbl : '✗ U-Net 未连接').split('\n');
+      lines.forEach((ln, idx) => ctx.fillText(ln, q.x + 8, q.y + 26 + idx * 17));
+    });
+    ctx.fillStyle = '#231e16'; ctx.font = '11.5px Menlo, monospace';
+    ctx.fillText(`输出残差缩放: x_out = x_in + ${gate.toFixed(2)} * proj(attn)`, 42, 296);
+
+    const inf = INFO[arch];
+    document.getElementById('sd-desc').innerHTML = `<h4>${inf.title}</h4>${inf.html}`;
+  }
+  [elA, elG].forEach(e => e.addEventListener('input', draw));
+  draw();
+})();
+</script>
+
+
+    </section>
+    <section id="axial-rope">
+      <div class="sec-head">
+        <span class="sec-no">4.3</span>
+        <h2>空间几何底座：30 行 math.py 实现 3D 轴向旋转位置编码 [16, 56, 56]</h2>
+      </div>
+      <p class="lede">看看 FLUX 是如何不用复数类型（避免算子兼容坑），仅用 2×2 实数旋转矩阵优雅实现三维相对位置感知的。</p>
+      
+<div class="code-walk">
+  <div class="code-hdr">
+    <span class="path">📄 black-forest-labs/flux · src/flux/modules/layers.py &amp; src/flux/math.py</span>
+    <span class="lines">layers.py:L11–26 (EmbedND) + math.py:L15–30 (rope &amp; apply_rope)</span>
+  </div>
+  <div class="code-split">
+    <pre><code><span class='ln'>18</span>class EmbedND(nn.Module):  # axes_dim = [16, 56, 56], sum = 128 = head_dim
+<span class='ln'>20</span>    emb = torch.cat([rope(ids[..., i], self.axes_dim[i], self.theta) for i in range(3)], dim=-3)
+<span class='ln'>15</span>def rope(pos: Tensor, dim: int, theta: int) -&gt; Tensor:
+<span class='ln'>17</span>    scale = torch.arange(0, dim, 2, dtype=pos.dtype, device=pos.device) / dim
+<span class='ln'>18</span>    omega = 1.0 / (theta**scale)
+<span class='ln'>19</span>    out = torch.einsum(&quot;...n,d-&gt;...nd&quot;, pos, omega)
+<span class='ln'>20</span>    out = torch.stack([torch.cos(out), -torch.sin(out), torch.sin(out), torch.cos(out)], dim=-1)
+<span class='ln'>21</span>    return rearrange(out, &quot;b n d (i j) -&gt; b n d i j&quot;, i=2, j=2).float()
+<span class='ln'>25</span>def apply_rope(xq: Tensor, xk: Tensor, freqs_cis: Tensor):
+<span class='ln'>26</span>    xq_ = xq.float().reshape(*xq.shape[:-1], -1, 1, 2)  # 每两个相邻通道配成一个二维平面向量
+<span class='ln'>28</span>    xq_out = freqs_cis[..., 0] * xq_[..., 0] + freqs_cis[..., 1] * xq_[..., 1]</code></pre>
+    <div class="ann">
+      <h4>🔍 为什么 3D 轴向 RoPE 是支持任意宽高比与视频/图编扩展的神来之笔？</h4>
+      <ul><li><b>告别绝对位置编码插值（对比 <code>minRF/advanced/mmdit.py:L404 extend_pe</code>）：</b>传统 ViT 学死一张 <code>[1, 1024, D]</code> 位置表，换个长宽比（如 16:9 竖屏）就得双线性插值，极易拉变形。FLUX 把每个注意力头的 <code>128</code> 维切成三段：<code>16 + 56 + 56 = 128</code>！</li><li><b>三段各司其职：</b>前 <code>16</code> 维编码<b>第 0 轴（时间帧 / 参考图序号 <code>t</code>）</b>，中间 <code>56</code> 维编码<b>高度行号 <code>h</code></b>，最后 <code>56</code> 维编码<b>宽度列号 <code>w</code></b>。每两维构成一个 <code>2×2</code> 旋转矩阵 <code>[[cosθ, -sinθ], [sinθ, cosθ]]</code>（必须转 <code>float32</code> 计算防相位精度丢失！）。</li><li><b>伏笔：</b>平时文生图第 0 轴全是 <code>0</code>，看似浪费了 16 维？翻到下一页模块 5 看 <code>FLUX.1 Kontext</code>——只把参考原图的第 0 轴改成 <code>1</code>，这 16 维瞬间把单图生成模型变成了世界顶级的上下文改图模型！</li></ul>
+    </div>
+  </div>
+</div>
+
+    </section>
+
+      <div class="pager">
+        <a href='m3-minrf.html'><span class='dir'>← 上一节</span>模块 3：minRF 280 行源码逐行拆透</a>
+        <a href='m5-cfg-distill-kontext.html' style='text-align:right'><span class='dir'>下一节 →</span>模块 5：CFG、蒸馏、LoRA 与 FLUX Kontext</a>
+      </div>
+    </main>
+  </div>
+
+  <script>
+document.addEventListener('DOMContentLoaded', () => {
+  // Scrollspy for sticky TOC
+  const links = [...document.querySelectorAll('nav.toc ol a')];
+  const secs = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  if (secs.length) {
+    const onScroll = () => {
+      let cur = 0;
+      for (let i = 0; i < secs.length; i++) {
+        if (secs[i].getBoundingClientRect().top <= 115) cur = i;
+      }
+      links.forEach((a, i) => a.classList.toggle('on', i === cur));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+  // Persist 1-day checklist checkboxes in localStorage
+  document.querySelectorAll('input[data-check-id]').forEach(cb => {
+    const key = 't2i_1day_' + cb.dataset.checkId;
+    cb.checked = localStorage.getItem(key) === '1';
+    if (cb.closest('.sched-item')) cb.closest('.sched-item').classList.toggle('done', cb.checked);
+    cb.addEventListener('change', () => {
+      localStorage.setItem(key, cb.checked ? '1' : '0');
+      if (cb.closest('.sched-item')) cb.closest('.sched-item').classList.toggle('done', cb.checked);
+      updateProgressBanner();
+    });
+  });
+  function updateProgressBanner(){
+    const el = document.getElementById('day-prog-txt');
+    if (!el) return;
+    const keys = ['m0','m1','m2','m3','m4','m5','m6'];
+    const done = keys.filter(k => localStorage.getItem('t2i_1day_' + k) === '1').length;
+    el.textContent = `今日通关进度：${done} / ${keys.length}`;
+  }
+  updateProgressBanner();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>模块 5：CFG 几何学、Guidance 蒸馏、LoRA 与 FLUX.1 Kontext 上下文编辑 · athebear</title>
+  <style>
+:root{
+  --bg:#f2efe7; --paper:#fbf9f3; --ink:#231e16; --mute:#756d5f; --line:#ddd6c8;
+  --mus:#f4b829; --tom:#ef6a4c; --mint:#93d3b0; --cob:#76a0e2; --blu:#f3a6bb;
+  --code-bg:#1e2220; --code-fg:#f3efe4;
+  --sans:"PingFang SC","Noto Sans SC","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.78 var(--sans);overflow-x:hidden;
+  background-image:radial-gradient(rgba(35,30,22,.045) 1px, transparent 0);background-size:20px 20px}
+a{color:var(--ink);text-decoration-color:var(--mus);text-decoration-thickness:2px;text-underline-offset:3px}
+a:hover{background:rgba(244,184,41,.22)}
+code,.mono{font-family:var(--mono);font-size:.87em;background:#ebe5d6;padding:1.5px 5.5px;border-radius:4px;border:1px solid #d9d1c0}
+pre code{background:none;border:none;padding:0;font-size:inherit;color:inherit}
+h1,h2,h3,h4{line-height:1.34;margin:0;letter-spacing:-.01em}
+p{margin:.6em 0}
+ul,ol{padding-left:1.35em;margin:.55em 0}
+li{margin:.28em 0}
+img.fig-img{width:100%;height:auto;display:block;border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);background:var(--paper);margin:12px 0}
+
+/* Top sticky bar */
+.topbar{border-bottom:1.5px solid var(--ink);background:#ebe6d8;padding:9px 22px;position:sticky;top:0;z-index:40}
+.topbar-in{max-width:1300px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px}
+.nav-pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+a.pill,button.pill{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--ink);background:var(--paper);border:1.5px solid var(--ink);border-radius:999px;padding:3.5px 11px;text-decoration:none;box-shadow:2px 2px 0 var(--ink);display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+a.pill:hover,button.pill:hover{background:var(--mus);transform:translate(-1px,-1px)}
+a.pill.active{background:var(--ink);color:var(--bg);box-shadow:none}
+a.pill.home{background:var(--mus)}
+
+/* Layout with sticky left TOC */
+.layout{display:grid;grid-template-columns:220px minmax(0,1000px);gap:38px;max-width:1300px;margin:0 auto;padding:0 26px 84px}
+nav.toc{position:sticky;top:60px;align-self:start;margin-top:30px;font-size:13.5px;max-height:calc(100vh - 80px);overflow-y:auto}
+nav.toc .toc-title{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+nav.toc ol{list-style:none;padding:0;margin:0;border-left:1.5px solid var(--line)}
+nav.toc li{margin:0}
+nav.toc a{display:block;padding:5px 0 5px 12px;margin-left:-1.5px;border-left:3px solid transparent;text-decoration:none;color:var(--mute);line-height:1.45}
+nav.toc a:hover{color:var(--ink);background:none}
+nav.toc a.on{color:var(--ink);border-left-color:var(--mus);font-weight:700}
+nav.toc .n{font-family:var(--mono);font-size:11px;margin-right:5px;opacity:.8}
+nav.toc .mod-box{margin-top:18px;padding:12px;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;box-shadow:2px 2px 0 var(--ink)}
+nav.toc .mod-box .mt{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--mute);margin-bottom:6px}
+nav.toc .mod-box a{border:none;padding:3px 0;margin:0;font-size:12.8px;color:var(--ink)}
+nav.toc .mod-box a.cur{font-weight:700;text-decoration:underline;text-decoration-color:var(--mus)}
+
+main{min-width:0}
+.hero{padding-top:32px}
+.kicker{font-family:var(--mono);font-size:12.5px;color:var(--mute);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hero h1{font-size:30px;margin:10px 0 12px}
+.hero .lead-box{font-size:16.2px;background:var(--paper);border:1.5px solid var(--ink);border-radius:12px;padding:14px 18px;box-shadow:3px 3px 0 var(--ink)}
+
+section{padding-top:42px;scroll-margin-top:64px}
+.sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.sec-no{font-family:var(--mono);font-size:12px;font-weight:700;background:var(--ink);color:var(--bg);border-radius:6px;padding:2px 8px}
+h2{font-size:23.5px}
+h3{font-size:18.5px;margin:22px 0 9px}
+h4{font-size:15.8px;margin:14px 0 6px}
+.lede{color:var(--mute);margin:2px 0 14px;font-size:14.8px}
+
+/* Cards, badges, callouts, formulas */
+.card{background:var(--paper);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);border-radius:12px;padding:18px 20px;margin:12px 0}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tag{display:inline-block;font-family:var(--mono);font-size:11.8px;font-weight:700;line-height:1.5;border:1.5px solid var(--ink);border-radius:999px;padding:1px 9px;background:var(--paper);white-space:nowrap}
+.tag.y{background:var(--mus)} .tag.t{background:var(--tom);color:#fff} .tag.m{background:var(--mint)} .tag.c{background:var(--cob);color:#fff} .tag.b{background:var(--blu)}
+.note{border-left:4px solid var(--mus);background:rgba(244,184,41,.14);padding:11px 15px;border-radius:0 9px 9px 0;margin:12px 0;font-size:14.8px}
+.note.mint{border-left-color:var(--mint);background:rgba(147,211,176,.22)}
+.note.warn{border-left-color:var(--tom);background:rgba(239,106,76,.13)}
+.note.cob{border-left-color:var(--cob);background:rgba(118,160,226,.15)}
+.eq{font-family:var(--mono);font-size:14.2px;background:#f5f1e4;border:1.5px dashed var(--ink);border-radius:9px;padding:11px 15px;margin:11px 0;overflow-x:auto;line-height:1.85}
+.hl{background:linear-gradient(transparent 58%,rgba(244,184,41,.52) 58%);padding:0 2px}
+.muted{color:var(--mute)} .small{font-size:13.8px}
+
+/* Annotated Source Code Block */
+.code-walk{border:1.5px solid var(--ink);border-radius:12px;overflow:hidden;box-shadow:3px 3px 0 var(--ink);margin:16px 0;background:var(--paper)}
+.code-hdr{background:var(--ink);color:var(--bg);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:12.5px}
+.code-hdr .path{color:var(--mus);font-weight:700}
+.code-hdr .lines{color:#cfc8b8;font-size:11.8px}
+.code-split{display:grid;grid-template-columns:minmax(0,1fr)}
+.code-split pre{margin:0;padding:14px 18px;background:var(--code-bg);color:var(--code-fg);font:13px/1.66 var(--mono);overflow-x:auto;border-bottom:1.5px solid var(--ink)}
+.code-split .ann{padding:14px 18px;font-size:14.5px;background:var(--paper)}
+.code-split .ann h4{margin:0 0 8px;font-size:14.8px;font-family:var(--mono)}
+.code-split .ann ul{margin:0;padding-left:1.2em}
+.code-split .ann li{margin:.35em 0}
+.ln{color:#7c827d;user-select:none;display:inline-block;width:32px;text-align:right;margin-right:10px;font-size:11.5px}
+.kw{color:#ff9e7d;font-weight:600} .cm{color:#8fa194;font-style:italic} .fn{color:#8ad4ff} .st{color:#b5e8a4} .nu{color:#f7cb66}
+
+/* Tables */
+.tblwrap{border:1.5px solid var(--ink);border-radius:12px;overflow-x:auto;box-shadow:3px 3px 0 var(--ink);margin:14px 0;background:var(--paper)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+.tbl th{background:var(--ink);color:var(--bg);font-weight:600;font-size:12.8px;font-family:var(--mono);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:none}
+
+/* Interactive Sandbox Box */
+.sbx{background:#f7f3e8;border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);padding:18px 20px;margin:18px 0}
+.sbx-hdr{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:9px;border-bottom:1.5px dashed var(--ink)}
+.sbx-title{font-weight:800;font-size:16.5px;display:flex;align-items:center;gap:8px}
+.sbx-ctrl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0;max-width:100%}
+.sbx-ctrl label{font-family:var(--mono);font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%}
+.sbx input[type=range]{accent-color:var(--ink);cursor:pointer;max-width:100%}
+.sbx select{font:600 12.5px var(--mono);background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);border-radius:8px;padding:4px 8px;max-width:100%}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:10px 0}
+.kpi{background:var(--paper);border:1.5px solid var(--ink);border-radius:9px;padding:8px 11px}
+.kpi .k{font-family:var(--mono);font-size:11px;color:var(--mute);text-transform:uppercase}
+.kpi .v{font-family:var(--mono);font-size:18px;font-weight:800;margin-top:2px}
+canvas.sbx-cv{width:100%;max-width:100%;height:auto;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;display:block}
+
+/* Embed iframe for 3D Figure */
+.fig-frame-wrap{background:#f2efe7;border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);overflow:hidden;margin:14px 0}
+.fig-frame-bar{background:var(--ink);color:var(--bg);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:12.5px;flex-wrap:wrap;gap:8px}
+.fig-frame-bar a{color:var(--mus);text-decoration:none;font-weight:700}
+iframe.synth-iframe{width:100%;height:780px;border:0;display:block;background:#f2efe7}
+
+/* Schedule checklist & Bottom Prev/Next Nav */
+.sched-item{display:grid;grid-template-columns:auto 125px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sched-item:last-child{border-bottom:none}
+.sched-item input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink);cursor:pointer}
+.sched-item.done{opacity:.68;background:rgba(147,211,176,.14)}
+.pager{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:44px;padding-top:20px;border-top:1.5px solid var(--ink)}
+.pager a{background:var(--paper);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);border-radius:11px;padding:11px 16px;text-decoration:none;font-weight:700;min-width:210px}
+.pager a:hover{background:var(--mus)}
+.pager .dir{display:block;font-family:var(--mono);font-size:11.5px;color:var(--mute);font-weight:600}
+
+/* Details Quiz Card */
+details.qa{background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:11px 15px;margin:10px 0;box-shadow:2px 2px 0 var(--ink)}
+details.qa summary{cursor:pointer;font-weight:700;font-size:15.2px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
+details.qa summary::-webkit-details-marker{display:none}
+details.qa summary::after{content:"展开解析 ▾";font-family:var(--mono);font-size:11.5px;background:var(--mus);border:1px solid var(--ink);border-radius:999px;padding:1px 8px;flex-shrink:0}
+details.qa[open] summary::after{content:"收起 ▴";background:var(--mint)}
+details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:14.6px}
+
+@media (max-width:960px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:12px;padding:0 14px 64px}
+  .topbar{padding:8px 14px}
+  .hero h1{font-size:23px}
+  h2{font-size:20px}
+  nav.toc{position:static;margin-top:14px;max-height:none;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:10px 12px}
+  nav.toc ol{display:flex;flex-wrap:wrap;gap:6px;border-left:none}
+  nav.toc a{border:1px solid var(--ink);border-radius:999px;padding:2px 9px;margin:0;font-size:12px;background:#f5f1e6}
+  nav.toc a.on{background:var(--mus);border-left-width:1px}
+  nav.toc .mod-box{display:none}
+  .g2,.g3{grid-template-columns:minmax(0,1fr)}
+  .sched-item{grid-template-columns:auto minmax(0,1fr);gap:8px}
+  iframe.synth-iframe{height:820px}
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-in">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <a class="pill" href="https://athebear.com/teaching/" style="background:#ebe5d6">← 教学主页</a>
+        <b>文生图一日速通 (Flow × MMDiT)</b>
+      </div>
+      <div class="nav-pills">
+        <a class='pill home' href='index.html'>总控台 &amp; 3D 机器</a>
+      <a class='pill' href='m1-data-vae.html'>M1 数据·VAE·切块</a>
+      <a class='pill' href='m2-ddpm-rf.html'>M2 流匹配·TimeShift</a>
+      <a class='pill' href='m3-minrf.html'>M3 minRF 源码</a>
+      <a class='pill' href='m4-flux-mmdit.html'>M4 FLUX·MMDiT</a>
+      <a class='pill active' href='m5-cfg-distill-kontext.html'>M5 CFG·蒸馏·Kontext</a>
+      <a class='pill' href='m6-frontier-2026.html'>M6 2026前沿·自测</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="本页目录">
+      <div class="toc-title">本节目录</div>
+      <ol>
+        <li><a href='#cfg-geometry'><span class='n'>5.1</span>CFG（无分类器引导）的贝叶斯本质与过度外推截断效应</a></li>
+        <li><a href='#distill-and-kontext'><span class='n'>5.2</span>从双倍算力到一步到位</a></li>
+        <li><a href='#sandbox-cfg'><span class='n'>5.3</span>交互模拟</a></li>
+      </ol>
+      <div class="mod-box">
+        <div class="mt">全天模块切换</div>
+        <a class='' href='index.html'>• 总控台 &amp; 3D 机器</a>
+        <a class='' href='m1-data-vae.html'>• M1 数据·VAE·切块</a>
+        <a class='' href='m2-ddpm-rf.html'>• M2 流匹配·TimeShift</a>
+        <a class='' href='m3-minrf.html'>• M3 minRF 源码</a>
+        <a class='' href='m4-flux-mmdit.html'>• M4 FLUX·MMDiT</a>
+        <a class='cur' href='m5-cfg-distill-kontext.html'>• M5 CFG·蒸馏·Kontext</a>
+        <a class='' href='m6-frontier-2026.html'>• M6 2026前沿·自测</a>
+      </div>
+    </nav>
+
+    <main>
+      <div class="hero">
+        <div class="kicker"><span>16:15–17:30 · MODULE 05 · GUIDANCE, DISTILLATION, LORA &amp; IN-CONTEXT EDITING</span></div>
+        <h1>模块 5：CFG 几何学、Guidance 蒸馏、LoRA 与 FLUX.1 Kontext 上下文编辑</h1>
+        <div class="lead-box">为什么生图时总要调一个叫 <code>CFG Scale</code> 的数字？为什么调到 12 画面就像涂了一层猪油一样死黑死白？为什么 <code>FLUX.1-dev</code> 明明开了引导却不用跑两次模型？而 2025 年最火的上下文改图（<code>FLUX.1 Kontext</code> / GPT-4o 改图类体验）在源码里竟然只需要多拼一段序列？本节逐一揭秘。</div>
+      </div>
+
+      
+    <section id="cfg-geometry">
+      <div class="sec-head">
+        <span class="sec-no">5.1</span>
+        <h2>CFG（无分类器引导）的贝叶斯本质与过度外推截断效应</h2>
+      </div>
+      <p class="lede">为什么单靠条件模型 p(x|c) 画出来的图总是温吞水？因为训练数据里一句话对应成千上万种构图，MSE 损失天然鼓励模型输出所有可能性的模糊加权平均。</p>
+      
+<div class="card">
+  <p>根据贝叶斯公式 <code>log p(c|z_t) = log p(z_t|c) - log p(z_t) + const</code>，对潜变量求梯度后，<b>「有条件预测减去无条件预测」<code>(v_c - v_u)</code> 恰好指向最能把当前提示词 <code>c</code> 与普通背景区分开的判别方向！</b></p>
+  <div class="eq">
+    v_cfg = v_u + w · (v_c - v_u) = w · v_c + (1 - w) · v_u
+  </div>
+  <ul>
+    <li>当 <code>w = 1.0</code>：退化为纯条件速度 <code>v_c</code>，构图松散、小属性易漏。</li>
+    <li>当 <code>w ∈ [3.0, 5.0]</code>：向判别方向适度外推，主体突出、文字清晰。</li>
+    <li>当 <code>w ≥ 10.0</code>：外推步长过大，积分终点直接冲出训练数据的 <code>[-1, 1]</code> 超立方体边界，最后在 <code>util.py:L257 x.clamp(-1, 1)</code> 被一刀切平，造成高光死白、暗部死黑、边缘锐化光晕！</li>
+  </ul>
+</div>
+<img class="fig-img" src="assets/data_samples/cfg_scale_strip.webp" alt="CFG Scale 1.0 vs 3.5 vs 12.0 Comparison">
+
+    </section>
+    <section id="distill-and-kontext">
+      <div class="sec-head">
+        <span class="sec-no">5.2</span>
+        <h2>从双倍算力到一步到位：Guidance 蒸馏、LoRA 与 FLUX.1 Kontext 源码全解</h2>
+      </div>
+      <p class="lede">直接看 FLUX 仓库自带的三张真实控制样例（cup.png + cup_mask.png + robot.webp）与 sampling.py 原生实现。</p>
+      
+<div class="grid g3">
+  <div class="card" style="margin:0">
+    <span class="tag y">flux/assets/cup.png</span>
+    <img class="fig-img" src="assets/data_samples/flux_cup.webp" alt="FLUX Kontext Official Cup Input">
+    <p class="small muted"><code>cli_kontext.py:L154,162</code> 默认测试原图：指令 <code>"replace the logo with the text 'Black Forest Labs'"</code>，杯身反光与木桌纹理像素级保持不变！</p>
+  </div>
+  <div class="card" style="margin:0">
+    <span class="tag t">flux/assets/cup_mask.png</span>
+    <img class="fig-img" src="assets/data_samples/flux_cup_mask.webp" alt="FLUX Fill Mask">
+    <p class="small muted"><code>sampling.py:L107 prepare_fill</code> 局部重绘蒙版：需手动涂白修改区域，把原图与 <code>8×8</code> 折叠 mask 沿通道维拼成 384 维输入。</p>
+  </div>
+  <div class="card" style="margin:0">
+    <span class="tag c">flux/assets/robot.webp</span>
+    <img class="fig-img" src="assets/data_samples/flux_robot.webp" alt="FLUX Redux Robot">
+    <p class="small muted"><code>sampling.py:L160 prepare_redux</code> 概念变体输入：经视觉编码器变成语义词元拼在 T5 之后，保留画风主题但重排构图。</p>
+  </div>
+</div>
+
+<div class="code-walk">
+  <div class="code-hdr">
+    <span class="path">📄 black-forest-labs/flux · src/flux/sampling.py</span>
+    <span class="lines">Lines 70–104 (prepare_control), 160–207 (prepare_redux) &amp; 210–353 (prepare_kontext &amp; denoise)</span>
+  </div>
+  <div class="code-split">
+    <pre><code><span class='ln'>98</span># 方案 A — ControlNet/Fill 通道拼接 (dim=-1): in_channels 从 64 扩到 128
+<span class='ln'>332</span>if img_cond is not None: img_input = torch.cat((img, img_cond), dim=-1)
+<span class='ln'>192</span># 方案 B — Redux 语义变体拼接: SigLIP 视觉特征拼在 T5 文本序列尾部
+<span class='ln'>192</span>txt = torch.cat((txt, img_cond.to(txt)), dim=-2)
+<span class='ln'>241</span># 方案 C — FLUX.1 Kontext 上下文编辑 (序列拼接 dim=1 + 3D RoPE 第0轴置1):
+<span class='ln'>241</span>img_cond = ae.encode(img_cond.to(device))            # 原图经同一个 16ch VAE 编码
+<span class='ln'>244</span>img_cond = rearrange(img_cond, &quot;b c (h ph) (w pw) -&gt; b (h w) (c ph pw)&quot;, ph=2, pw=2)
+<span class='ln'>250</span>img_cond_ids = torch.zeros(height // 2, width // 2, 3)
+<span class='ln'>251</span>img_cond_ids[..., 0] = 1                             # 关键一行! 第 0 轴设为 1 区分参考图与待生图
+<span class='ln'>252</span>img_cond_ids[..., 1] += torch.arange(height // 2)[:, None]
+<span class='ln'>253</span>img_cond_ids[..., 2] += torch.arange(width // 2)[None, :]
+<span class='ln'>337</span>img_input = torch.cat((img_input, img_cond_seq), dim=1)       # 沿 Token 序列维拼入干净参考图
+<span class='ln'>338</span>img_input_ids = torch.cat((img_input_ids, img_cond_seq_ids), dim=1)
+<span class='ln'>339</span>pred = model(img=img_input, img_ids=img_input_ids, txt=txt, ...)
+<span class='ln'>349</span>pred = pred[:, : img.shape[1]]                       # 只取前半段待生成图的速度场做欧拉更新!
+<span class='ln'>351</span>img = img + (t_prev - t_curr) * pred</code></pre>
+    <div class="ann">
+      <h4>🔍 读懂 FLUX 仓库里三种视觉条件注入方式，瞬间打通所有多模态控制范式！</h4>
+      <ul><li><b>通道拼接（<code>flux-dev-canny / depth / fill</code>，第 332 行）：</b>适合<b>像素严格对齐</b>的边缘图、深度图和局部重绘蒙版——缺点是输入维度从 <code>64</code> 变 <code>128</code>（Fill 含 mask 变 <code>384</code>），必须微调第一层 <code>img_in</code>。</li><li><b>文本序列拼接（<code>flux-dev-redux</code>，第 192 行）：</b>把参考图过 SigLIP 提特征拼到 T5 后面——适合做“同风格概念变体”，但丢了精确像素级几何。</li><li><b>序列拼接 + 3D RoPE 偏置（<code>FLUX.1 Kontext</code>，<code>arXiv:2506.15742</code>，第 241–351 行）：</b><b>革命性范式！</b>连 <code>img_in (64→3072)</code> 的形状都不用改！干净参考图 Token 和带噪目标图 Token 肩并肩做全自注意力：当把杯子上的 Logo 改成文字而保持杯身不变时，同一个空间坐标 <code>(h, w)</code> 在目标图是 <code>[0, h, w]</code>、在参考图是 <code>[1, h, w]</code>，3D RoPE 的后 112 维相位差为 0（天然空间对齐），前 16 维告诉注意力头“我是参考原图，请直接把我的杯身纹理拷过去”！</li></ul>
+    </div>
+  </div>
+</div>
+
+
+<div class="code-walk">
+  <div class="code-hdr">
+    <span class="path">📄 black-forest-labs/flux · src/flux/modules/lora.py</span>
+    <span class="lines">Lines 5–31 (replace_linear_with_lora) &amp; Lines 69–94 (LinearLora.forward)</span>
+  </div>
+  <div class="code-split">
+    <pre><code><span class='ln'>10</span>for name, child in module.named_children():
+<span class='ln'>11</span>    if isinstance(child, nn.Linear):
+<span class='ln'>12</span>        new_lora = LinearLora(child.in_features, child.out_features, rank=max_rank, scale=scale, ...)
+<span class='ln'>22</span>        new_lora.weight = child.weight               # 共享冻结的原 12B 线性层权重，零拷贝!
+<span class='ln'>25</span>        setattr(module, name, new_lora)
+<span class='ln'>69</span>self.lora_A = nn.Linear(in_features, self.rank, bias=False)   # 降维瓶颈 3072 -&gt; 128
+<span class='ln'>76</span>self.lora_B = nn.Linear(self.rank, out_features, bias=True)   # 升维恢复 128 -&gt; out
+<span class='ln'>88</span>def forward(self, input: Tensor) -&gt; Tensor:
+<span class='ln'>89</span>    base_out = super().forward(input)
+<span class='ln'>91</span>    _lora_out_B = self.lora_B(self.lora_A(input))
+<span class='ln'>92</span>    return base_out + _lora_out_B * self.scale</code></pre>
+    <div class="ann">
+      <h4>🔍 为什么给 12B FLUX 训一个人物/画风 LoRA 只需一张 24G 显卡？</h4>
+      <ul><li><b>低秩旁路账本：</b>以单流块的巨型 <code>linear1 (3072 → 21504)</code> 为例，原权重有 <code>6606 万</code>参数；挂上 <code>rank=64</code> 的 <code>lora_A + lora_B</code> 仅有 <code>64×(3072+21504) = 157 万</code>可训练参数（不到 2.4%），优化器状态（Adam m/v）省去 97% 显存！</li><li><b>推理热插拔：</b>调用 <code>FluxLoraWrapper.set_lora_scale(0.8)</code> 即可无损混调风格浓度，甚至在部署时直接将 <code>scale * (B @ A)</code> 加回 <code>weight</code> 实现<b>零推理延迟</b>。</li></ul>
+    </div>
+  </div>
+</div>
+
+
+    </section>
+    <section id="sandbox-cfg">
+      <div class="sec-head">
+        <span class="sec-no">5.3</span>
+        <h2>交互模拟：拖动 CFG 外推倍数 &amp; 切换 Kontext 序列拼接模式</h2>
+      </div>
+      <p class="lede">观察左侧向量如何冲出 [-1, 1] 有界盒，以及右侧 Kontext 如何仅靠第 0 轴 RoPE ID 区分原图与新图。</p>
+      
+<div class="sbx" id="sbx-cfg">
+  <div class="sbx-hdr">
+    <div class="sbx-title"><span class="tag b">交互沙盒 05</span> CFG 向量外推几何台 &amp; <code>FLUX.1 Kontext</code> 三维位置 ID 拼接模拟</div>
+    <span class="small muted">对应源码：<code>minRF/rf.py:L38-42</code> &amp; <code>flux/sampling.py:L250-254, L333-351</code></span>
+  </div>
+  <div class="sbx-ctrl">
+    <label>CFG 外推系数 w：<input type="range" id="sc-w" min="1.0" max="12.0" step="0.5" value="3.5"> <span id="sc-w-v" class="mono">3.5</span></label>
+    <label>推理模式：
+      <select id="sc-mode">
+        <option value="cfg">标准双次前向 CFG (minRF / SD3.5: 2× NFE)</option>
+        <option value="distill" selected>Guidance 蒸馏注入 (FLUX.1-dev: 1× NFE, guidance_in)</option>
+        <option value="kontext">FLUX.1 Kontext 图生图/多轮编辑 (序列维 cat + axes[0]=1)</option>
+      </select>
+    </label>
+  </div>
+  <canvas id="sc-cv" class="sbx-cv" width="920" height="295"></canvas>
+  <div id="sc-note" class="eq" style="margin-bottom:0"></div>
+</div>
+<script>
+(() => {
+  const cv = document.getElementById('sc-cv'), ctx = cv.getContext('2d');
+  const elW = document.getElementById('sc-w'), elM = document.getElementById('sc-mode');
+  function arrow(x0, y0, x1, y1, col, lw, lbl){
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
+    const a = Math.atan2(y1 - y0, x1 - x0);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 - 10*Math.cos(a - 0.35), y1 - 10*Math.sin(a - 0.35));
+    ctx.lineTo(x1 - 10*Math.cos(a + 0.35), y1 - 10*Math.sin(a + 0.35));
+    ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+    if (lbl){ ctx.fillStyle = col; ctx.font = 'bold 12px Menlo, monospace'; ctx.fillText(lbl, x1 + 6, y1 + 4); }
+  }
+  function draw(){
+    const w = +elW.value, mode = elM.value;
+    document.getElementById('sc-w-v').textContent = w.toFixed(1);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+
+    // Left half: CFG Vector Extrapolation inside [-1, 1] valid dynamic range box
+    ctx.strokeStyle = '#231e16'; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.6;
+    ctx.strokeRect(40, 26, 360, 240); ctx.setLineDash([]);
+    ctx.fillStyle = '#756d5f'; ctx.font = '11.5px Menlo, monospace';
+    ctx.fillText('合法潜空间/像素有界盒 [-1, 1] (出界触发过曝截断)', 48, 44);
+
+    const ox = 95, oy = 215;
+    const vu = [ox + 85, oy - 32];   // unconditional endpoint
+    const vc = [ox + 122, oy - 68];  // conditional endpoint (w=1)
+    const vcfg = [vu[0] + w * (vc[0] - vu[0]), vu[1] + w * (vc[1] - vu[1])];
+    const outOfBounds = vcfg[0] > 400 || vcfg[1] < 26;
+
+    arrow(ox, oy, vu[0], vu[1], '#756d5f', 2, 'v_u (无条件)');
+    arrow(ox, oy, vc[0], vc[1], '#5a82c6', 2.2, 'v_c (w=1.0)');
+    ctx.beginPath(); ctx.moveTo(vu[0], vu[1]); ctx.lineTo(vcfg[0], vcfg[1]);
+    ctx.strokeStyle = 'rgba(239,106,76,.45)'; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+    arrow(ox, oy, vcfg[0], vcfg[1], outOfBounds ? '#cf5038' : '#2a8c5a', 3, `v_cfg (w=${w.toFixed(1)})`);
+
+    ctx.beginPath(); ctx.arc(ox, oy, 5, 0, Math.PI*2); ctx.fillStyle = '#231e16'; ctx.fill();
+    ctx.fillText('当前潜变量 z_t', ox - 20, oy + 20);
+
+    // Right half: Token Sequence & 3D RoPE ID layout
+    const rx = 455;
+    ctx.strokeStyle = '#ddd6c8'; ctx.strokeRect(rx, 20, 445, 252);
+    ctx.fillStyle = '#231e16'; ctx.font = 'bold 12.5px Menlo, monospace';
+    ctx.fillText('送入 Transformer 的序列拼接与 3D RoPE 坐标 [t, h, w]:', rx + 14, 42);
+
+    const blocks = [
+      { lbl:'T5 文本 txt\n[B, 512, 3072]\nids=[0, 0, 0]', w:122, col:'#76a0e2' },
+      { lbl:'待去噪目标图 img\n[B, 1024, 64]\nids=[0, h, w]', w:138, col:'#93d3b0' }
+    ];
+    if (mode === 'kontext'){
+      blocks.push({ lbl:'参考原图 img_cond_seq\n[B, 1024, 64]\nids=[1, h, w] !', w:148, col:'#f4b829' });
+    }
+    let bx = rx + 16;
+    blocks.forEach(b => {
+      ctx.fillStyle = b.col; ctx.fillRect(bx, 68, b.w, 96);
+      ctx.strokeStyle = '#231e16'; ctx.lineWidth = 2; ctx.strokeRect(bx, 68, b.w, 96);
+      ctx.fillStyle = '#231e16'; ctx.font = 'bold 11.5px Menlo, monospace';
+      b.lbl.split('\n').forEach((ln, i) => ctx.fillText(ln, bx + 8, 94 + i * 22));
+      bx += b.w + 8;
+    });
+    ctx.fillStyle = '#231e16'; ctx.font = '12px sans-serif';
+    const costTxt = mode === 'cfg'
+      ? '每步前向次数: 2 次 (cond + null_cond)，显存或耗时翻倍'
+      : mode === 'distill'
+      ? '每步前向次数: 仅 1 次！标量 guidance 经 guidance_in 注入 vec (model.py:L103)'
+      : 'Kontext 秘诀: 不改模型结构，仅沿序列维拼接参考图 Token 并将第 0 轴 RoPE ID 设为 1！';
+    ctx.fillText(costTxt, rx + 16, 202);
+    ctx.fillStyle = outOfBounds ? '#cf5038' : '#1f4034'; ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(outOfBounds ? '⚠️ 警告: 当前 w 过大，合成向量已冲出有界盒，画面将出现油腻高饱和截断伪影！' : '✓ 当前 w 处于安全动态范围内，无边界截断。', rx + 16, 232);
+
+    document.getElementById('sc-note').innerHTML = mode === 'kontext'
+      ? `<b>Kontext 源码实锤 (<code>flux/sampling.py:L250-254, L337-350</code>)：</b><br><code>img_cond_ids[..., 0] = 1</code>；前向时 <code>img_input = torch.cat((img_input, img_cond_seq), dim=1)</code>；拿到输出后只切片取回目标图速度场 <code>pred = pred[:, :img.shape[1]]</code>！`
+      : mode === 'distill'
+      ? `<b>Guidance 蒸馏源码实锤 (<code>flux/model.py:L100-104</code>)：</b><br>教师模型用 <code>v_u + w*(v_c - v_u)</code> 训练学生模型直接接收标量 <code>guidance</code>：<code>vec = vec + self.guidance_in(timestep_embedding(guidance, 256))</code>，推理砍掉一半算力！`
+      : `<b>经典 CFG 源码实锤 (<code>minRF/rf.py:L38-41</code>)：</b><br><code>vc = self.model(z, t, cond); vu = self.model(z, t, null_cond); vc = vu + cfg * (vc - vu)</code>`;
+  }
+  [elW, elM].forEach(e => e.addEventListener('input', draw));
+  draw();
+})();
+</script>
+
+    </section>
+
+      <div class="pager">
+        <a href='m4-flux-mmdit.html'><span class='dir'>← 上一节</span>模块 4：black-forest-labs/flux 核心源码解剖</a>
+        <a href='m6-frontier-2026.html' style='text-align:right'><span class='dir'>下一节 →</span>模块 6：2025–2026 前沿文生图技术报告与通关 12 问</a>
+      </div>
+    </main>
+  </div>
+
+  <script>
+document.addEventListener('DOMContentLoaded', () => {
+  // Scrollspy for sticky TOC
+  const links = [...document.querySelectorAll('nav.toc ol a')];
+  const secs = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  if (secs.length) {
+    const onScroll = () => {
+      let cur = 0;
+      for (let i = 0; i < secs.length; i++) {
+        if (secs[i].getBoundingClientRect().top <= 115) cur = i;
+      }
+      links.forEach((a, i) => a.classList.toggle('on', i === cur));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+  // Persist 1-day checklist checkboxes in localStorage
+  document.querySelectorAll('input[data-check-id]').forEach(cb => {
+    const key = 't2i_1day_' + cb.dataset.checkId;
+    cb.checked = localStorage.getItem(key) === '1';
+    if (cb.closest('.sched-item')) cb.closest('.sched-item').classList.toggle('done', cb.checked);
+    cb.addEventListener('change', () => {
+      localStorage.setItem(key, cb.checked ? '1' : '0');
+      if (cb.closest('.sched-item')) cb.closest('.sched-item').classList.toggle('done', cb.checked);
+      updateProgressBanner();
+    });
+  });
+  function updateProgressBanner(){
+    const el = document.getElementById('day-prog-txt');
+    if (!el) return;
+    const keys = ['m0','m1','m2','m3','m4','m5','m6'];
+    const done = keys.filter(k => localStorage.getItem('t2i_1day_' + k) === '1').length;
+    el.textContent = `今日通关进度：${done} / ${keys.length}`;
+  }
+  updateProgressBanner();
+});
+</script>
+</body>
+</html>

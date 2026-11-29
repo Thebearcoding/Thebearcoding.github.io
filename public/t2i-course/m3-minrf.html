@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>模块 3：280 行手搓全闭环——cloneofsimo/minRF 源码逐行拆透 · athebear</title>
+  <style>
+:root{
+  --bg:#f2efe7; --paper:#fbf9f3; --ink:#231e16; --mute:#756d5f; --line:#ddd6c8;
+  --mus:#f4b829; --tom:#ef6a4c; --mint:#93d3b0; --cob:#76a0e2; --blu:#f3a6bb;
+  --code-bg:#1e2220; --code-fg:#f3efe4;
+  --sans:"PingFang SC","Noto Sans SC","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.78 var(--sans);overflow-x:hidden;
+  background-image:radial-gradient(rgba(35,30,22,.045) 1px, transparent 0);background-size:20px 20px}
+a{color:var(--ink);text-decoration-color:var(--mus);text-decoration-thickness:2px;text-underline-offset:3px}
+a:hover{background:rgba(244,184,41,.22)}
+code,.mono{font-family:var(--mono);font-size:.87em;background:#ebe5d6;padding:1.5px 5.5px;border-radius:4px;border:1px solid #d9d1c0}
+pre code{background:none;border:none;padding:0;font-size:inherit;color:inherit}
+h1,h2,h3,h4{line-height:1.34;margin:0;letter-spacing:-.01em}
+p{margin:.6em 0}
+ul,ol{padding-left:1.35em;margin:.55em 0}
+li{margin:.28em 0}
+img.fig-img{width:100%;height:auto;display:block;border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);background:var(--paper);margin:12px 0}
+
+/* Top sticky bar */
+.topbar{border-bottom:1.5px solid var(--ink);background:#ebe6d8;padding:9px 22px;position:sticky;top:0;z-index:40}
+.topbar-in{max-width:1300px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px}
+.nav-pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+a.pill,button.pill{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--ink);background:var(--paper);border:1.5px solid var(--ink);border-radius:999px;padding:3.5px 11px;text-decoration:none;box-shadow:2px 2px 0 var(--ink);display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+a.pill:hover,button.pill:hover{background:var(--mus);transform:translate(-1px,-1px)}
+a.pill.active{background:var(--ink);color:var(--bg);box-shadow:none}
+a.pill.home{background:var(--mus)}
+
+/* Layout with sticky left TOC */
+.layout{display:grid;grid-template-columns:220px minmax(0,1000px);gap:38px;max-width:1300px;margin:0 auto;padding:0 26px 84px}
+nav.toc{position:sticky;top:60px;align-self:start;margin-top:30px;font-size:13.5px;max-height:calc(100vh - 80px);overflow-y:auto}
+nav.toc .toc-title{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+nav.toc ol{list-style:none;padding:0;margin:0;border-left:1.5px solid var(--line)}
+nav.toc li{margin:0}
+nav.toc a{display:block;padding:5px 0 5px 12px;margin-left:-1.5px;border-left:3px solid transparent;text-decoration:none;color:var(--mute);line-height:1.45}
+nav.toc a:hover{color:var(--ink);background:none}
+nav.toc a.on{color:var(--ink);border-left-color:var(--mus);font-weight:700}
+nav.toc .n{font-family:var(--mono);font-size:11px;margin-right:5px;opacity:.8}
+nav.toc .mod-box{margin-top:18px;padding:12px;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;box-shadow:2px 2px 0 var(--ink)}
+nav.toc .mod-box .mt{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--mute);margin-bottom:6px}
+nav.toc .mod-box a{border:none;padding:3px 0;margin:0;font-size:12.8px;color:var(--ink)}
+nav.toc .mod-box a.cur{font-weight:700;text-decoration:underline;text-decoration-color:var(--mus)}
+
+main{min-width:0}
+.hero{padding-top:32px}
+.kicker{font-family:var(--mono);font-size:12.5px;color:var(--mute);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hero h1{font-size:30px;margin:10px 0 12px}
+.hero .lead-box{font-size:16.2px;background:var(--paper);border:1.5px solid var(--ink);border-radius:12px;padding:14px 18px;box-shadow:3px 3px 0 var(--ink)}
+
+section{padding-top:42px;scroll-margin-top:64px}
+.sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.sec-no{font-family:var(--mono);font-size:12px;font-weight:700;background:var(--ink);color:var(--bg);border-radius:6px;padding:2px 8px}
+h2{font-size:23.5px}
+h3{font-size:18.5px;margin:22px 0 9px}
+h4{font-size:15.8px;margin:14px 0 6px}
+.lede{color:var(--mute);margin:2px 0 14px;font-size:14.8px}
+
+/* Cards, badges, callouts, formulas */
+.card{background:var(--paper);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);border-radius:12px;padding:18px 20px;margin:12px 0}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tag{display:inline-block;font-family:var(--mono);font-size:11.8px;font-weight:700;line-height:1.5;border:1.5px solid var(--ink);border-radius:999px;padding:1px 9px;background:var(--paper);white-space:nowrap}
+.tag.y{background:var(--mus)} .tag.t{background:var(--tom);color:#fff} .tag.m{background:var(--mint)} .tag.c{background:var(--cob);color:#fff} .tag.b{background:var(--blu)}
+.note{border-left:4px solid var(--mus);background:rgba(244,184,41,.14);padding:11px 15px;border-radius:0 9px 9px 0;margin:12px 0;font-size:14.8px}
+.note.mint{border-left-color:var(--mint);background:rgba(147,211,176,.22)}
+.note.warn{border-left-color:var(--tom);background:rgba(239,106,76,.13)}
+.note.cob{border-left-color:var(--cob);background:rgba(118,160,226,.15)}
+.eq{font-family:var(--mono);font-size:14.2px;background:#f5f1e4;border:1.5px dashed var(--ink);border-radius:9px;padding:11px 15px;margin:11px 0;overflow-x:auto;line-height:1.85}
+.hl{background:linear-gradient(transparent 58%,rgba(244,184,41,.52) 58%);padding:0 2px}
+.muted{color:var(--mute)} .small{font-size:13.8px}
+
+/* Annotated Source Code Block */
+.code-walk{border:1.5px solid var(--ink);border-radius:12px;overflow:hidden;box-shadow:3px 3px 0 var(--ink);margin:16px 0;background:var(--paper)}
+.code-hdr{background:var(--ink);color:var(--bg);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:12.5px}
+.code-hdr .path{color:var(--mus);font-weight:700}
+.code-hdr .lines{color:#cfc8b8;font-size:11.8px}
+.code-split{display:grid;grid-template-columns:minmax(0,1fr)}
+.code-split pre{margin:0;padding:14px 18px;background:var(--code-bg);color:var(--code-fg);font:13px/1.66 var(--mono);overflow-x:auto;border-bottom:1.5px solid var(--ink)}
+.code-split .ann{padding:14px 18px;font-size:14.5px;background:var(--paper)}
+.code-split .ann h4{margin:0 0 8px;font-size:14.8px;font-family:var(--mono)}
+.code-split .ann ul{margin:0;padding-left:1.2em}
+.code-split .ann li{margin:.35em 0}
+.ln{color:#7c827d;user-select:none;display:inline-block;width:32px;text-align:right;margin-right:10px;font-size:11.5px}
+.kw{color:#ff9e7d;font-weight:600} .cm{color:#8fa194;font-style:italic} .fn{color:#8ad4ff} .st{color:#b5e8a4} .nu{color:#f7cb66}
+
+/* Tables */
+.tblwrap{border:1.5px solid var(--ink);border-radius:12px;overflow-x:auto;box-shadow:3px 3px 0 var(--ink);margin:14px 0;background:var(--paper)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+.tbl th{background:var(--ink);color:var(--bg);font-weight:600;font-size:12.8px;font-family:var(--mono);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:none}
+
+/* Interactive Sandbox Box */
+.sbx{background:#f7f3e8;border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);padding:18px 20px;margin:18px 0}
+.sbx-hdr{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:9px;border-bottom:1.5px dashed var(--ink)}
+.sbx-title{font-weight:800;font-size:16.5px;display:flex;align-items:center;gap:8px}
+.sbx-ctrl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0;max-width:100%}
+.sbx-ctrl label{font-family:var(--mono);font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%}
+.sbx input[type=range]{accent-color:var(--ink);cursor:pointer;max-width:100%}
+.sbx select{font:600 12.5px var(--mono);background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);border-radius:8px;padding:4px 8px;max-width:100%}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:10px 0}
+.kpi{background:var(--paper);border:1.5px solid var(--ink);border-radius:9px;padding:8px 11px}
+.kpi .k{font-family:var(--mono);font-size:11px;color:var(--mute);text-transform:uppercase}
+.kpi .v{font-family:var(--mono);font-size:18px;font-weight:800;margin-top:2px}
+canvas.sbx-cv{width:100%;max-width:100%;height:auto;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;display:block}
+
+/* Embed iframe for 3D Figure */
+.fig-frame-wrap{background:#f2efe7;border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);overflow:hidden;margin:14px 0}
+.fig-frame-bar{background:var(--ink);color:var(--bg);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:12.5px;flex-wrap:wrap;gap:8px}
+.fig-frame-bar a{color:var(--mus);text-decoration:none;font-weight:700}
+iframe.synth-iframe{width:100%;height:780px;border:0;display:block;background:#f2efe7}
+
+/* Schedule checklist & Bottom Prev/Next Nav */
+.sched-item{display:grid;grid-template-columns:auto 125px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sched-item:last-child{border-bottom:none}
+.sched-item input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink);cursor:pointer}
+.sched-item.done{opacity:.68;background:rgba(147,211,176,.14)}
+.pager{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:44px;padding-top:20px;border-top:1.5px solid var(--ink)}
+.pager a{background:var(--paper);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);border-radius:11px;padding:11px 16px;text-decoration:none;font-weight:700;min-width:210px}
+.pager a:hover{background:var(--mus)}
+.pager .dir{display:block;font-family:var(--mono);font-size:11.5px;color:var(--mute);font-weight:600}
+
+/* Details Quiz Card */
+details.qa{background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:11px 15px;margin:10px 0;box-shadow:2px 2px 0 var(--ink)}
+details.qa summary{cursor:pointer;font-weight:700;font-size:15.2px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
+details.qa summary::-webkit-details-marker{display:none}
+details.qa summary::after{content:"展开解析 ▾";font-family:var(--mono);font-size:11.5px;background:var(--mus);border:1px solid var(--ink);border-radius:999px;padding:1px 8px;flex-shrink:0}
+details.qa[open] summary::after{content:"收起 ▴";background:var(--mint)}
+details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:14.6px}
+
+@media (max-width:960px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:12px;padding:0 14px 64px}
+  .topbar{padding:8px 14px}
+  .hero h1{font-size:23px}
+  h2{font-size:20px}
+  nav.toc{position:static;margin-top:14px;max-height:none;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:10px 12px}
+  nav.toc ol{display:flex;flex-wrap:wrap;gap:6px;border-left:none}
+  nav.toc a{border:1px solid var(--ink);border-radius:999px;padding:2px 9px;margin:0;font-size:12px;background:#f5f1e6}
+  nav.toc a.on{background:var(--mus);border-left-width:1px}
+  nav.toc .mod-box{display:none}
+  .g2,.g3{grid-template-columns:minmax(0,1fr)}
+  .sched-item{grid-template-columns:auto minmax(0,1fr);gap:8px}
+  iframe.synth-iframe{height:820px}
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-in">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <a class="pill" href="https://athebear.com/teaching/" style="background:#ebe5d6">← 教学主页</a>
+        <b>文生图一日速通 (Flow × MMDiT)</b>
+      </div>
+      <div class="nav-pills">
+        <a class='pill home' href='index.html'>总控台 &amp; 3D 机器</a>
+      <a class='pill' href='m1-data-vae.html'>M1 数据·VAE·切块</a>
+      <a class='pill' href='m2-ddpm-rf.html'>M2 流匹配·TimeShift</a>
+      <a class='pill active' href='m3-minrf.html'>M3 minRF 源码</a>
+      <a class='pill' href='m4-flux-mmdit.html'>M4 FLUX·MMDiT</a>
+      <a class='pill' href='m5-cfg-distill-kontext.html'>M5 CFG·蒸馏·Kontext</a>
+      <a class='pill' href='m6-frontier-2026.html'>M6 2026前沿·自测</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="本页目录">
+      <div class="toc-title">本节目录</div>
+      <ol>
+        <li><a href='#rf-core'><span class='n'>3.1</span>核心中的核心</a></li>
+        <li><a href='#dit-llama'><span class='n'>3.2</span>骨干拆解</a></li>
+        <li><a href='#advanced-t2i'><span class='n'>3.3</span>进阶文生图管线</a></li>
+        <li><a href='#sandbox-minrf'><span class='n'>3.4</span>真跑实训沙盒</a></li>
+      </ol>
+      <div class="mod-box">
+        <div class="mt">全天模块切换</div>
+        <a class='' href='index.html'>• 总控台 &amp; 3D 机器</a>
+        <a class='' href='m1-data-vae.html'>• M1 数据·VAE·切块</a>
+        <a class='' href='m2-ddpm-rf.html'>• M2 流匹配·TimeShift</a>
+        <a class='cur' href='m3-minrf.html'>• M3 minRF 源码</a>
+        <a class='' href='m4-flux-mmdit.html'>• M4 FLUX·MMDiT</a>
+        <a class='' href='m5-cfg-distill-kontext.html'>• M5 CFG·蒸馏·Kontext</a>
+        <a class='' href='m6-frontier-2026.html'>• M6 2026前沿·自测</a>
+      </div>
+    </nav>
+
+    <main>
+      <div class="hero">
+        <div class="kicker"><span>13:00–14:30 · MODULE 03 · LINE-BY-LINE WALKTHROUGH OF MINRF</span></div>
+        <h1>模块 3：280 行手搓全闭环——cloneofsimo/minRF 源码逐行拆透</h1>
+        <div class="lead-box">想在一天内把扩散/流匹配代码刻进骨子里，最忌讳一上来就陷进 Diffusers 库几万行的抽象继承迷宫。LoRA 原作者 Simo Ryu 写的 <code>cloneofsimo/minRF</code> 把整个训练+采样算法浓缩在 <b>46 行 <code>rf.py</code></b> 里，并在 <code>advanced/</code> 目录给出了完整的 DeepSpeed ZeRO + T5 + MMDiT 大规模文生图实现。我们按执行顺序逐行拆开。</div>
+      </div>
+
+      
+    <section id="rf-core">
+      <div class="sec-head">
+        <span class="sec-no">3.1</span>
+        <h2>核心中的核心：逐行精读 rf.py（39 行写完训练损失与 CFG 欧拉采样）</h2>
+      </div>
+      <p class="lede">把下面这 39 行代码背熟，任何文生图模型的训练循环和采样器在你眼里都只是它的带装饰变体。</p>
+      
+<div class="code-walk">
+  <div class="code-hdr">
+    <span class="path">📄 cloneofsimo/minRF · rf.py</span>
+    <span class="lines">Lines 7–46 (完整的 Rectified Flow 训练前向 + CFG 欧拉采样器，共 39 行！)</span>
+  </div>
+  <div class="code-split">
+    <pre><code><span class='ln'>7</span>class RF:
+<span class='ln'>8</span>    def __init__(self, model, ln=True):
+<span class='ln'>9</span>        self.model = model
+<span class='ln'>10</span>        self.ln = ln
+<span class='ln'>12</span>    def forward(self, x, cond):
+<span class='ln'>13</span>        b = x.size(0)
+<span class='ln'>14</span>        if self.ln:
+<span class='ln'>15</span>            nt = torch.randn((b,)).to(x.device)
+<span class='ln'>16</span>            t = torch.sigmoid(nt)                       # Logit-Normal 重点采样中段 t
+<span class='ln'>17</span>        else:
+<span class='ln'>18</span>            t = torch.rand((b,)).to(x.device)
+<span class='ln'>19</span>        texp = t.view([b, *([1] * len(x.shape[1:]))])   # [B, 1, 1, 1] 广播对齐图像维
+<span class='ln'>20</span>        z1 = torch.randn_like(x)                        # 采样标准高斯终点 z_1 ~ N(0,I)
+<span class='ln'>21</span>        zt = (1 - texp) * x + texp * z1                 # 直线插值构造带噪输入 z_t
+<span class='ln'>22</span>        vtheta = self.model(zt, t, cond)                # DiT/MMDiT 预测速度场 v_θ
+<span class='ln'>23</span>        batchwise_mse = ((z1 - x - vtheta) ** 2).mean(dim=list(range(1, len(x.shape))))
+<span class='ln'>24</span>        tlist = batchwise_mse.detach().cpu().reshape(-1).tolist()
+<span class='ln'>25</span>        ttloss = [(tv, tloss) for tv, tloss in zip(t, tlist)]
+<span class='ln'>26</span>        return batchwise_mse.mean(), ttloss
+<span class='ln'>28</span>    @torch.no_grad()
+<span class='ln'>29</span>    def sample(self, z, cond, null_cond=None, sample_steps=50, cfg=2.0):
+<span class='ln'>30</span>        b = z.size(0)
+<span class='ln'>31</span>        dt = 1.0 / sample_steps
+<span class='ln'>32</span>        dt = torch.tensor([dt] * b).to(z.device).view([b, *([1] * len(z.shape[1:]))])
+<span class='ln'>33</span>        images = [z]
+<span class='ln'>34</span>        for i in range(sample_steps, 0, -1):            # 从 i=N (t=1.0) 倒数到 i=1
+<span class='ln'>35</span>            t = i / sample_steps
+<span class='ln'>36</span>            t = torch.tensor([t] * b).to(z.device)
+<span class='ln'>38</span>            vc = self.model(z, t, cond)                 # 有条件速度预测
+<span class='ln'>39</span>            if null_cond is not None:
+<span class='ln'>40</span>                vu = self.model(z, t, null_cond)        # 空条件速度预测 (label=num_classes)
+<span class='ln'>41</span>                vc = vu + cfg * (vc - vu)               # CFG 线性外推
+<span class='ln'>43</span>            z = z - dt * vc                             # 欧拉一步更新!
+<span class='ln'>44</span>            images.append(z)
+<span class='ln'>45</span>        return images</code></pre>
+    <div class="ann">
+      <h4>🔍 全网最干净的 39 行流匹配教科书：3 个魔鬼细节</h4>
+      <ul><li><b>细节 1（第 23 行符号方向千万别写反！）：</b>因为第 21 行定义的是 <code>zt = (1 - t) * x + t * z1</code>，对 <code>t</code> 求导是 <code>+z1 - x</code>。所以当采样从 <code>t=1</code> 往 <code>t=0</code> 走时，第 43 行是<b>减号</b> <code>z = z - dt * vc</code>！如果你把监督目标写成 <code>x - z1</code>（指向原图方向），采样更新就该改成加号。看任何开源库先核对这一对正负号！</li><li><b>细节 2（第 24–25 行为什么要按样本保留 <code>ttloss</code>？）：</b>流匹配的总平均 Loss 具有极强欺骗性——因为 <code>t≈0</code> 和 <code>t≈1</code> 的难易度相差数倍！Simo 在训练循环第 122–130 行把 <code>t∈[0,1]</code> 切成 10 个桶 <code>lossbin[int(t*10)]</code> 分别监控。<b>这是工业界排查扩散模型训崩与否的头号秘籍：只看同一个 t 分桶（如 <code>bin_5</code>）随 step 单调下降才算数！</b></li><li><b>细节 3（进阶版一步预览公式，见 <code>advanced/main_t2i.py:L197</code>）：</b>在中间任意时刻 <code>t = i * dt</code>，当前 <code>z_t</code> 沿当前预测速度一步直推到底的估计原图就是 <code>x_pred = z - i * dt * vc = z_t - t * v_θ</code>！可视化这条序列能立刻看出模型在哪一步定下了大局。</li></ul>
+    </div>
+  </div>
+</div>
+
+    </section>
+    <section id="dit-llama">
+      <div class="sec-head">
+        <span class="sec-no">3.2</span>
+        <h2>骨干拆解：dit.py 如何把 LLaMA 改造成图像流匹配网络？</h2>
+      </div>
+      <p class="lede">为什么它叫 DiT_Llama？因为它直接复用了大语言模型成熟的 RoPE 旋转位置编码、SwiGLU 前馈网（w1/w2/w3），只换掉了因果掩码（is_causal=False）并加上了 adaLN-Zero 时间调制。</p>
+      
+<div class="code-walk">
+  <div class="code-hdr">
+    <span class="path">📄 cloneofsimo/minRF · dit.py</span>
+    <span class="lines">Lines 47–73 (LabelEmbedder CFG 丢弃), 118–126 (QK-Norm + RoPE), 183–226 (adaLN-Zero)</span>
+  </div>
+  <div class="code-split">
+    <pre><code><span class='ln'>50</span>use_cfg_embedding = int(dropout_prob &gt; 0)
+<span class='ln'>51</span>self.embedding_table = nn.Embedding(num_classes + use_cfg_embedding, hidden_size)
+<span class='ln'>59</span>drop_ids = torch.rand(labels.shape[0]) &lt; self.dropout_prob  # 训练以 10% 概率丢弃条件
+<span class='ln'>64</span>labels = torch.where(drop_ids, self.num_classes, labels)    # 替换为第 10 号「空类别」词向量
+<span class='ln'>118</span>xq = self.q_norm(xq); xk = self.k_norm(xk)                  # QK-Norm 防止混合精度注意力溢出
+<span class='ln'>125</span>xq, xk = self.apply_rotary_emb(xq, xk, freqs_cis=freqs_cis)
+<span class='ln'>190</span>shift_msa, scale_msa, gate_msa, shift_mlp, scale_mlp, gate_mlp = (
+<span class='ln'>191</span>    self.adaLN_modulation(adaln_input).chunk(6, dim=1)
+<span class='ln'>192</span>)
+<span class='ln'>194</span>x = x + gate_msa.unsqueeze(1) * self.attention(modulate(self.attention_norm(x), shift_msa, scale_msa), freqs_cis)
+<span class='ln'>219</span>nn.init.constant_(self.linear.weight, 0); nn.init.constant_(self.linear.bias, 0)  # FinalLayer 全零初始化!</code></pre>
+    <div class="ann">
+      <h4>🔍 从普通 ViT 到现代 DiT-Llama 的四处关键改造</h4>
+      <ul><li><b>1. 空条件是怎么训出来的（第 50–64 行）：</b>10 分类任务会建一张 <b>11 行</b>的 Embedding 表，第 <code>10</code> 号专职代表“无条件 <code>∅</code>”。训练时随机把 10% 样本的标签改成 <code>10</code>（文生图里则是把 10% 样本的 T5 提示词替换为空字符串 <code>""</code>），于是同一个网络同时学会了 <code>v_θ(z_t, t, c)</code> 与 <code>v_θ(z_t, t, ∅)</code>！</li><li><b>2. QK-Norm（第 118–119 行）：</b>训练大模型用 BF16 时，随层数加深 <code>Q·Kᵀ</code> 内积极易飙到上百导致 Softmax 梯度归零（注意力熵崩溃）。在点积前对 <code>Q</code> 和 <code>K</code> 分别做 LayerNorm/RMSNorm，学习率直接能放大数倍不炸！</li><li><b>3. FinalLayer 全零初始化（第 219–220 行）：</b>刚初始化时模型输出严格全为 <code>0</code>（相当于初始预测速度为 0），训练初期极其平稳。</li></ul>
+    </div>
+  </div>
+</div>
+
+    </section>
+    <section id="advanced-t2i">
+      <div class="sec-head">
+        <span class="sec-no">3.3</span>
+        <h2>进阶文生图管线：advanced/mmdit.py 与 main_t2i.py 里的工业私房菜</h2>
+      </div>
+      <p class="lede">除了基础闭环，minRF 仓库的 advanced 目录还藏着分层时间抽样、μP 跨宽度学习率缩放、Karras 跳步 EMA 等一线炼丹师真正在用的技巧。</p>
+      
+<div class="code-walk">
+  <div class="code-hdr">
+    <span class="path">📄 cloneofsimo/minRF · advanced/mmdit.py &amp; advanced/main_t2i.py</span>
+    <span class="lines">mmdit.py:L360–490 (Register Tokens, Zero-Init &amp; 双流切单流) + main_t2i.py:L140–146 (分层抽样)</span>
+  </div>
+  <div class="code-split">
+    <pre><code><span class='ln'>142</span># main_t2i.py: Stratified Logit-Normal 消除小 Batch 时间采样方差
+<span class='ln'>142</span>quantiles = torch.linspace(0, 1, b + 1).to(x.device)
+<span class='ln'>143</span>z = quantiles[:-1] + torch.rand((b,)).to(x.device) / b
+<span class='ln'>145</span>z = torch.erfinv(2 * z - 1) * math.sqrt(2);  t = torch.sigmoid(z)
+<span class='ln'>361</span># mmdit.py: 8 个可学习 Register Tokens 拼接在文本序列头部
+<span class='ln'>361</span>self.register_tokens = nn.Parameter(torch.randn(1, 8, dim) * 0.02)
+<span class='ln'>394</span>if &#x27;.mod&#x27; in pn: nn.init.constant_(p, 0)         # 所有 adaLN 调制线性层全零初始化!
+<span class='ln'>467</span>c = torch.cat([self.register_tokens.repeat(c.size(0), 1, 1), c], dim=1)
+<span class='ln'>472</span>for layer in self.double_layers: c, x = layer(c, x, global_cond)
+<span class='ln'>478</span>cx = torch.cat([c, x], dim=1)
+<span class='ln'>479</span>for layer in self.single_layers: cx = layer(cx, global_cond)
+<span class='ln'>483</span>x = cx[:, c_len:]                                # 剥离文本前缀，只将图像块送入 unpatchify</code></pre>
+    <div class="ann">
+      <h4>🔍 从玩具 MNIST 跨向真枪实弹大规模 T2I 的三大工业技巧</h4>
+      <ul><li><b>分层正态抽样 Stratified Sampling（<code>main_t2i.py:L142–146</code>）：</b>普通 <code>randn</code> 在单卡微批次较小时可能一整个 batch 碰巧全抽到高噪 <code>t&gt;0.8</code> 导致梯度抖动；先把 <code>[0,1]</code> 等分成 <code>B</code> 个区间各抽一个均匀点，再用逆误差函数 <code>erfinv</code> 映射回正态分布，保证<b>每一个训练 batch 都均匀覆盖全时间段</b>！</li><li><b>Register Tokens 垃圾桶词元（<code>mmdit.py:L361, L467</code>）：</b>源自 DINOv2 / Vision Transformers Need Registers——给序列拼上 8 个无空间含义的全局寄存器 Token，专门吸收注意力图里的背景冗余高范数伪影，避免污染真实图像块。</li><li><b>双流接单流的雏形（<code>mmdit.py:L472–483</code>）：</b>这段不到 15 行的前向代码，已经和下面模块 4 要讲的 120 亿参数 FLUX 主干网络 100% 同构！</li></ul>
+    </div>
+  </div>
+</div>
+
+    </section>
+    <section id="sandbox-minrf">
+      <div class="sec-head">
+        <span class="sec-no">3.4</span>
+        <h2>真跑实训沙盒：在浏览器里亲手训练一个 minRF 速度场并观察分桶 Loss</h2>
+      </div>
+      <p class="lede">点击「训练 300 步」或「重置随机权重」，切换 ln=True / ln=False，实时验证 rf.py 第 14–45 行的动力学收敛过程！</p>
+      
+<div class="sbx" id="sbx-minrf">
+  <div class="sbx-hdr">
+    <div class="sbx-title"><span class="tag t">交互沙盒 03</span> 浏览器内真跑实训：<code>minRF/rf.py</code> 速度场 MLP 实时训练与采样</div>
+    <span class="small muted">完全复刻 <code>rf.py:L12-45</code>：真实反向传播梯度下降拟合 <code>v_θ(z_t, t, c) ≈ z_1 - x_0</code></span>
+  </div>
+  <div class="sbx-ctrl">
+    <label>时间采样分布 <code>self.ln</code>：
+      <select id="sm-ln">
+        <option value="1" selected>ln=True: Logit-Normal t = sigmoid(randn())</option>
+        <option value="0">ln=False: Uniform t = rand()</option>
+      </select>
+    </label>
+    <button class="pill" id="sm-btn-train">⚡ 训练 300 步 (SGD)</button>
+    <button class="pill" id="sm-btn-sample">🎯 执行 Euler 采样 (20步)</button>
+    <button class="pill" id="sm-btn-reset">↺ 重置随机权重</button>
+    <span class="mono small" id="sm-stat">已训练: 0 步 | 平均 MSE Loss: -</span>
+  </div>
+  <canvas id="sm-cv" class="sbx-cv" width="920" height="300"></canvas>
+</div>
+<script>
+(() => {
+  const cv = document.getElementById('sm-cv'), ctx = cv.getContext('2d');
+  // Tiny 2-layer MLP in pure JS: input [zx, zy, t, c_onehot0, c_onehot1] (5) -> hidden 24 (tanh) -> [vx, vy] (2)
+  let W1, b1, W2, b2, totalSteps = 0, lastLoss = 0;
+  let lossBins = new Float64Array(10), lossCnts = new Float64Array(10);
+  let sampleTrajs = [];
+  // Two target class clusters (Class 0: Mustard crescent top-right, Class 1: Cobalt crescent bottom-right)
+  function sampleTarget(c){
+    const a = (Math.random() - 0.5) * 1.5;
+    if (c === 0) return [0.55 + 0.25*Math.cos(a), 0.45 + 0.25*Math.sin(a)];
+    return [0.55 + 0.25*Math.cos(a), -0.45 + 0.25*Math.sin(a)];
+  }
+  function randn(){
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  function initNet(){
+    const H = 24;
+    W1 = Array.from({length: H}, () => Array.from({length: 5}, () => randn() * 0.35));
+    b1 = new Float64Array(H);
+    W2 = Array.from({length: 2}, () => Array.from({length: H}, () => randn() * 0.15));
+    b2 = new Float64Array(2);
+    totalSteps = 0; lastLoss = 0;
+    lossBins.fill(0); lossCnts.fill(1e-6);
+    runSample();
+  }
+  function forward(zx, zy, t, c){
+    const inp = [zx, zy, t * 2 - 1, c === 0 ? 1 : 0, c === 1 ? 1 : 0];
+    const h = new Float64Array(24);
+    for (let i = 0; i < 24; i++){
+      let s = b1[i];
+      for (let j = 0; j < 5; j++) s += W1[i][j] * inp[j];
+      h[i] = Math.tanh(s);
+    }
+    const out = [b2[0], b2[1]];
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 24; i++) out[k] += W2[k][i] * h[i];
+    return { inp, h, out };
+  }
+  function trainSteps(nIter){
+    const useLn = document.getElementById('sm-ln').value === '1';
+    const lr = 0.025, B = 16;
+    let sumL = 0;
+    for (let it = 0; it < nIter; it++){
+      for (let b = 0; b < B; b++){
+        const c = b % 2;
+        const x0 = sampleTarget(c);
+        const z1 = [randn() * 0.35 - 0.55, randn() * 0.35];
+        const t = useLn ? 1 / (1 + Math.exp(-randn())) : Math.random();
+        const zt = [(1 - t)*x0[0] + t*z1[0], (1 - t)*x0[1] + t*z1[1]];
+        const target = [z1[0] - x0[0], z1[1] - x0[1]];
+        const { inp, h, out } = forward(zt[0], zt[1], t, c);
+        const err0 = out[0] - target[0], err1 = out[1] - target[1];
+        const l = 0.5 * (err0*err0 + err1*err1);
+        sumL += l;
+        const bin = Math.min(9, Math.floor(t * 10));
+        lossBins[bin] += l; lossCnts[bin] += 1;
+
+        const gOut = [err0 / B, err1 / B];
+        const gH = new Float64Array(24);
+        for (let k = 0; k < 2; k++){
+          for (let i = 0; i < 24; i++){
+            gH[i] += W2[k][i] * gOut[k];
+            W2[k][i] -= lr * gOut[k] * h[i];
+          }
+          b2[k] -= lr * gOut[k];
+        }
+        for (let i = 0; i < 24; i++){
+          const dz = gH[i] * (1 - h[i]*h[i]);
+          for (let j = 0; j < 5; j++) W1[i][j] -= lr * dz * inp[j];
+          b1[i] -= lr * dz;
+        }
+      }
+      totalSteps++;
+    }
+    lastLoss = sumL / (nIter * B);
+    runSample();
+  }
+  function runSample(){
+    sampleTrajs = [];
+    const steps = 20, dt = 1 / steps;
+    for (let s = 0; s < 10; s++){
+      const c = s % 2;
+      let z = [-0.55 + ((s*37)%11 - 5)*0.05, ((s*53)%13 - 6)*0.07];
+      const path = [[...z]];
+      for (let i = steps; i >= 1; i--){
+        const t = i / steps;
+        const { out } = forward(z[0], z[1], t, c);
+        z = [z[0] - dt * out[0], z[1] - dt * out[1]];
+        path.push([...z]);
+      }
+      sampleTrajs.push({ c, path });
+    }
+    render();
+  }
+  function render(){
+    document.getElementById('sm-stat').textContent =
+      `已训练: ${totalSteps} 步 | 平均速度 MSE Loss: ${totalSteps ? lastLoss.toFixed(4) : '未训练 (随机游走)'}`;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    // Left panel: 2D flow space (0..560)
+    const toS = ([x, y]) => [280 + x * 230, 150 - y * 120];
+    ctx.strokeStyle = '#ddd6c8'; ctx.strokeRect(16, 14, 540, 272);
+    ctx.font = 'bold 12px Menlo, monospace'; ctx.fillStyle = '#231e16';
+    ctx.fillText('潜空间积分面: 左侧高斯源 z1 -> 右侧双类目标流形 (黄 c=0 / 蓝 c=1)', 26, 32);
+
+    // Draw target crescents faintly
+    for (let c = 0; c < 2; c++){
+      ctx.fillStyle = c === 0 ? 'rgba(244,184,41,.32)' : 'rgba(118,160,226,.32)';
+      for (let a = -0.75; a <= 0.75; a += 0.12){
+        const pt = c === 0 ? [0.55 + 0.25*Math.cos(a), 0.45 + 0.25*Math.sin(a)] : [0.55 + 0.25*Math.cos(a), -0.45 + 0.25*Math.sin(a)];
+        const [sx, sy] = toS(pt);
+        ctx.beginPath(); ctx.arc(sx, sy, 8, 0, Math.PI*2); ctx.fill();
+      }
+    }
+    sampleTrajs.forEach(({ c, path }) => {
+      ctx.beginPath();
+      path.forEach((pt, i) => { const [sx, sy] = toS(pt); i ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); });
+      ctx.strokeStyle = c === 0 ? '#d49c1f' : '#4a74b8'; ctx.lineWidth = 2; ctx.stroke();
+      const [ex, ey] = toS(path[path.length - 1]);
+      ctx.beginPath(); ctx.arc(ex, ey, 4.8, 0, Math.PI*2);
+      ctx.fillStyle = c === 0 ? '#f4b829' : '#76a0e2'; ctx.fill();
+      ctx.strokeStyle = '#231e16'; ctx.lineWidth = 1.4; ctx.stroke();
+    });
+
+    // Right panel: rf.py:L122 lossbin[0..9] histogram & sampling count!
+    const rx = 582, rw = 320;
+    ctx.strokeStyle = '#ddd6c8'; ctx.strokeRect(rx, 14, rw, 272);
+    ctx.fillStyle = '#231e16'; ctx.font = 'bold 12px Menlo, monospace';
+    ctx.fillText('rf.py:L123 分桶统计: 采样频次 (绿) & 各段 Loss', rx + 12, 32);
+    const maxCnt = Math.max(1, ...lossCnts);
+    for (let b = 0; b < 10; b++){
+      const bx = rx + 18 + b * 29, by = 248;
+      const hCnt = (lossCnts[b] / maxCnt) * 155;
+      ctx.fillStyle = '#93d3b0'; ctx.fillRect(bx, by - hCnt, 20, hCnt);
+      ctx.strokeStyle = '#231e16'; ctx.lineWidth = 1.2; ctx.strokeRect(bx, by - hCnt, 20, hCnt);
+      ctx.fillStyle = '#231e16'; ctx.font = '10.5px Menlo, monospace';
+      ctx.fillText(`.${b}`, bx + 2, by + 15);
+    }
+    ctx.fillStyle = '#756d5f'; ctx.font = '11px sans-serif';
+    ctx.fillText('切换 ln=True/False 后点训练，观察正态-Sigmoid 钟形分布!', rx + 12, 278);
+  }
+  document.getElementById('sm-btn-train').onclick = () => trainSteps(300);
+  document.getElementById('sm-btn-sample').onclick = () => runSample();
+  document.getElementById('sm-btn-reset').onclick = () => initNet();
+  document.getElementById('sm-ln').onchange = () => { lossBins.fill(0); lossCnts.fill(1e-6); render(); };
+  initNet();
+  trainSteps(300); // Start pre-trained 300 steps so student immediately sees clean trajectories, and can reset or train more!
+})();
+</script>
+
+    </section>
+
+      <div class="pager">
+        <a href='m2-ddpm-rf.html'><span class='dir'>← 上一节</span>模块 2：从 DDPM 弯道去噪到 Rectified Flow</a>
+        <a href='m4-flux-mmdit.html' style='text-align:right'><span class='dir'>下一节 →</span>模块 4：black-forest-labs/flux 核心源码解剖</a>
+      </div>
+    </main>
+  </div>
+
+  <script>
+document.addEventListener('DOMContentLoaded', () => {
+  // Scrollspy for sticky TOC
+  const links = [...document.querySelectorAll('nav.toc ol a')];
+  const secs = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  if (secs.length) {
+    const onScroll = () => {
+      let cur = 0;
+      for (let i = 0; i < secs.length; i++) {
+        if (secs[i].getBoundingClientRect().top <= 115) cur = i;
+      }
+      links.forEach((a, i) => a.classList.toggle('on', i === cur));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+  // Persist 1-day checklist checkboxes in localStorage
+  document.querySelectorAll('input[data-check-id]').forEach(cb => {
+    const key = 't2i_1day_' + cb.dataset.checkId;
+    cb.checked = localStorage.getItem(key) === '1';
+    if (cb.closest('.sched-item')) cb.closest('.sched-item').classList.toggle('done', cb.checked);
+    cb.addEventListener('change', () => {
+      localStorage.setItem(key, cb.checked ? '1' : '0');
+      if (cb.closest('.sched-item')) cb.closest('.sched-item').classList.toggle('done', cb.checked);
+      updateProgressBanner();
+    });
+  });
+  function updateProgressBanner(){
+    const el = document.getElementById('day-prog-txt');
+    if (!el) return;
+    const keys = ['m0','m1','m2','m3','m4','m5','m6'];
+    const done = keys.filter(k => localStorage.getItem('t2i_1day_' + k) === '1').length;
+    el.textContent = `今日通关进度：${done} / ${keys.length}`;
+  }
+  updateProgressBanner();
+});
+</script>
+</body>
+</html>

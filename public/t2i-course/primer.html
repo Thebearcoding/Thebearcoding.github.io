@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>别慌！零黑话先导课：从你最熟的 ViT 出发，把 10 个卡壳概念彻底讲人话 · athebear</title>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
+  <style>
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+}
+
+/* VS Code One Dark Pro Darker Code Walkthrough Card */
+.code-walk {
+  border: 1.5px solid #181a1f;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 4px 4px 0 var(--ink);
+  margin: 18px 0;
+  background: var(--paper);
+}
+.code-hdr {
+  background: #1e2227;
+  color: #9da5b4;
+  padding: 0 14px 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #181a1f;
+  font-family: "JetBrains Mono", var(--mono);
+  font-size: 12.2px;
+}
+.code-tab-left {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.mac-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 10px 14px;
+  background: #181a1f;
+  border-right: 1px solid #14161a;
+}
+.mac-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.mac-dots i:nth-child(1) { background: #ff5f56; }
+.mac-dots i:nth-child(2) { background: #ffbd2e; }
+.mac-dots i:nth-child(3) { background: #27c93f; }
+.vscode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 15px;
+  background: #23272e;
+  color: #dcdcdc;
+  border-top: 2px solid #528bff;
+  border-right: 1px solid #181a1f;
+  font-weight: 600;
+  word-break: break-all;
+}
+.vscode-tab .py-ico {
+  color: #61afef;
+  font-weight: 800;
+  font-size: 11px;
+  background: rgba(97, 175, 239, 0.14);
+  border: 1px solid rgba(97, 175, 239, 0.35);
+  border-radius: 4px;
+  padding: 0 5px;
+}
+.code-hdr-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  margin-left: auto;
+}
+.code-hdr .lines {
+  color: #7f848e;
+  font-size: 11.5px;
+}
+.copy-code-btn {
+  font-family: "JetBrains Mono", var(--mono);
+  font-size: 11.5px;
+  color: #abb2bf;
+  background: #2c313c;
+  border: 1px solid #3e4452;
+  border-radius: 6px;
+  padding: 2px 9px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.copy-code-btn:hover {
+  background: #3e4452;
+  color: #ffffff;
+}
+.code-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.code-split pre.od-editor {
+  margin: 0;
+  padding: 12px 0;
+  background: #23272e;
+  color: #abb2bf;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13.8px;
+  line-height: 1.68;
+  overflow-x: auto;
+  border-bottom: 1.5px solid var(--ink);
+  tab-size: 4;
+  -webkit-font-smoothing: antialiased;
+}
+.od-line {
+  display: flex;
+  padding: 0 18px 0 0;
+  min-width: max-content;
+}
+.od-line:hover {
+  background: #2c313c;
+}
+.od-line:hover .ln {
+  color: #abb2bf;
+}
+.ln {
+  color: #495162;
+  user-select: none;
+  display: inline-block;
+  width: 48px;
+  flex-shrink: 0;
+  text-align: right;
+  padding-right: 14px;
+  margin-right: 6px;
+  font-size: 12.2px;
+  border-right: 1px solid #2c313a;
+}
+.lc {
+  white-space: pre;
+}
+
+/* Exact One Dark Pro Darker Token Colors */
+.od-kw   { color: #c678dd; font-weight: 500; }          /* purple: def, class, return, if, for... */
+.od-fn   { color: #61afef; }                            /* blue: function & method names/calls */
+.od-cls  { color: #e5c07b; }                            /* warm gold: classes & type hints */
+.od-self { color: #e5c07b; font-style: italic; }        /* self / cls */
+.od-str  { color: #98c379; }                            /* green: strings */
+.od-num  { color: #d19a66; }                            /* orange: numbers, True/False/None */
+.od-arg  { color: #d19a66; font-style: italic; }        /* orange: keyword parameter names */
+.od-prop { color: #e06c75; }                            /* red: object attributes .weight / .scale_factor */
+.od-dec  { color: #61afef; font-style: italic; }        /* decorator @torch.no_grad */
+.od-op   { color: #56b6c2; }                            /* cyan: operators +, -, *, ->, == */
+.od-cm   { color: #7f848e; font-style: italic; }        /* slate grey italic: comments */
+.od-br1  { color: #d19a66; }                            /* rainbow bracket depth 1 */
+.od-br2  { color: #c678dd; }                            /* rainbow bracket depth 2 */
+.od-br3  { color: #56b6c2; }                            /* rainbow bracket depth 3 */
+
+.code-split .ann {
+  padding: 15px 20px;
+  font-size: 14.6px;
+  background: var(--paper);
+}
+.code-split .ann h4 {
+  margin: 0 0 9px;
+  font-size: 15.2px;
+}
+.code-split .ann ul {
+  margin: 0;
+  padding-left: 1.25em;
+}
+.code-split .ann li {
+  margin: 0.42em 0;
+}
+
+:root{
+  --bg:#f2efe7; --paper:#fbf9f3; --ink:#231e16; --mute:#756d5f; --line:#ddd6c8;
+  --mus:#f4b829; --tom:#ef6a4c; --mint:#93d3b0; --cob:#76a0e2; --blu:#f3a6bb;
+  --code-bg:#23272e; --code-fg:#abb2bf;
+  --sans:"PingFang SC","Noto Sans SC","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.78 var(--sans);overflow-x:hidden;
+  background-image:radial-gradient(rgba(35,30,22,.045) 1px, transparent 0);background-size:20px 20px}
+a{color:var(--ink);text-decoration-color:var(--mus);text-decoration-thickness:2px;text-underline-offset:3px}
+a:hover{background:rgba(244,184,41,.22)}
+code,.mono{font-family:var(--mono);font-size:.87em;background:#ebe5d6;padding:1.5px 5.5px;border-radius:4px;border:1px solid #d9d1c0}
+pre code{background:none;border:none;padding:0;font-size:inherit;color:inherit}
+h1,h2,h3,h4{line-height:1.34;margin:0;letter-spacing:-.01em}
+p{margin:.6em 0}
+ul,ol{padding-left:1.35em;margin:.55em 0}
+li{margin:.28em 0}
+img.fig-img{width:100%;height:auto;display:block;border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);background:var(--paper);margin:12px 0}
+
+/* Top sticky bar */
+.topbar{border-bottom:1.5px solid var(--ink);background:#ebe6d8;padding:9px 22px;position:sticky;top:0;z-index:40}
+.topbar-in{max-width:1300px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px}
+.nav-pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+a.pill,button.pill{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--ink);background:var(--paper);border:1.5px solid var(--ink);border-radius:999px;padding:3.5px 11px;text-decoration:none;box-shadow:2px 2px 0 var(--ink);display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+a.pill:hover,button.pill:hover{background:var(--mus);transform:translate(-1px,-1px)}
+a.pill.active{background:var(--ink);color:var(--bg);box-shadow:none}
+a.pill.home{background:var(--mus)}
+
+/* Layout with sticky left TOC */
+.layout{display:grid;grid-template-columns:220px minmax(0,1000px);gap:38px;max-width:1300px;margin:0 auto;padding:0 26px 84px}
+nav.toc{position:sticky;top:60px;align-self:start;margin-top:30px;font-size:13.5px;max-height:calc(100vh - 80px);overflow-y:auto}
+nav.toc .toc-title{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+nav.toc ol{list-style:none;padding:0;margin:0;border-left:1.5px solid var(--line)}
+nav.toc li{margin:0}
+nav.toc a{display:block;padding:5px 0 5px 12px;margin-left:-1.5px;border-left:3px solid transparent;text-decoration:none;color:var(--mute);line-height:1.45}
+nav.toc a:hover{color:var(--ink);background:none}
+nav.toc a.on{color:var(--ink);border-left-color:var(--mus);font-weight:700}
+nav.toc .n{font-family:var(--mono);font-size:11px;margin-right:5px;opacity:.8}
+nav.toc .mod-box{margin-top:18px;padding:12px;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;box-shadow:2px 2px 0 var(--ink)}
+nav.toc .mod-box .mt{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--mute);margin-bottom:6px}
+nav.toc .mod-box a{border:none;padding:3px 0;margin:0;font-size:12.8px;color:var(--ink)}
+nav.toc .mod-box a.cur{font-weight:700;text-decoration:underline;text-decoration-color:var(--mus)}
+
+main{min-width:0}
+.hero{padding-top:32px}
+.kicker{font-family:var(--mono);font-size:12.5px;color:var(--mute);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hero h1{font-size:30px;margin:10px 0 12px}
+.hero .lead-box{font-size:16.2px;background:var(--paper);border:1.5px solid var(--ink);border-radius:12px;padding:14px 18px;box-shadow:3px 3px 0 var(--ink)}
+
+section{padding-top:42px;scroll-margin-top:64px}
+.sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.sec-no{font-family:var(--mono);font-size:12px;font-weight:700;background:var(--ink);color:var(--bg);border-radius:6px;padding:2px 8px}
+h2{font-size:23.5px}
+h3{font-size:18.5px;margin:22px 0 9px}
+h4{font-size:15.8px;margin:14px 0 6px}
+.lede{color:var(--mute);margin:2px 0 14px;font-size:14.8px}
+
+/* Cards, badges, callouts, formulas */
+.card{background:var(--paper);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);border-radius:12px;padding:18px 20px;margin:12px 0}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tag{display:inline-block;font-family:var(--mono);font-size:11.8px;font-weight:700;line-height:1.5;border:1.5px solid var(--ink);border-radius:999px;padding:1px 9px;background:var(--paper);white-space:nowrap}
+.tag.y{background:var(--mus)} .tag.t{background:var(--tom);color:#fff} .tag.m{background:var(--mint)} .tag.c{background:var(--cob);color:#fff} .tag.b{background:var(--blu)}
+.note{border-left:4px solid var(--mus);background:rgba(244,184,41,.14);padding:11px 15px;border-radius:0 9px 9px 0;margin:12px 0;font-size:14.8px}
+.note.mint{border-left-color:var(--mint);background:rgba(147,211,176,.22)}
+.note.warn{border-left-color:var(--tom);background:rgba(239,106,76,.13)}
+.note.cob{border-left-color:var(--cob);background:rgba(118,160,226,.15)}
+.eq{font-family:var(--sans);font-size:15px;background:#f8f4e8;border:1.5px solid var(--ink);border-left:5px solid var(--mus);border-radius:10px;padding:13px 18px;margin:12px 0;overflow-x:auto;line-height:1.9}
+.eq .katex-display{margin:.35em 0 !important}
+.katex{font-size:1.05em !important}
+.hl{background:linear-gradient(transparent 58%,rgba(244,184,41,.52) 58%);padding:0 2px}
+.muted{color:var(--mute)} .small{font-size:13.8px}
+a.pill.special{background:#ef6a4c;color:#fff}
+a.pill.special:hover{background:#d95538;color:#fff}
+a.pill.special.active{background:var(--ink);color:var(--mus)}
+
+/* Tables */
+.tblwrap{border:1.5px solid var(--ink);border-radius:12px;overflow-x:auto;box-shadow:3px 3px 0 var(--ink);margin:14px 0;background:var(--paper)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+.tbl th{background:var(--ink);color:var(--bg);font-weight:600;font-size:12.8px;font-family:var(--mono);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:none}
+
+/* Interactive Sandbox Box */
+.sbx{background:#f7f3e8;border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);padding:18px 20px;margin:18px 0}
+.sbx-hdr{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:9px;border-bottom:1.5px dashed var(--ink)}
+.sbx-title{font-weight:800;font-size:16.5px;display:flex;align-items:center;gap:8px}
+.sbx-ctrl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0;max-width:100%}
+.sbx-ctrl label{font-family:var(--mono);font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%}
+.sbx input[type=range]{accent-color:var(--ink);cursor:pointer;max-width:100%}
+.sbx select{font:600 12.5px var(--mono);background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);border-radius:8px;padding:4px 8px;max-width:100%}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:10px 0}
+.kpi{background:var(--paper);border:1.5px solid var(--ink);border-radius:9px;padding:8px 11px}
+.kpi .k{font-family:var(--mono);font-size:11px;color:var(--mute);text-transform:uppercase}
+.kpi .v{font-family:var(--mono);font-size:18px;font-weight:800;margin-top:2px}
+canvas.sbx-cv{width:100%;max-width:100%;height:auto;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;display:block}
+
+/* Embed iframe for 3D Figure */
+.fig-frame-wrap{background:#f2efe7;border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);overflow:hidden;margin:14px 0}
+.fig-frame-bar{background:var(--ink);color:var(--bg);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:12.5px;flex-wrap:wrap;gap:8px}
+.fig-frame-bar a{color:var(--mus);text-decoration:none;font-weight:700}
+iframe.synth-iframe{width:100%;height:780px;border:0;display:block;background:#f2efe7}
+
+/* Schedule checklist & Bottom Prev/Next Nav */
+.sched-item{display:grid;grid-template-columns:auto 125px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sched-item:last-child{border-bottom:none}
+.sched-item input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink);cursor:pointer}
+.sched-item.done{opacity:.68;background:rgba(147,211,176,.14)}
+.pager{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:44px;padding-top:20px;border-top:1.5px solid var(--ink)}
+.pager a{background:var(--paper);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);border-radius:11px;padding:11px 16px;text-decoration:none;font-weight:700;min-width:210px}
+.pager a:hover{background:var(--mus)}
+.pager .dir{display:block;font-family:var(--mono);font-size:11.5px;color:var(--mute);font-weight:600}
+
+/* Details Quiz Card */
+details.qa{background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:11px 15px;margin:10px 0;box-shadow:2px 2px 0 var(--ink)}
+details.qa summary{cursor:pointer;font-weight:700;font-size:15.2px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
+details.qa summary::-webkit-details-marker{display:none}
+details.qa summary::after{content:"展开解析 ▾";font-family:var(--mono);font-size:11.5px;background:var(--mus);border:1px solid var(--ink);border-radius:999px;padding:1px 8px;flex-shrink:0}
+details.qa[open] summary::after{content:"收起 ▴";background:var(--mint)}
+details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:14.6px}
+
+@media (max-width:960px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:12px;padding:0 14px 64px}
+  .topbar{padding:8px 14px}
+  .hero h1{font-size:23px}
+  h2{font-size:20px}
+  nav.toc{position:static;margin-top:14px;max-height:none;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:10px 12px}
+  nav.toc ol{display:flex;flex-wrap:wrap;gap:6px;border-left:none}
+  nav.toc a{border:1px solid var(--ink);border-radius:999px;padding:2px 9px;margin:0;font-size:12px;background:#f5f1e6}
+  nav.toc a.on{background:var(--mus);border-left-width:1px}
+  nav.toc .mod-box{display:none}
+  .g2,.g3{grid-template-columns:minmax(0,1fr)}
+  .sched-item{grid-template-columns:auto minmax(0,1fr);gap:8px}
+  iframe.synth-iframe{height:820px}
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-in">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <a class="pill" href="https://athebear.com/teaching/" style="background:#ebe5d6">← 教学主页</a>
+        <b>文生图一日速通 (Flow × MMDiT × 高倍VAE对齐)</b>
+      </div>
+      <div class="nav-pills">
+        <a class='pill home' href='index.html'>总控台 &amp; 3D 机器</a>
+      <a class='pill special active' href='primer.html'>🆘 0黑话破冰</a>
+      <a class='pill' href='m0-math-foundations.html'>M0 必会数理地基</a>
+      <a class='pill' href='m1-data-vae.html'>M1 数据·VAE·切块</a>
+      <a class='pill' href='m2-ddpm-rf.html'>M2 流匹配·TimeShift</a>
+      <a class='pill' href='m3-minrf.html'>M3 minRF 源码</a>
+      <a class='pill' href='m4-flux-mmdit.html'>M4 FLUX·MMDiT</a>
+      <a class='pill' href='m5-cfg-distill-kontext.html'>M5 CFG·蒸馏·Kontext</a>
+      <a class='pill' href='m6-frontier-2026.html'>M6 2026前沿·自测</a>
+      <a class='pill special' href='m7-vae-dit-special.html'>🔥 M7 高倍VAE·DiT对齐</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="本页目录">
+      <div class="toc-title">本节目录</div>
+      <ol>
+        <li><a href='#ae-vs-vae'><span class='n'>破冰 01</span>死结 1</a></li>
+        <li><a href='#vae-losses-plain'><span class='n'>破冰 02</span>死结 2</a></li>
+        <li><a href='#rfid-vs-gfid'><span class='n'>破冰 03</span>死结 3</a></li>
+        <li><a href='#why-straight-line-generates'><span class='n'>破冰 04</span>死结 4</a></li>
+        <li><a href='#high-comp-and-align-plain'><span class='n'>破冰 05</span>死结 5</a></li>
+      </ol>
+      <div class="mod-box">
+        <div class="mt">全站模块直达</div>
+        <a class='' href='index.html'>• 总控台 &amp; 3D 机器</a>
+        <a class='cur' href='primer.html'>• 🆘 0黑话破冰</a>
+        <a class='' href='m0-math-foundations.html'>• M0 必会数理地基</a>
+        <a class='' href='m1-data-vae.html'>• M1 数据·VAE·切块</a>
+        <a class='' href='m2-ddpm-rf.html'>• M2 流匹配·TimeShift</a>
+        <a class='' href='m3-minrf.html'>• M3 minRF 源码</a>
+        <a class='' href='m4-flux-mmdit.html'>• M4 FLUX·MMDiT</a>
+        <a class='' href='m5-cfg-distill-kontext.html'>• M5 CFG·蒸馏·Kontext</a>
+        <a class='' href='m6-frontier-2026.html'>• M6 2026前沿·自测</a>
+        <a class='' href='m7-vae-dit-special.html'>• 🔥 M7 高倍VAE·DiT对齐</a>
+      </div>
+    </nav>
+
+    <main>
+      <div class="hero">
+        <div class="kicker"><span>ZERO-JARGON BOOTCAMP · BUILT FOR YOUR DINOV2 / VIT BACKGROUND · 25 MINS</span></div>
+        <h1>别慌！零黑话先导课：从你最熟的 ViT 出发，把 10 个卡壳概念彻底讲人话</h1>
+        <div class="lead-box"><b>觉得很多基础看不懂，100% 正常——真不是你基础差！</b><br>你之前深耕的是 <code>DINOv2/v3</code> 判别式视觉（特征提取、余弦匹配、SVD），而生成模型圈子有一套自己用了五年的“内部黑话”（什么先验后验、<code>ELBO</code>、<code>PatchGAN</code>、<code>rFID vs gFID</code>、<code>可扩散性</code>、<code>Stop-Grad</code>）。论文默认你懂，从来不解释人话。<br>这一页<b>不甩任何高冷定理</b>，直接站在你已经很熟的 <b>ViT + 卷积 + L1/MSE</b> 地基上，把最容易让人发懵的 10 个死结一个个剪开！</div>
+      </div>
+
+      
+    <section id="ae-vs-vae">
+      <div class="sec-head">
+        <span class="sec-no">破冰 01</span>
+        <h2>死结 1：普通 Encoder→Decoder 明明就能压缩图片，为什么非要搞个「变分 VAE」加噪声和 KL？</h2>
+      </div>
+      <p class="lede">把复杂公式全忘掉，只看下面这个最朴素的工程问题：</p>
+      
+<div class="card">
+  <p>假设你要把一张 $512\times 512\times 3$（78 万个数）的大图，用卷积压成一个 $64\times 64\times 16$（6.5 万个数）的小潜变量 $z$，好让后面的 Transformer 跑得动。</p>
+  <ul>
+    <li><b>如果你训一个普通自编码器（AE，只算 <code>|原图 - 重建图|</code>）：</b>网络极其聪明，它会像背字典编号一样，把第 1 张猫压成坐标 <code>(3.20, -7.15)</code>，第 2 张狗压成 <code>(-9.40, 5.02)</code>。单独测重建，清晰得不得了！<b>但是</b>，这两个点中间的广袤空白区（比如 <code>(0.0, 0.0)</code>）在训练时从来没见过！以后 DiT 生成的新潜变量稍微偏离那几个死点 <code>0.05</code>，解码器直接吐出一堆五颜六色的马赛克乱码！</li>
+    <li><b>VAE 怎么治这个毛病？只做了一件极简单的事——「故意手抖」！</b><br>
+    编码器不再只输出一个死坐标 $\mu$，而是同时输出一个“手抖幅度” $\sigma$，进解码器之前故意撒一把随机噪声：$z = \mu + \sigma \cdot \epsilon$。既然手抖了还要把原图还原对，编码器就被迫把每一张图编成<b>一小片有弹性的云团</b>，云团挨着云团把中间的坑全填平了！</li>
+    <li><b>那 <code>KL 损失</code> 又是干嘛的？</b> 如果你不限制编码器，它会耍赖把“手抖幅度 $\sigma$”默默缩成 <code>0.000001</code>，或者把两张图扔到十万八千里外 <code>±10000</code> 让手抖失效！所以加上一项极轻的 <code>KL 罚款</code>（权重仅 $10^{-6}$）：<i>“不许把 $\sigma$ 缩成 0，也不许跑到无穷远，大家尽量待在原点附近！”</i> —— 这就是 VAE 的全部真相！</li>
+  </ul>
+</div>
+
+<div class="sbx" id="sbx-ae-vae">
+  <div class="sbx-hdr">
+    <div class="sbx-title"><span class="tag m">直觉玩具 A</span> 一秒看懂：为什么普通自编码器（AE）不能拿来生图，非要加噪声变成 VAE？</div>
+    <span class="small muted">在下方画布上<b>移动鼠标或点击任意位置</b>采样潜变量 $z$，观察右侧解码出来的图像！</span>
+  </div>
+  <div class="sbx-ctrl">
+    <label>切换潜空间类型：
+      <select id="av-mode">
+        <option value="ae">普通自编码器 AE (只求 L1 重建，每张图压成一个死点)</option>
+        <option value="vae" selected>变分自编码器 VAE (编码成 μ ± σ 云团 + 轻度 KL 聚拢)</option>
+      </select>
+    </label>
+    <span class="mono small" id="av-coord">当前鼠标采样点 z = (0.00, 0.00)</span>
+  </div>
+  <canvas id="av-cv" class="sbx-cv" width="920" height="270" style="cursor:crosshair"></canvas>
+</div>
+<script>
+(() => {
+  const cv = document.getElementById('av-cv'), ctx = cv.getContext('2d');
+  const elM = document.getElementById('av-mode');
+  let probe = [0.05, 0.05];
+  const anchors = [
+    { name:'圆脸猫', ae:[-0.72, 0.65], vae:[-0.38, 0.32], col:'#f4b829', ears:1 },
+    { name:'立耳狗', ae:[ 0.78, 0.60], vae:[ 0.38, 0.30], col:'#76a0e2', ears:2 },
+    { name:'小圆钟', ae:[ 0.05,-0.72], vae:[ 0.00,-0.38], col:'#93d3b0', ears:0 }
+  ];
+
+  function draw(){
+    const mode = elM.value;
+    document.getElementById('av-coord').textContent = `当前探针采样点 z = (${probe[0].toFixed(2)}, ${probe[1].toFixed(2)})`;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+
+    // Left: 2D Latent Space [x: 20..520, y: 16..254]
+    const lx = 20, ly = 16, lw = 490, lh = 238;
+    ctx.strokeStyle = '#231e16'; ctx.lineWidth = 1.5; ctx.strokeRect(lx, ly, lw, lh);
+    const toS = ([x, y]) => [lx + (x + 1)*0.5*lw, ly + (1 - (y + 1)*0.5)*lh];
+
+    // Standard Normal unit circle guide
+    const [cx0, cy0] = toS([0, 0]);
+    ctx.beginPath(); ctx.arc(cx0, cy0, lw * 0.28, 0, Math.PI*2);
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(35,30,22,.28)'; ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#756d5f'; ctx.font = '11.5px "JetBrains Mono", monospace';
+    ctx.fillText('N(0, I) 标准收纳圈', cx0 - 58, cy0 + lw*0.28 + 15);
+
+    let weights = [], minD = 99;
+    anchors.forEach(a => {
+      const pt = mode === 'ae' ? a.ae : a.vae;
+      const [sx, sy] = toS(pt);
+      const d = Math.hypot(probe[0] - pt[0], probe[1] - pt[1]);
+      minD = Math.min(minD, d);
+      const sigma = mode === 'ae' ? 0.08 : 0.42;
+      weights.push(Math.exp(-(d*d)/(2*sigma*sigma)));
+
+      if (mode === 'vae'){
+        const grad = ctx.createRadialGradient(sx, sy, 4, sx, sy, 78);
+        grad.addColorStop(0, a.col + 'aa');
+        grad.addColorStop(1, a.col + '00');
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(sx, sy, 78, 0, Math.PI*2); ctx.fill();
+      }
+      ctx.beginPath(); ctx.arc(sx, sy, mode === 'ae' ? 5 : 7, 0, Math.PI*2);
+      ctx.fillStyle = a.col; ctx.fill(); ctx.strokeStyle = '#231e16'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = '#231e16'; ctx.font = 'bold 12px sans-serif';
+      ctx.fillText(a.name, sx + 10, sy + 4);
+    });
+
+    // Probe crosshair
+    const [px, py] = toS(probe);
+    ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI*2);
+    ctx.fillStyle = '#ef6a4c'; ctx.fill(); ctx.strokeStyle = '#231e16'; ctx.lineWidth = 2; ctx.stroke();
+
+    // Right: Decoded Output Preview [545..900]
+    const rx = 545, rw = 355;
+    ctx.strokeStyle = '#231e16'; ctx.lineWidth = 1.5; ctx.strokeRect(rx, ly, rw, lh);
+    const sumW = weights.reduce((a, b) => a + b, 0);
+    const deadZone = (mode === 'ae' && minD > 0.17);
+
+    ctx.fillStyle = '#231e16'; ctx.font = 'bold 13px sans-serif';
+    ctx.fillText('右侧：Decoder(z) 解码出的画面', rx + 16, ly + 24);
+
+    const ox = rx + rw * 0.5, oy = ly + 132;
+    if (deadZone){
+      // Draw static glitch garbage blocks!
+      for (let i = 0; i < 65; i++){
+        const gx = ox - 70 + ((i * 37) % 130), gy = oy - 58 + ((i * 53) % 108);
+        ctx.fillStyle = i % 3 === 0 ? '#ef6a4c' : (i % 2 === 0 ? '#231e16' : '#cfc8b8');
+        ctx.fillRect(gx, gy, 14, 11);
+      }
+      ctx.fillStyle = '#cf5038'; ctx.font = 'bold 12.5px sans-serif';
+      ctx.fillText('💥 踩进未见空白区！解码出破碎鬼影乱码！', rx + 42, ly + 224);
+    } else {
+      const w0 = weights[0]/(sumW+1e-6), w1 = weights[1]/(sumW+1e-6), w2 = weights[2]/(sumW+1e-6);
+      const r = 46 + 8 * w2;
+      // Ears smoothly morph!
+      const earH = 26 * w0 + 38 * w1;
+      if (earH > 3){
+        ctx.fillStyle = w0 > w1 ? '#f4b829' : '#76a0e2';
+        ctx.strokeStyle = '#231e16'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(ox - 34, oy - 22); ctx.lineTo(ox - 22, oy - 28 - earH); ctx.lineTo(ox - 8, oy - 34); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ox + 34, oy - 22); ctx.lineTo(ox + 22, oy - 28 - earH); ctx.lineTo(ox + 8, oy - 34); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(ox, oy, r, 0, Math.PI*2);
+      ctx.fillStyle = w2 > 0.45 ? '#93d3b0' : (w0 > w1 ? '#f4b829' : '#76a0e2');
+      ctx.fill(); ctx.strokeStyle = '#231e16'; ctx.lineWidth = 2.5; ctx.stroke();
+      // Eyes / Clock hands
+      ctx.fillStyle = '#231e16';
+      ctx.beginPath(); ctx.arc(ox - 16*(1-0.5*w2), oy - 8, 4, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ox + 16*(1-0.5*w2), oy - 8, 4, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ox, oy + 12, 10, 0, Math.PI); ctx.stroke();
+      ctx.fillStyle = '#1f4034'; ctx.font = 'bold 12.5px sans-serif';
+      ctx.fillText('✓ 云团彼此接壤，任意内插与轻微加噪都能平滑解码！', rx + 26, ly + 224);
+    }
+  }
+
+  function onMove(e){
+    const rect = cv.getBoundingClientRect();
+    const sx = (e.clientX - rect.left) * (cv.width / rect.width);
+    const sy = (e.clientY - rect.top) * (cv.height / rect.height);
+    if (sx >= 20 && sx <= 510 && sy >= 16 && sy <= 254){
+      probe = [((sx - 20)/490)*2 - 1, 1 - ((sy - 16)/238)*2];
+      draw();
+    }
+  }
+  cv.addEventListener('mousemove', onMove);
+  cv.addEventListener('click', onMove);
+  elM.addEventListener('change', draw);
+  draw();
+})();
+</script>
+
+    </section>
+    <section id="vae-losses-plain">
+      <div class="sec-head">
+        <span class="sec-no">破冰 02</span>
+        <h2>死结 2：训 VAE 代码里的 L1、LPIPS、PatchGAN、自适应权重，到底各自管什么？</h2>
+      </div>
+      <p class="lede">明天看师兄的 VAE 训练脚本，loss 必定是四项加在一起——你只要记住这「四个评委分工」：</p>
+      
+<div class="grid g2">
+  <div class="card" style="margin:0">
+    <span class="tag y">评委 1 &amp; 2 · 保真组（不许画错！）</span>
+    <h4>像素 $L_1$ + 感知损失 $\mathrm{LPIPS}$</h4>
+    <p class="small"><b>1. 像素 $L_1 = \|x - \hat{x}\|_1$：</b>管整体颜色、亮度、大轮廓别偏。<br>
+    <b>为什么光靠 $L_1$ 会糊成磨皮脸？</b> 假设真实眉毛往左偏半像素是黑 <code>[1, 0]</code>，往右偏半像素是 <code>[0, 1]</code>，压缩后相位丢了，解码器为了两边少挨罚直接取中间值 <code>[0.5, 0.5]</code>（灰糊一片！）。<br>
+    <b>2. $\mathrm{LPIPS}$：</b>这就跟你在异常检测里提取冻结骨干特征一模一样！把原图 $x$ 和重建图 $\hat{x}$ 一起喂进冻结的 VGG-16，算中间层特征图的距离——VGG 只在乎“这里有没有清晰的眉毛纹理”，不在乎偏了半个像素，图像立刻清晰一大截！</p>
+  </div>
+  <div class="card" style="margin:0">
+    <span class="tag t">评委 3 &amp; 4 · 锐化与裁判组（逼出真细节！）</span>
+    <h4>$\mathrm{PatchGAN}$ 判别器 + 最后一层梯度平衡</h4>
+    <p class="small"><b>3. $\mathrm{PatchGAN}$：</b>就是一个只有 4 层卷积的小分类网，把重建图切成一堆 $70\times 70$ 的小块挨个挑刺：“这块皮肤毛孔像真照片还是像假磨皮？”逼解码器把最后那点锐利颗粒感画出来。<br>
+    <b>4. 为什么要等 5 万步后再开 GAN，还要算最后一层梯度比？</b> 刚开训时解码器画的还是色块，一上来就让挑刺评委骂，解码器直接崩溃画出满屏网格纹！而且在蓝天处 $L_1$ 梯度很小、GAN 梯度很大，用 $\frac{\|\nabla \mathcal{L}_{\mathrm{rec}}\|}{\|\nabla \mathcal{L}_{\mathrm{GAN}}\|}$ 自动缩放 GAN 音量，才不会在蓝天里乱编假云朵！</p>
+  </div>
+</div>
+
+    </section>
+    <section id="rfid-vs-gfid">
+      <div class="sec-head">
+        <span class="sec-no">破冰 03</span>
+        <h2>死结 3：师兄嘴里最常说的 rFID 和 gFID 是什么？为什么会出现「rFID 变好、gFID 变烂」？</h2>
+      </div>
+      <p class="lede">这两个词明天 100% 高频出现！花 1 分钟彻底分清：</p>
+      
+<div class="tblwrap">
+  <table class="tbl">
+    <thead>
+      <tr><th>指标</th><th>全称</th><th>测试流程（到底测谁？）</th><th>打个比方</th><th>好坏标准</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>rFID</b></td>
+        <td>Reconstruction FID<br>（重建 FID）</td>
+        <td>真图 $x \xrightarrow{\text{VAE Encoder}} z \xrightarrow{\text{VAE Decoder}} \hat{x}$，对比 5 万张 $\hat{x}$ 与真图的分布距离（<b>全程没 DiT 什么事！</b>）</td>
+        <td>让 VAE 看着原图<b>“开卷抄写”</b>，看抄完清不清楚</td>
+        <td>越低越好<br>（SDXL $\approx 0.9$，FLUX $\approx 0.26$）</td>
+      </tr>
+      <tr>
+        <td><b>gFID</b></td>
+        <td>Generation FID<br>（生成 FID）</td>
+        <td>纯随机高斯噪声 $z_1 \xrightarrow{\text{DiT 走 25 步}} \tilde{z}_0 \xrightarrow{\text{VAE Decoder}} \tilde{x}$，对比 5 万张凭空生成的 $\tilde{x}$ 与真图距离</td>
+        <td>扔掉原图！让 DiT 在潜空间里<b>“闭卷默写”</b>，再交由解码器冲印</td>
+        <td>越低越好<br>（ImageNet 顶尖水平 $\approx 1.1\sim 1.5$）</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<div class="note warn">
+  <b>一句话点透师兄让你看的核心矛盾：</b><br>
+  以前大家以为把 VAE 潜通道从 16 扩到 64、把 <b>rFID 刷到 0.15</b> 就万事大吉了；结果发现编码器为了“开卷抄满分”，发明了一套极其刁钻杂乱的加密暗语（把语义打碎、塞满高频噪点），导致后面的 DiT “闭卷默写”根本学不会，<b>gFID 反而从 2 崩到了 10</b>！<br>
+  <b>所以才有了你明天要看的整套研究：怎么训出一个「既压得狠、自己重建清楚（低 rFID）、暗语又规整好懂让 DiT 极速学会（低 gFID = 高 Diffusability）」的 VAE！</b>
+</div>
+
+    </section>
+    <section id="why-straight-line-generates">
+      <div class="sec-head">
+        <span class="sec-no">破冰 04</span>
+        <h2>死结 4：把真图 x0 和白噪声 z1 连条直线算减法 v = z1 - x0，凭什么就能学会“无中生有”画新图？</h2>
+      </div>
+      <p class="lede">不用任何偏微分方程，心算一个只有「猫 = -1，狗 = +1」的一维小例子就全通了！</p>
+      
+<div class="card">
+  <ol>
+    <li><b>训练怎么喂数据？</b> 每次拿一张真图 $x_0$（比如左边 $-1$ 的猫），再抽一个随机数 $z_1$（比如 $0$），再抽个进度 $t \in [0, 1]$（比如 $t=0.4$）。把它们按比例掺在一起得到半糊不糊的图：$z_t = 0.6 \times (-1) + 0.4 \times 0 = -0.6$。然后只要求网络看一眼 $(-0.6,\, t=0.4)$，猜出<b>从好图指向噪声的箭头</b> $v = z_1 - x_0 = 0 - (-1) = +1$。</li>
+    <li><b>那为什么推理倒着减回去就能生图？</b> 推理时我们在 $t=1.0$ 抓一把纯噪声出发，每小步走 $\Delta t = 0.05$，按预测箭头<b>反着退</b>：$z_{\text{下一步}} = z_{\text{当前}} - \Delta t \cdot v_\theta$。<br>
+    在刚起步 $t=1.0$ 时全是雪花，模型确实分不清具体哪根胡须，只能先往提示词（比如 <code>"橘猫"</code>）的大致平均方向走——这前几步走出来的就是<b>低频大轮廓</b>；等走到 $t=0.5$ 大轮廓出来了，网络一看“噢，头在这儿、耳朵在这儿”，箭头立刻变得极其确定，把眼睛、毛发一步步精细推到位！</li>
+    <li><b>为什么不会原封不动背出训练集原图？</b> 因为一张图有 $64\times 64 = 4096$ 个局部块，初始噪声 $z_1$ 的随机起伏让左边采用了 A 猫的坐姿、右边拼上了 B 背景的窗台，在连续特征空间里自然组合成了全世界独一无二的新图！</li>
+  </ol>
+</div>
+
+<div class="code-walk">
+  <div class="code-hdr">
+    <div class="code-tab-left">
+      <span class="mac-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="vscode-tab"><span class="py-ico">PY</span><span>vit_to_dit_in_15_lines.py · 从你最熟悉的 DINOv2 ViT 改成 DiT，总共只动 3 行！</span></span>
+    </div>
+    <div class="code-hdr-right">
+      <span class="lines">Lines 1–20 (用你做异常检测最熟的 ViT 视角降维秒懂 DiT)</span>
+      <button type="button" class="copy-code-btn" data-copy="# 你早已烂熟于心的普通 ViT Block (如 DINOv2):
+def vit_block(x: Tensor) -&gt; Tensor:                     # x: [B, N, D] 图像块序列
+    x = x + self.attn(self.norm1(x))
+    x = x + self.mlp(self.norm2(x))
+    return x                                            # 最后取 CLS 分类或算块余弦相似度
+# 变成生成模型 DiT Block，仅仅加了一个时间步调节器 cond = MLP(t) + MLP(prompt):
+def dit_block(x: Tensor, cond: Tensor) -&gt; Tensor:       # x: 带噪潜变量块 [B, N, D]
+    s1, b1, g1, s2, b2, g2 = self.ada_mlp(cond).chunk(6, dim=-1)  # 算出6个调节旋钮
+    x = x + g1 * self.attn((1 + s1) * self.norm1(x) + b1)         # 改动1: LN后乘缩放加平移, 残差乘门控g1
+    x = x + g2 * self.mlp((1 + s2) * self.norm2(x) + b2)
+    return x
+# 改动2 (输出头): 不取 CLS! 直接把 N 个块投影回输入通道数，预测速度 v = z_1 - z_0
+v_pred = unpatchify(self.final_linear(x))               # 形状变回 [B, C, H/f, W/f]，跟输入 z_t 一模一样!">复制代码</button>
+    </div>
+  </div>
+  <div class="code-split">
+    <pre class="od-editor"><code><div class='od-line'><span class='ln'>1</span><span class='lc'><span class='od-cm'># 你早已烂熟于心的普通 ViT Block (如 DINOv2):</span></span></div>
+<div class='od-line'><span class='ln'>2</span><span class='lc'><span class='od-kw'>def</span> <span class='od-fn'>vit_block</span><span class='od-br1'>(</span>x: <span class='od-cls'>Tensor</span><span class='od-br1'>)</span> <span class='od-op'>-&gt;</span> <span class='od-cls'>Tensor</span>:                     <span class='od-cm'># x: [B, N, D] 图像块序列</span></span></div>
+<div class='od-line'><span class='ln'>3</span><span class='lc'>    x <span class='od-op'>=</span> x <span class='od-op'>+</span> <span class='od-self'>self</span>.<span class='od-fn'>attn</span><span class='od-br1'>(</span><span class='od-self'>self</span>.<span class='od-fn'>norm1</span><span class='od-br2'>(</span>x<span class='od-br2'>)</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>4</span><span class='lc'>    x <span class='od-op'>=</span> x <span class='od-op'>+</span> <span class='od-self'>self</span>.<span class='od-fn'>mlp</span><span class='od-br1'>(</span><span class='od-self'>self</span>.<span class='od-fn'>norm2</span><span class='od-br2'>(</span>x<span class='od-br2'>)</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>5</span><span class='lc'>    <span class='od-kw'>return</span> x                                            <span class='od-cm'># 最后取 CLS 分类或算块余弦相似度</span></span></div>
+<div class='od-line'><span class='ln'>7</span><span class='lc'><span class='od-cm'># 变成生成模型 DiT Block，仅仅加了一个时间步调节器 cond = MLP(t) + MLP(prompt):</span></span></div>
+<div class='od-line'><span class='ln'>8</span><span class='lc'><span class='od-kw'>def</span> <span class='od-fn'>dit_block</span><span class='od-br1'>(</span>x: <span class='od-cls'>Tensor</span>, cond: <span class='od-cls'>Tensor</span><span class='od-br1'>)</span> <span class='od-op'>-&gt;</span> <span class='od-cls'>Tensor</span>:       <span class='od-cm'># x: 带噪潜变量块 [B, N, D]</span></span></div>
+<div class='od-line'><span class='ln'>9</span><span class='lc'>    s1, b1, g1, s2, b2, g2 <span class='od-op'>=</span> <span class='od-self'>self</span>.<span class='od-fn'>ada_mlp</span><span class='od-br1'>(</span>cond<span class='od-br1'>)</span>.<span class='od-fn'>chunk</span><span class='od-br1'>(</span><span class='od-num'>6</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-op'>-</span><span class='od-num'>1</span><span class='od-br1'>)</span>  <span class='od-cm'># 算出6个调节旋钮</span></span></div>
+<div class='od-line'><span class='ln'>10</span><span class='lc'>    x <span class='od-op'>=</span> x <span class='od-op'>+</span> g1 <span class='od-op'>*</span> <span class='od-self'>self</span>.<span class='od-fn'>attn</span><span class='od-br1'>(</span><span class='od-br2'>(</span><span class='od-num'>1</span> <span class='od-op'>+</span> s1<span class='od-br2'>)</span> <span class='od-op'>*</span> <span class='od-self'>self</span>.<span class='od-fn'>norm1</span><span class='od-br2'>(</span>x<span class='od-br2'>)</span> <span class='od-op'>+</span> b1<span class='od-br1'>)</span>         <span class='od-cm'># 改动1: LN后乘缩放加平移, 残差乘门控g1</span></span></div>
+<div class='od-line'><span class='ln'>11</span><span class='lc'>    x <span class='od-op'>=</span> x <span class='od-op'>+</span> g2 <span class='od-op'>*</span> <span class='od-self'>self</span>.<span class='od-fn'>mlp</span><span class='od-br1'>(</span><span class='od-br2'>(</span><span class='od-num'>1</span> <span class='od-op'>+</span> s2<span class='od-br2'>)</span> <span class='od-op'>*</span> <span class='od-self'>self</span>.<span class='od-fn'>norm2</span><span class='od-br2'>(</span>x<span class='od-br2'>)</span> <span class='od-op'>+</span> b2<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>12</span><span class='lc'>    <span class='od-kw'>return</span> x</span></div>
+<div class='od-line'><span class='ln'>14</span><span class='lc'><span class='od-cm'># 改动2 (输出头): 不取 CLS! 直接把 N 个块投影回输入通道数，预测速度 v = z_1 - z_0</span></span></div>
+<div class='od-line'><span class='ln'>15</span><span class='lc'>v_pred <span class='od-op'>=</span> <span class='od-fn'>unpatchify</span><span class='od-br1'>(</span><span class='od-self'>self</span>.<span class='od-fn'>final_linear</span><span class='od-br2'>(</span>x<span class='od-br2'>)</span><span class='od-br1'>)</span>               <span class='od-cm'># 形状变回 [B, C, H/f, W/f]，跟输入 z_t 一模一样!</span></span></div></code></pre>
+    <div class="ann">
+      <h4>🔍 看！剥掉神秘面纱，DiT 就是一个“带时间旋钮的密集回归 ViT”！</h4>
+      <ul><li><b>你在开题里天天打交道的 DINOv2</b>：输入干净图 $\to$ 提取 <code>[B, N, 1024]</code> 块特征 $\to$ 接线性头预测每个块是不是缺陷。</li><li><b>明天入职要看的 DiT</b>：输入掺了 $t$ 比例高斯噪声的潜变量图 $z_t$ $\to$ 提取 <code>[B, N, D]</code> 块特征（每层用第 9 行告诉它当前噪声比例 $t$ 是多少）$\to$ 接线性头预测每个块“往哪走能退掉噪声”（即速度向量 $z_1 - z_0$）！<b>底层张量形状、Patchify、RoPE、FlashAttention 跟你熟悉的 ViT 完全是一个东西！</b></li></ul>
+    </div>
+  </div>
+</div>
+
+    </section>
+    <section id="high-comp-and-align-plain">
+      <div class="sec-head">
+        <span class="sec-no">破冰 05</span>
+        <h2>死结 5：把师兄布置的两大块翻译成大白话（高压缩比 VAE + VAE–DiT 对齐，其实就是 4 招！）</h2>
+      </div>
+      <p class="lede">先看懂下面这个折叠玩具，再记住这 4 个名字背后的大白话动作，今晚再去翻 M7 就跟看小说一样顺畅了：</p>
+      
+<div class="sbx" id="sbx-unshuf">
+  <div class="sbx-hdr">
+    <div class="sbx-title"><span class="tag y">直觉玩具 B</span> 零数学看懂高倍 VAE 的核心动作：<code>PixelUnshuffle</code> 空间折叠成通道</div>
+    <span class="small muted">点击按钮切换折叠前后：看 $4\times 4\times 1$ 的 16 个像素如何<b>一分不丢、零参数</b>变成 $2\times 2\times 4$！</span>
+  </div>
+  <div class="sbx-ctrl">
+    <button class="pill active" type="button" id="pu-b0">折叠前：空间 4×4，通道 C=1</button>
+    <button class="pill" type="button" id="pu-b1">执行 F.pixel_unshuffle(x, 2) → 空间 2×2，通道 C=4！</button>
+  </div>
+  <canvas id="pu-cv" class="sbx-cv" width="920" height="225"></canvas>
+</div>
+<script>
+(() => {
+  const cv = document.getElementById('pu-cv'), ctx = cv.getContext('2d');
+  const b0 = document.getElementById('pu-b0'), b1 = document.getElementById('pu-b1');
+  let folded = false;
+  const cols = ['#ef6a4c', '#f4b829', '#93d3b0', '#76a0e2'];
+  function draw(){
+    b0.classList.toggle('active', !folded);
+    b1.classList.toggle('active', folded);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    const s = 38;
+    if (!folded){
+      const ox = 110, oy = 34;
+      for (let r = 0; r < 4; r++){
+        for (let c = 0; c < 4; c++){
+          const subIdx = (r % 2) * 2 + (c % 2);
+          ctx.fillStyle = cols[subIdx];
+          ctx.fillRect(ox + c*s, oy + r*s, s, s);
+          ctx.strokeStyle = '#231e16'; ctx.lineWidth = 2; ctx.strokeRect(ox + c*s, oy + r*s, s, s);
+          ctx.fillStyle = '#231e16'; ctx.font = 'bold 12px "JetBrains Mono", monospace';
+          ctx.fillText(`${r}${c}`, ox + c*s + 10, oy + r*s + 24);
+        }
+      }
+      ctx.fillStyle = '#231e16'; ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('形状 [1, 1, 4, 4]：共 16 个数。注意每块 2×2 都由 红(左上)·黄(右上)·绿(左下)·蓝(右下) 组成！', 305, 95);
+      ctx.font = '13.5px sans-serif'; ctx.fillStyle = '#756d5f';
+      ctx.fillText('👉 点击上方右侧按钮，看 DC-AE 如何不用任何卷积权重就把分辨率砍半、信息 100% 保全！', 305, 130);
+    } else {
+      for (let ch = 0; ch < 4; ch++){
+        const ox = 65 + ch * 118, oy = 62;
+        ctx.fillStyle = '#231e16'; ctx.font = 'bold 12px "JetBrains Mono", monospace';
+        ctx.fillText(`通道 ch=${ch}`, ox + 4, oy - 10);
+        for (let r = 0; r < 2; r++){
+          for (let c = 0; c < 2; c++){
+            ctx.fillStyle = cols[ch];
+            ctx.fillRect(ox + c*s, oy + r*s, s, s);
+            ctx.strokeStyle = '#231e16'; ctx.lineWidth = 2; ctx.strokeRect(ox + c*s, oy + r*s, s, s);
+            const origR = r*2 + Math.floor(ch/2), origC = c*2 + (ch%2);
+            ctx.fillStyle = '#231e16';
+            ctx.fillText(`${origR}${origC}`, ox + c*s + 10, oy + r*s + 24);
+          }
+        }
+      }
+      ctx.fillStyle = '#231e16'; ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('形状 [1, 4, 2, 2]：空间长宽砍半，但原来的 16 个编号一个没丢！', 550, 92);
+      ctx.font = '13px sans-serif'; ctx.fillStyle = '#1f4034';
+      ctx.fillText('如果目标通道只要 2 个，再把 ch0/1 求平均、ch2/3 求平均即可作为完美残差起点！', 550, 126);
+    }
+  }
+  b0.onclick = () => { folded = false; draw(); };
+  b1.onclick = () => { folded = true; draw(); };
+  draw();
+})();
+</script>
+
+<div class="grid g2">
+  <div class="card" style="margin:0">
+    <span class="tag y">第 1 招 · DC-AE (解决高倍压缩训不活)</span>
+    <p class="small">想把 $1024\times 1024$ 直接压 32 倍变成 $32\times 32$（这样进 DiT 只有 1024 个块，快飞起！），连过 5 层步长卷积信息全丢光了。<b>解法：</b>每层旁边搭一条上面玩具里的 <code>PixelUnshuffle</code> 免参数直通桥，信息先保底搬过去，卷积只负责微调修补！</p>
+  </div>
+  <div class="card" style="margin:0">
+    <span class="tag t">第 2 招 · DC-AE 1.5 (解决通道多了乱成一锅粥)</span>
+    <p class="small">压了 64 倍后，为了不糊得配 128 个通道，结果 128 个通道毫无章法，DiT 抓不住重点。<b>解法：</b>训 VAE 时每次随机把后面几十个通道拉闸归零（只留前 16/32 个通道解码），逼着<b>前排通道乖乖存大轮廓，后排通道只存细枝末节</b>！</p>
+  </div>
+  <div class="card" style="margin:0">
+    <span class="tag m">第 3 招 · VA-VAE (请你的老熟人 DINOv2 当家教！)</span>
+    <p class="small">这就是你开题最熟的领域联动了！既然纯重建 VAE 的潜空间没有语义条理，那就在训 VAE 的时候，把冻结的 <b>DINOv2</b> 请过来，加一项余弦相似度损失，逼着 VAE 的潜特征排列向 DINOv2 看齐（留一点松弛余地 $m$ 让 VAE 存像素细节），DiT 训练瞬间快 <b>21 倍</b>！</p>
+  </div>
+  <div class="card" style="margin:0">
+    <span class="tag c">第 4 招 · REPA-E &amp; RAE (VAE 与 DiT 彻底合体！)</span>
+    <p class="small"><b>REPA-E：</b>把 VAE 和 DiT 连起来一起训！用 <code>.detach()</code> 防止 VAE 把特征缩成 0 耍赖，让 DiT 学语义对齐的梯度倒传回 VAE 帮它清理高频杂波（快 <b>45 倍</b>！）。<br>
+    <b>RAE（谢赛宁）：</b>更狠——干脆别训 VAE 编码器了，直接拿冻结的 DINOv2 当编码器，只在后面配个像素解码器和宽头 DiT！</p>
+  </div>
+</div>
+
+<div class="note mint" style="margin-top:16px">
+  <b>🎯 今晚睡前定心丸（减负阅读顺序）：</b><br>
+  1. 看完上面这 5 个破冰卡片，你其实<b>已经把整条逻辑链抓在手里了</b>！<br>
+  2. 接下来直接点右下角去 <b>🔥 特辑 M7</b>，带着刚才这 4 招的大白话印象扫一遍代码和底部那 6 个问答锦囊就行；至于 <code>FLUX 3D RoPE</code>、<code>Kontext</code>、<code>Hunyuan</code> 那些旁支，师兄说了“有个概念就行”，入职后慢慢看完全来得及！
+</div>
+
+    </section>
+
+      <div class="pager">
+        <a href='index.html'><span class='dir'>← 上一节</span>返回总控台</a>
+        <a href='m7-vae-dit-special.html' style='text-align:right'><span class='dir'>下一节 →</span>🔥 现在带着大白话直觉去看特辑 M7（瞬间通透！）</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="assets/katex/katex.min.js"></script>
+  <script src="assets/katex/auto-render.min.js"></script>
+  <script>
+window.typesetMath = (rootEl) => {
+  if (typeof window.renderMathInElement !== 'function') return;
+  window.renderMathInElement(rootEl || document.body, {
+    delimiters: [
+      { left: '$$', right: '$$', display: true },
+      { left: '$', right: '$', display: false }
+    ],
+    ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+    throwOnError: false
+  });
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  window.typesetMath(document.body);
+
+  // Copy code button in One Dark Pro Darker header
+  document.querySelectorAll('.copy-code-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy || '');
+        const old = btn.textContent;
+        btn.textContent = '✓ 已复制';
+        btn.style.color = '#98c379';
+        setTimeout(() => { btn.textContent = old; btn.style.color = ''; }, 1400);
+      } catch (_) {}
+    });
+  });
+
+  // Scrollspy for sticky TOC
+  const links = [...document.querySelectorAll('nav.toc ol a')];
+  const secs = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  if (secs.length) {
+    const onScroll = () => {
+      let cur = 0;
+      for (let i = 0; i < secs.length; i++) {
+        if (secs[i].getBoundingClientRect().top <= 115) cur = i;
+      }
+      links.forEach((a, i) => a.classList.toggle('on', i === cur));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+  // Persist 1-day checklist checkboxes in localStorage
+  document.querySelectorAll('input[data-check-id]').forEach(cb => {
+    const key = 't2i_1day_' + cb.dataset.checkId;
+    cb.checked = localStorage.getItem(key) === '1';
+    if (cb.closest('.sched-item')) cb.closest('.sched-item').classList.toggle('done', cb.checked);
+    cb.addEventListener('change', () => {
+      localStorage.setItem(key, cb.checked ? '1' : '0');
+      if (cb.closest('.sched-item')) cb.closest('.sched-item').classList.toggle('done', cb.checked);
+      updateProgressBanner();
+    });
+  });
+  function updateProgressBanner(){
+    const el = document.getElementById('day-prog-txt');
+    if (!el) return;
+    const keys = ['m0','m_math','m1','m2','m3','m4','m5','m6','m7'];
+    const done = keys.filter(k => localStorage.getItem('t2i_1day_' + k) === '1').length;
+    el.textContent = `今日通关进度：${done} / ${keys.length}`;
+  }
+  updateProgressBanner();
+});
+</script>
+</body>
+</html>

@@ -202,7 +202,18 @@ h1,h2,h3,h4{line-height:1.34;margin:0;letter-spacing:-.01em}
 p{margin:.6em 0}
 ul,ol{padding-left:1.35em;margin:.55em 0}
 li{margin:.28em 0}
-img.fig-img{width:100%;height:auto;display:block;border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);background:var(--paper);margin:12px 0}
+img.fig-img{width:100%;height:auto;display:block;border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);background:var(--paper);margin:12px 0;cursor:zoom-in}
+
+/* White-box architecture blueprint & primary paper figure cards + Lightbox */
+.arch-fig-box{background:var(--paper);border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);overflow:hidden;margin:16px 0}
+.arch-fig-hdr{background:#23272e;color:#f8f4e8;padding:9px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;border-bottom:1.5px solid var(--ink)}
+.arch-fig-hdr .zoom-hint{font-family:var(--mono);font-size:11.5px;color:#e5c07b}
+.arch-fig-box img.arch-img{width:100%;height:auto;display:block;background:#fff;cursor:zoom-in}
+.arch-fig-cap{padding:11px 16px;background:#f8f4e8;border-top:1.5px dashed var(--line);font-size:14px;line-height:1.68;color:var(--ink)}
+.img-lightbox{position:fixed;inset:0;z-index:9999;background:rgba(20,22,26,.92);display:none;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+.img-lightbox.open{display:flex}
+.img-lightbox img{max-width:96vw;max-height:92vh;object-fit:contain;background:#fff;border-radius:10px;box-shadow:0 12px 44px rgba(0,0,0,.6)}
+.img-lightbox .lb-close{position:fixed;top:16px;right:20px;font-family:var(--mono);font-size:13px;font-weight:700;background:var(--mus);color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:5px 14px;cursor:pointer}
 
 /* Top sticky bar */
 .topbar{border-bottom:1.5px solid var(--ink);background:#ebe6d8;padding:9px 22px;position:sticky;top:0;z-index:40}
@@ -349,6 +360,7 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
     <nav class="toc" aria-label="本页目录">
       <div class="toc-title">本节目录</div>
       <ol>
+        <li><a href='#system-panoramic'><span class='n'>破冰 00</span>拒绝黑盒！先看这一张总架构图</a></li>
         <li><a href='#ae-vs-vae'><span class='n'>破冰 01</span>死结 1</a></li>
         <li><a href='#vae-losses-plain'><span class='n'>破冰 02</span>死结 2</a></li>
         <li><a href='#rfid-vs-gfid'><span class='n'>破冰 03</span>死结 3</a></li>
@@ -378,6 +390,26 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
       </div>
 
       
+    <section id="system-panoramic">
+      <div class="sec-head">
+        <span class="sec-no">破冰 00</span>
+        <h2>拒绝黑盒！先看这一张总架构图：整套现代文生图到底由哪几块拼起来？</h2>
+      </div>
+      <p class="lede">之前觉得发懵，是因为没看到张量在模块之间到底怎么流、哪块冻结哪块训练。先把这张白盒全景图看 2 分钟，全局彻底透明！</p>
+      
+<div class="arch-fig-box">
+  <div class="arch-fig-hdr">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="tag t">白盒总架构图 #1</span>
+      <b>现代文生图全链路总图：(a) 推理生图闭环 vs (b1) 第一阶段训 VAE vs (b2) 第二阶段训 MMDiT</b>
+    </div>
+    <span class="zoom-hint">🔍 点击图片可全屏高清放大</span>
+  </div>
+  <img class="arch-img" src="assets/arch_figs/arch_fig1_t2i_panoramic.webp" alt="现代文生图全链路总图：(a) 推理生图闭环 vs (b1) 第一阶段训 VAE vs (b2) 第二阶段训 MMDiT">
+  <div class="arch-fig-cap"><b>看图三秒抓主干：</b>① <b>上半部分 (a) 是生图推理</b>：左边输入一句话（经冻结的 CLIP+T5 变向量）+ 一团纯随机高斯雪花 <code>z_1</code>，在中间虚线框里跑 20 步欧拉循环 <code>z ← z - Δt·v_θ</code> 退掉噪声得到干净潜特征 <code>z_0</code>，最后过右边 <code>VAE Decoder</code> 放大成高清 RGB 大图（注意：纯文生图推理根本不用 VAE Encoder！）；② <b>左下 (b1) 是第一阶段单独训 VAE</b>（压缩再还原）；③ <b>右下 (b2) 是第二阶段锁死 VAE、单独训 MMDiT 猜直线速度</b>。师兄让你看的前沿工作，全都是在打通 (b1) 和 (b2) 之间的高压缩瓶颈与梯度隔阂！</div>
+</div>
+
+    </section>
     <section id="ae-vs-vae">
       <div class="sec-head">
         <span class="sec-no">破冰 01</span>
@@ -536,16 +568,16 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
 <div class="grid g2">
   <div class="card" style="margin:0">
     <span class="tag y">评委 1 &amp; 2 · 保真组（不许画错！）</span>
-    <h4>像素 $L_1$ + 感知损失 $\mathrm{LPIPS}$</h4>
-    <p class="small"><b>1. 像素 $L_1 = \|x - \hat{x}\|_1$：</b>管整体颜色、亮度、大轮廓别偏。<br>
-    <b>为什么光靠 $L_1$ 会糊成磨皮脸？</b> 假设真实眉毛往左偏半像素是黑 <code>[1, 0]</code>，往右偏半像素是 <code>[0, 1]</code>，压缩后相位丢了，解码器为了两边少挨罚直接取中间值 <code>[0.5, 0.5]</code>（灰糊一片！）。<br>
-    <b>2. $\mathrm{LPIPS}$：</b>这就跟你在异常检测里提取冻结骨干特征一模一样！把原图 $x$ 和重建图 $\hat{x}$ 一起喂进冻结的 VGG-16，算中间层特征图的距离——VGG 只在乎“这里有没有清晰的眉毛纹理”，不在乎偏了半个像素，图像立刻清晰一大截！</p>
+    <h4>像素 $L_1 / L_2$ + 感知损失 $\mathrm{LPIPS}$</h4>
+    <p class="small"><b>1. 像素误差：</b>管整体颜色、亮度、大轮廓别偏。<br>
+    <b>为什么纯像素回归（如 MSE）容易糊成磨皮脸？</b> 假设压缩丢掉了半像素相位，眉毛偏左是 <code>[1, 0]</code>、偏右是 <code>[0, 1]</code>，平方误差 MSE 的唯一最优解是条件均值 <code>[0.5, 0.5]</code>（灰糊一片！）。<br>
+    <b>2. $\mathrm{LPIPS}$（Zhang et al., CVPR 2018）：</b>把原图 $x$ 和重建图 $\hat{x}$ 一起喂进冻结的 VGG 网络，归一化多层特征后算加权距离——感知特征在乎“这里有没有清晰的眉毛纹理”，图像清晰度立刻上台阶！</p>
   </div>
   <div class="card" style="margin:0">
-    <span class="tag t">评委 3 &amp; 4 · 锐化与裁判组（逼出真细节！）</span>
-    <h4>$\mathrm{PatchGAN}$ 判别器 + 最后一层梯度平衡</h4>
-    <p class="small"><b>3. $\mathrm{PatchGAN}$：</b>就是一个只有 4 层卷积的小分类网，把重建图切成一堆 $70\times 70$ 的小块挨个挑刺：“这块皮肤毛孔像真照片还是像假磨皮？”逼解码器把最后那点锐利颗粒感画出来。<br>
-    <b>4. 为什么要等 5 万步后再开 GAN，还要算最后一层梯度比？</b> 刚开训时解码器画的还是色块，一上来就让挑刺评委骂，解码器直接崩溃画出满屏网格纹！而且在蓝天处 $L_1$ 梯度很小、GAN 梯度很大，用 $\frac{\|\nabla \mathcal{L}_{\mathrm{rec}}\|}{\|\nabla \mathcal{L}_{\mathrm{GAN}}\|}$ 自动缩放 GAN 音量，才不会在蓝天里乱编假云朵！</p>
+    <span class="tag t">评委 3 &amp; 4 · 锐化与平衡组（逼出真细节！）</span>
+    <h4>$\mathrm{PatchGAN}$ 判别器 + 最后一层梯度比权重</h4>
+    <p class="small"><b>3. $\mathrm{PatchGAN}$（源自 pix2pix / VQGAN）：</b>一个浅层全卷积判别网，不把整张图压成 1 个数，而是输出一张<b>局部真假 logits 网格</b>（每个格点对应原图约 $70\times 70$ 的重叠感受野），挨个局部区域挑刺逼解码器补齐锐利纹理。<br>
+    <b>4. 为什么要预热后再开 GAN，还要算最后一层梯度比？</b> 刚开训时解码器还在输出色块，过早引入强对抗梯度易产生高频伪影；用解码器末层权重上的 $\frac{\|\nabla \mathcal{L}_{\mathrm{rec}}\|}{\|\nabla \mathcal{L}_{\mathrm{GAN}}\|}$ 自适应平衡全局对抗强度（注：2026 年的 <code>Qwen-Image-VAE-2.0</code> 证明在引入全局跳连与语义对齐后甚至可省去 GAN 与 KL！）。</p>
   </div>
 </div>
 
@@ -555,35 +587,47 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
         <span class="sec-no">破冰 03</span>
         <h2>死结 3：师兄嘴里最常说的 rFID 和 gFID 是什么？为什么会出现「rFID 变好、gFID 变烂」？</h2>
       </div>
-      <p class="lede">这两个词明天 100% 高频出现！花 1 分钟彻底分清：</p>
+      <p class="lede">这两个词明天 100% 高频出现！花 1 分钟对照 VA-VAE 原论文实拍图彻底分清：</p>
       
 <div class="tblwrap">
   <table class="tbl">
     <thead>
-      <tr><th>指标</th><th>全称</th><th>测试流程（到底测谁？）</th><th>打个比方</th><th>好坏标准</th></tr>
+      <tr><th>指标</th><th>全称</th><th>标准评测流程（ImageNet-256 常用 50K 样本）</th><th>打个比方</th><th>实测对照示例</th></tr>
     </thead>
     <tbody>
       <tr>
         <td><b>rFID</b></td>
         <td>Reconstruction FID<br>（重建 FID）</td>
-        <td>真图 $x \xrightarrow{\text{VAE Encoder}} z \xrightarrow{\text{VAE Decoder}} \hat{x}$，对比 5 万张 $\hat{x}$ 与真图的分布距离（<b>全程没 DiT 什么事！</b>）</td>
-        <td>让 VAE 看着原图<b>“开卷抄写”</b>，看抄完清不清楚</td>
-        <td>越低越好<br>（SDXL $\approx 0.9$，FLUX $\approx 0.26$）</td>
+        <td>真图 $x \xrightarrow{\text{VAE Encoder}} z \xrightarrow{\text{VAE Decoder}} \hat{x}$，对比重建分布与真图分布的 Inception 特征均值协方差距离（<b>没 DiT 什么事！</b>）</td>
+        <td>让 VAE 看着原图<b>“开卷临摹”</b>，看还原度高不高</td>
+        <td>越低越好<br>（VA-VAE 论文：<code>f16d16</code> 0.49 $\to$ <code>f16d64</code> 0.18）</td>
       </tr>
       <tr>
         <td><b>gFID</b></td>
         <td>Generation FID<br>（生成 FID）</td>
-        <td>纯随机高斯噪声 $z_1 \xrightarrow{\text{DiT 走 25 步}} \tilde{z}_0 \xrightarrow{\text{VAE Decoder}} \tilde{x}$，对比 5 万张凭空生成的 $\tilde{x}$ 与真图距离</td>
-        <td>扔掉原图！让 DiT 在潜空间里<b>“闭卷默写”</b>，再交由解码器冲印</td>
-        <td>越低越好<br>（ImageNet 顶尖水平 $\approx 1.1\sim 1.5$）</td>
+        <td>纯随机高斯噪声 $z_1 \xrightarrow{\text{DiT 多步采样}} \tilde{z}_0 \xrightarrow{\text{VAE Decoder}} \tilde{x}$，对比生成图像分布与真图分布的 FID</td>
+        <td>扔掉原图！让 DiT 在潜空间里<b>“闭卷创作”</b>，再交解码器冲印</td>
+        <td>越低越好<br>（ImageNet-256 顶尖带引导约 $1.12\sim 1.35$）</td>
       </tr>
     </tbody>
   </table>
 </div>
+
+<div class="arch-fig-box">
+  <div class="arch-fig-hdr">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="tag y">原论文一手铁证 · VA-VAE (CVPR 2025 Oral, Fig. 1)</span>
+      <b>亲眼看「重建越好 ≠ 生成越好」：潜通道从 d=16 扩到 d=64 时 rFID 与 gFID 的反向背离</b>
+    </div>
+    <span class="zoom-hint">🔍 点击图片可全屏高清放大</span>
+  </div>
+  <img class="arch-img" src="assets/arch_figs/orig_vavae_dilemma.webp" alt="亲眼看「重建越好 ≠ 生成越好」：潜通道从 d=16 扩到 d=64 时 rFID 与 gFID 的反向背离">
+  <div class="arch-fig-cap"><b>原图逐栏解读（Yao et al., <code>arXiv:2501.01423</code>）：</b>把 $16\times$ 下采样 VAE 的通道数从 <code>f16d16 → f16d32 → f16d64</code> 翻倍扩容时，上方重建 <b>rFID 从 0.49 一路变好到 0.29、0.18</b>；但如果不做视觉基础模型对齐，下方同一个 DiT 生出来的鸟却越来越崩，<b>未对齐 gFID 从 20.3 恶化到 28.7 乃至 45.8</b>！右下角加上 <code>VF Loss</code> 对齐 DINOv2 后，gFID 才大幅改善。</div>
+</div>
+
 <div class="note warn">
   <b>一句话点透师兄让你看的核心矛盾：</b><br>
-  以前大家以为把 VAE 潜通道从 16 扩到 64、把 <b>rFID 刷到 0.15</b> 就万事大吉了；结果发现编码器为了“开卷抄满分”，发明了一套极其刁钻杂乱的加密暗语（把语义打碎、塞满高频噪点），导致后面的 DiT “闭卷默写”根本学不会，<b>gFID 反而从 2 崩到了 10</b>！<br>
-  <b>所以才有了你明天要看的整套研究：怎么训出一个「既压得狠、自己重建清楚（低 rFID）、暗语又规整好懂让 DiT 极速学会（低 gFID = 高 Diffusability）」的 VAE！</b>
+  无约束扩容通道虽然让 VAE “开卷抄写”更精细（低 rFID），但潜空间缺乏语义结构且混入过量高频分量，导致下游 DiT “闭卷去噪”极难收敛（高 gFID）！<b>怎么训出「高压缩 + 低 rFID + 低 gFID（高可扩散性）」的潜空间，正是你入职要攻克的主战场！</b>
 </div>
 
     </section>
@@ -616,14 +660,14 @@ def vit_block(x: Tensor) -&gt; Tensor:                     # x: [B, N, D] 图像
     x = x + self.attn(self.norm1(x))
     x = x + self.mlp(self.norm2(x))
     return x                                            # 最后取 CLS 分类或算块余弦相似度
-# 变成生成模型 DiT Block，仅仅加了一个时间步调节器 cond = MLP(t) + MLP(prompt):
+# 变成生成模型 DiT Block，加一个时间/条件向量 cond = MLP(t) + MLP(prompt) [B, D]:
 def dit_block(x: Tensor, cond: Tensor) -&gt; Tensor:       # x: 带噪潜变量块 [B, N, D]
-    s1, b1, g1, s2, b2, g2 = self.ada_mlp(cond).chunk(6, dim=-1)  # 算出6个调节旋钮
+    s1, b1, g1, s2, b2, g2 = self.ada_mlp(cond).unsqueeze(1).chunk(6, dim=-1) # [B, 1, D] 广播对齐序列维
     x = x + g1 * self.attn((1 + s1) * self.norm1(x) + b1)         # 改动1: LN后乘缩放加平移, 残差乘门控g1
     x = x + g2 * self.mlp((1 + s2) * self.norm2(x) + b2)
     return x
-# 改动2 (输出头): 不取 CLS! 直接把 N 个块投影回输入通道数，预测速度 v = z_1 - z_0
-v_pred = unpatchify(self.final_linear(x))               # 形状变回 [B, C, H/f, W/f]，跟输入 z_t 一模一样!">复制代码</button>
+# 改动2 (输出头): 不取 CLS! 把 N 个块投影回 p²*C 个分量再 unpatchify，预测加噪速度 v = z_1 - z_0
+v_pred = unpatchify(self.final_linear(x))               # 形状变回 [B, C, H/f, W/f]，采样时按 -Δt·v_pred 退噪!">复制代码</button>
     </div>
   </div>
   <div class="code-split">
@@ -632,14 +676,14 @@ v_pred = unpatchify(self.final_linear(x))               # 形状变回 [B, C, H/
 <div class='od-line'><span class='ln'>3</span><span class='lc'>    x <span class='od-op'>=</span> x <span class='od-op'>+</span> <span class='od-self'>self</span>.<span class='od-fn'>attn</span><span class='od-br1'>(</span><span class='od-self'>self</span>.<span class='od-fn'>norm1</span><span class='od-br2'>(</span>x<span class='od-br2'>)</span><span class='od-br1'>)</span></span></div>
 <div class='od-line'><span class='ln'>4</span><span class='lc'>    x <span class='od-op'>=</span> x <span class='od-op'>+</span> <span class='od-self'>self</span>.<span class='od-fn'>mlp</span><span class='od-br1'>(</span><span class='od-self'>self</span>.<span class='od-fn'>norm2</span><span class='od-br2'>(</span>x<span class='od-br2'>)</span><span class='od-br1'>)</span></span></div>
 <div class='od-line'><span class='ln'>5</span><span class='lc'>    <span class='od-kw'>return</span> x                                            <span class='od-cm'># 最后取 CLS 分类或算块余弦相似度</span></span></div>
-<div class='od-line'><span class='ln'>7</span><span class='lc'><span class='od-cm'># 变成生成模型 DiT Block，仅仅加了一个时间步调节器 cond = MLP(t) + MLP(prompt):</span></span></div>
+<div class='od-line'><span class='ln'>7</span><span class='lc'><span class='od-cm'># 变成生成模型 DiT Block，加一个时间/条件向量 cond = MLP(t) + MLP(prompt) [B, D]:</span></span></div>
 <div class='od-line'><span class='ln'>8</span><span class='lc'><span class='od-kw'>def</span> <span class='od-fn'>dit_block</span><span class='od-br1'>(</span>x: <span class='od-cls'>Tensor</span>, cond: <span class='od-cls'>Tensor</span><span class='od-br1'>)</span> <span class='od-op'>-&gt;</span> <span class='od-cls'>Tensor</span>:       <span class='od-cm'># x: 带噪潜变量块 [B, N, D]</span></span></div>
-<div class='od-line'><span class='ln'>9</span><span class='lc'>    s1, b1, g1, s2, b2, g2 <span class='od-op'>=</span> <span class='od-self'>self</span>.<span class='od-fn'>ada_mlp</span><span class='od-br1'>(</span>cond<span class='od-br1'>)</span>.<span class='od-fn'>chunk</span><span class='od-br1'>(</span><span class='od-num'>6</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-op'>-</span><span class='od-num'>1</span><span class='od-br1'>)</span>  <span class='od-cm'># 算出6个调节旋钮</span></span></div>
+<div class='od-line'><span class='ln'>9</span><span class='lc'>    s1, b1, g1, s2, b2, g2 <span class='od-op'>=</span> <span class='od-self'>self</span>.<span class='od-fn'>ada_mlp</span><span class='od-br1'>(</span>cond<span class='od-br1'>)</span>.<span class='od-fn'>unsqueeze</span><span class='od-br1'>(</span><span class='od-num'>1</span><span class='od-br1'>)</span>.<span class='od-fn'>chunk</span><span class='od-br1'>(</span><span class='od-num'>6</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-op'>-</span><span class='od-num'>1</span><span class='od-br1'>)</span> <span class='od-cm'># [B, 1, D] 广播对齐序列维</span></span></div>
 <div class='od-line'><span class='ln'>10</span><span class='lc'>    x <span class='od-op'>=</span> x <span class='od-op'>+</span> g1 <span class='od-op'>*</span> <span class='od-self'>self</span>.<span class='od-fn'>attn</span><span class='od-br1'>(</span><span class='od-br2'>(</span><span class='od-num'>1</span> <span class='od-op'>+</span> s1<span class='od-br2'>)</span> <span class='od-op'>*</span> <span class='od-self'>self</span>.<span class='od-fn'>norm1</span><span class='od-br2'>(</span>x<span class='od-br2'>)</span> <span class='od-op'>+</span> b1<span class='od-br1'>)</span>         <span class='od-cm'># 改动1: LN后乘缩放加平移, 残差乘门控g1</span></span></div>
 <div class='od-line'><span class='ln'>11</span><span class='lc'>    x <span class='od-op'>=</span> x <span class='od-op'>+</span> g2 <span class='od-op'>*</span> <span class='od-self'>self</span>.<span class='od-fn'>mlp</span><span class='od-br1'>(</span><span class='od-br2'>(</span><span class='od-num'>1</span> <span class='od-op'>+</span> s2<span class='od-br2'>)</span> <span class='od-op'>*</span> <span class='od-self'>self</span>.<span class='od-fn'>norm2</span><span class='od-br2'>(</span>x<span class='od-br2'>)</span> <span class='od-op'>+</span> b2<span class='od-br1'>)</span></span></div>
 <div class='od-line'><span class='ln'>12</span><span class='lc'>    <span class='od-kw'>return</span> x</span></div>
-<div class='od-line'><span class='ln'>14</span><span class='lc'><span class='od-cm'># 改动2 (输出头): 不取 CLS! 直接把 N 个块投影回输入通道数，预测速度 v = z_1 - z_0</span></span></div>
-<div class='od-line'><span class='ln'>15</span><span class='lc'>v_pred <span class='od-op'>=</span> <span class='od-fn'>unpatchify</span><span class='od-br1'>(</span><span class='od-self'>self</span>.<span class='od-fn'>final_linear</span><span class='od-br2'>(</span>x<span class='od-br2'>)</span><span class='od-br1'>)</span>               <span class='od-cm'># 形状变回 [B, C, H/f, W/f]，跟输入 z_t 一模一样!</span></span></div></code></pre>
+<div class='od-line'><span class='ln'>14</span><span class='lc'><span class='od-cm'># 改动2 (输出头): 不取 CLS! 把 N 个块投影回 p²*C 个分量再 unpatchify，预测加噪速度 v = z_1 - z_0</span></span></div>
+<div class='od-line'><span class='ln'>15</span><span class='lc'>v_pred <span class='od-op'>=</span> <span class='od-fn'>unpatchify</span><span class='od-br1'>(</span><span class='od-self'>self</span>.<span class='od-fn'>final_linear</span><span class='od-br2'>(</span>x<span class='od-br2'>)</span><span class='od-br1'>)</span>               <span class='od-cm'># 形状变回 [B, C, H/f, W/f]，采样时按 -Δt·v_pred 退噪!</span></span></div></code></pre>
     <div class="ann">
       <h4>🔍 看！剥掉神秘面纱，DiT 就是一个“带时间旋钮的密集回归 ViT”！</h4>
       <ul><li><b>你在开题里天天打交道的 DINOv2</b>：输入干净图 $\to$ 提取 <code>[B, N, 1024]</code> 块特征 $\to$ 接线性头预测每个块是不是缺陷。</li><li><b>明天入职要看的 DiT</b>：输入掺了 $t$ 比例高斯噪声的潜变量图 $z_t$ $\to$ 提取 <code>[B, N, D]</code> 块特征（每层用第 9 行告诉它当前噪声比例 $t$ 是多少）$\to$ 接线性头预测每个块“往哪走能退掉噪声”（即速度向量 $z_1 - z_0$）！<b>底层张量形状、Patchify、RoPE、FlashAttention 跟你熟悉的 ViT 完全是一个东西！</b></li></ul>
@@ -653,7 +697,7 @@ v_pred = unpatchify(self.final_linear(x))               # 形状变回 [B, C, H/
         <span class="sec-no">破冰 05</span>
         <h2>死结 5：把师兄布置的两大块翻译成大白话（高压缩比 VAE + VAE–DiT 对齐，其实就是 4 招！）</h2>
       </div>
-      <p class="lede">先看懂下面这个折叠玩具，再记住这 4 个名字背后的大白话动作，今晚再去翻 M7 就跟看小说一样顺畅了：</p>
+      <p class="lede">先看懂下面这个折叠玩具与四大流派对比总图，今晚再去翻 M7 就跟看小说一样顺畅了：</p>
       
 <div class="sbx" id="sbx-unshuf">
   <div class="sbx-hdr">
@@ -720,6 +764,18 @@ v_pred = unpatchify(self.final_linear(x))               # 形状变回 [B, C, H/
   draw();
 })();
 </script>
+
+<div class="arch-fig-box">
+  <div class="arch-fig-hdr">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="tag c">白盒对比图谱 #3</span>
+      <b>VAE–DiT 对齐与联合训练四大技术流派一图全览（前向实线 vs 反向梯度红虚线）</b>
+    </div>
+    <span class="zoom-hint">🔍 点击图片可全屏高清放大</span>
+  </div>
+  <img class="arch-img" src="assets/arch_figs/arch_fig3_vaedit_4paradigms.webp" alt="VAE–DiT 对齐与联合训练四大技术流派一图全览（前向实线 vs 反向梯度红虚线）">
+  <div class="arch-fig-cap"><b>一图分清四条路线的接线差异：</b>流派 A (<code>VA-VAE</code>) 在训 VAE 时外挂冻结 DINOv2；流派 B (<code>REPA-E</code>) 单步交替冻参在线 SiT 把 <code>L_REPA</code> 反传进 VAE、再用 <code>z.detach()</code> 更新 SiT；流派 C (<code>EQ-VAE / Diffusability</code>) 完全不借外部大模型，只靠变换/降采样重建压制高频；流派 D (<code>RAE</code>) 直接用冻结 DINOv2 当编码器，配宽 DDT 头预测流速度！</div>
+</div>
 
 <div class="grid g2">
   <div class="card" style="margin:0">
@@ -820,6 +876,21 @@ document.addEventListener('DOMContentLoaded', () => {
     el.textContent = `今日通关进度：${done} / ${keys.length}`;
   }
   updateProgressBanner();
+
+  // Click-to-zoom full-screen Lightbox for all architecture & paper figures
+  const lb = document.createElement('div');
+  lb.className = 'img-lightbox';
+  lb.innerHTML = '<button class="lb-close" type="button">✕ 关闭大图 (ESC)</button><img alt="Zoomed architecture figure">';
+  document.body.appendChild(lb);
+  const lbImg = lb.querySelector('img');
+  document.querySelectorAll('img.arch-img, img.fig-img').forEach(img => {
+    img.addEventListener('click', () => {
+      lbImg.src = img.src;
+      lb.classList.add('open');
+    });
+  });
+  lb.addEventListener('click', () => lb.classList.remove('open'));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
 });
 </script>
 </body>

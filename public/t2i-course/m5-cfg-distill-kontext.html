@@ -202,7 +202,18 @@ h1,h2,h3,h4{line-height:1.34;margin:0;letter-spacing:-.01em}
 p{margin:.6em 0}
 ul,ol{padding-left:1.35em;margin:.55em 0}
 li{margin:.28em 0}
-img.fig-img{width:100%;height:auto;display:block;border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);background:var(--paper);margin:12px 0}
+img.fig-img{width:100%;height:auto;display:block;border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);background:var(--paper);margin:12px 0;cursor:zoom-in}
+
+/* White-box architecture blueprint & primary paper figure cards + Lightbox */
+.arch-fig-box{background:var(--paper);border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);overflow:hidden;margin:16px 0}
+.arch-fig-hdr{background:#23272e;color:#f8f4e8;padding:9px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;border-bottom:1.5px solid var(--ink)}
+.arch-fig-hdr .zoom-hint{font-family:var(--mono);font-size:11.5px;color:#e5c07b}
+.arch-fig-box img.arch-img{width:100%;height:auto;display:block;background:#fff;cursor:zoom-in}
+.arch-fig-cap{padding:11px 16px;background:#f8f4e8;border-top:1.5px dashed var(--line);font-size:14px;line-height:1.68;color:var(--ink)}
+.img-lightbox{position:fixed;inset:0;z-index:9999;background:rgba(20,22,26,.92);display:none;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+.img-lightbox.open{display:flex}
+.img-lightbox img{max-width:96vw;max-height:92vh;object-fit:contain;background:#fff;border-radius:10px;box-shadow:0 12px 44px rgba(0,0,0,.6)}
+.img-lightbox .lb-close{position:fixed;top:16px;right:20px;font-family:var(--mono);font-size:13px;font-weight:700;background:var(--mus);color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:5px 14px;cursor:pointer}
 
 /* Top sticky bar */
 .topbar{border-bottom:1.5px solid var(--ink);background:#ebe6d8;padding:9px 22px;position:sticky;top:0;z-index:40}
@@ -384,14 +395,15 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
       <p class="lede">为什么单靠条件模型 p(x|c) 画出来的图总是温吞水？因为训练数据里一句话对应成千上万种构图，MSE 损失天然鼓励模型输出所有可能性的模糊加权平均。</p>
       
 <div class="card">
-  <p>根据贝叶斯公式 $\log p(c \mid z_t) = \log p(z_t \mid c) - \log p(z_t) + \mathrm{const}$，对潜变量 $z_t$ 求空间梯度可得隐式分类器梯度 $\nabla_{z_t}\log p(c\mid z_t) = \nabla_{z_t}\log p(z_t\mid c) - \nabla_{z_t}\log p(z_t)$。代入速度场线性关系后，<b>「有条件预测减去无条件预测」$(v_\theta(z_t,t,c) - v_\theta(z_t,t,\varnothing))$ 恰好指向最能把当前提示词 $c$ 与普通背景区分开的判别方向！</b></p>
+  <p>根据贝叶斯公式 $\log p_t(c \mid z_t) = \log p_t(z_t \mid c) - \log p_t(z_t) + \mathrm{const}$，对 $z_t$ 求梯度可得隐式分类器对数似然梯度 $\nabla_{z_t}\log p_t(c\mid z_t) = s_c(z_t,t) - s_u(z_t,t)$。注意在本课 $t=1$ 为纯噪声的直线流约定下（$0<t<1$），由 $v = -\frac{t}{1-t}s + \frac{1}{1-t}z_t$ 代入相减可得：</p>
   <div class="eq">
-    $$v_{\mathrm{CFG}}(z_t, t, c) = v_\theta(z_t, t, \varnothing) + w \cdot \Big(v_\theta(z_t, t, c) - v_\theta(z_t, t, \varnothing)\Big) = w\,v_c + (1 - w)\,v_u$$
+    $$v_c - v_u = -\frac{t}{1 - t}\big(s_c - s_u\big) = -\frac{t}{1 - t}\nabla_{z_t}\log p_t(c \mid z_t)$$
+    $$v_{\mathrm{CFG}}(z_t, t, c) = v_u + w \cdot (v_c - v_u) = w\,v_c + (1 - w)\,v_u$$
   </div>
   <ul>
-    <li>当 $w = 1.0$：退化为纯条件速度 $v_c$，构图松散、小属性易漏。</li>
-    <li>当 $w \in [3.0, 5.0]$：向隐式分类器高概率密度方向适度外推（采样近似正比于 $p(z_t)\,p(c\mid z_t)^w$），主体突出、文字清晰。</li>
-    <li>当 $w \ge 10.0$：外推向量范数突破高维高斯薄球壳半径 $\sqrt{d}$，积分终点直接冲出训练数据的 $[-1, 1]$ 超立方体边界，最后在 <code>util.py:L257 x.clamp(-1, 1)</code> 被一刀切平，造成高光死白、暗部死黑、边缘锐化光晕！</li>
+    <li><b>符号防坑（为什么前面带负号却能提高条件概率？）：</b>因为采样是从 $t=1\to 0$ 做<b>负时间步欧拉更新</b> $z_{t-\Delta t} = z_t - \Delta t \cdot v_{\mathrm{CFG}}$！两个负号相乘得正，额外引导位移 $-\Delta t \cdot w(v_c - v_u) = +\Delta t\,w\frac{t}{1-t}\nabla_{z_t}\log p_t(c\mid z_t)$ 恰好严格沿着提升条件概率 $p_t(c\mid z_t)$ 的梯度方向前进！</li>
+    <li>当 $w = 1.0$：退化为纯条件速度 $v_c$；当 $w \in [3.0, 5.0]$：适度增强语义遵循与主体对比度。</li>
+    <li>当 $w$ 过大（如 $w \ge 10$）：过度外推使潜变量偏离自然训练流形，经 VAE 解码后动态范围溢出 $[-1, 1]$，最终在图像保存处 <code>util.py:L257 x.clamp(-1, 1)</code> 被硬截断，产生过饱和色块与锐化光晕！</li>
   </ul>
 </div>
 <img class="fig-img" src="assets/data_samples/cfg_scale_strip.webp" alt="CFG Scale 1.0 vs 3.5 vs 12.0 Comparison">
@@ -426,48 +438,50 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
   <div class="code-hdr">
     <div class="code-tab-left">
       <span class="mac-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span class="vscode-tab"><span class="py-ico">PY</span><span>black-forest-labs/flux · src/flux/sampling.py</span></span>
+      <span class="vscode-tab"><span class="py-ico">PY</span><span>black-forest-labs/flux · src/flux/sampling.py (教学对照节选 @ 802fb471)</span></span>
     </div>
     <div class="code-hdr-right">
-      <span class="lines">Lines 70–104 (prepare_control), 160–207 (prepare_redux) &amp; 210–353 (prepare_kontext &amp; denoise)</span>
-      <button type="button" class="copy-code-btn" data-copy="# 方案 A — ControlNet/Fill 通道拼接 (dim=-1): in_channels 从 64 扩到 128
+      <span class="lines">Lines 70–145 (prepare_control / prepare_fill), 160–207 (prepare_redux) &amp; 210–353 (prepare_kontext)</span>
+      <button type="button" class="copy-code-btn" data-copy="# 方案 A1 — Canny/Depth 通道拼接 (dim=-1): in_channels = 64(目标) + 64(条件) = 128
+# 方案 A2 — Fill 局部重绘拼接: in_channels = 64(目标) + 64(掩蔽图) + 256(重排mask) = 384
 if img_cond is not None: img_input = torch.cat((img, img_cond), dim=-1)
-# 方案 B — Redux 语义变体拼接: SigLIP 视觉特征拼在 T5 文本序列尾部
+# 方案 B — Redux 语义变体拼接: 视觉编码器特征经适配后拼在 T5 文本序列尾部
 txt = torch.cat((txt, img_cond.to(txt)), dim=-2)
-# 方案 C — FLUX.1 Kontext 上下文编辑 (序列拼接 dim=1 + 3D RoPE 第0轴置1):
+# 方案 C — FLUX.1 Kontext 上下文编辑 (序列追加 dim=1 + 第0位置轴置1):
 img_cond = ae.encode(img_cond.to(device))            # 原图经同一个 16ch VAE 编码
 img_cond = rearrange(img_cond, &quot;b c (h ph) (w pw) -&gt; b (h w) (c ph pw)&quot;, ph=2, pw=2)
 img_cond_ids = torch.zeros(height // 2, width // 2, 3)
-img_cond_ids[..., 0] = 1                             # 关键一行! 第 0 轴设为 1 区分参考图与待生图
+img_cond_ids[..., 0] = 1                             # 关键一行! 第 0 位置轴置 1 标识参考图段
 img_cond_ids[..., 1] += torch.arange(height // 2)[:, None]
 img_cond_ids[..., 2] += torch.arange(width // 2)[None, :]
-img_input = torch.cat((img_input, img_cond_seq), dim=1)       # 沿 Token 序列维拼入干净参考图
+img_input = torch.cat((img_input, img_cond_seq), dim=1)       # 沿图像 Token 序列维追加干净参考段
 img_input_ids = torch.cat((img_input_ids, img_cond_seq_ids), dim=1)
 pred = model(img=img_input, img_ids=img_input_ids, txt=txt, ...)
-pred = pred[:, : img.shape[1]]                       # 只取前半段待生成图的速度场做欧拉更新!
+pred = pred[:, : img.shape[1]]                       # 切片取目标图像段 (:N_target) 执行欧拉更新!
 img = img + (t_prev - t_curr) * pred">复制代码</button>
     </div>
   </div>
   <div class="code-split">
-    <pre class="od-editor"><code><div class='od-line'><span class='ln'>98</span><span class='lc'><span class='od-cm'># 方案 A — ControlNet/Fill 通道拼接 (dim=-1): in_channels 从 64 扩到 128</span></span></div>
+    <pre class="od-editor"><code><div class='od-line'><span class='ln'>98</span><span class='lc'><span class='od-cm'># 方案 A1 — Canny/Depth 通道拼接 (dim=-1): in_channels = 64(目标) + 64(条件) = 128</span></span></div>
+<div class='od-line'><span class='ln'>135</span><span class='lc'><span class='od-cm'># 方案 A2 — Fill 局部重绘拼接: in_channels = 64(目标) + 64(掩蔽图) + 256(重排mask) = 384</span></span></div>
 <div class='od-line'><span class='ln'>332</span><span class='lc'><span class='od-kw'>if</span> img_cond <span class='od-kw'>is</span> <span class='od-kw'>not</span> <span class='od-num'>None</span>: img_input <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>cat</span><span class='od-br1'>(</span><span class='od-br2'>(</span>img, img_cond<span class='od-br2'>)</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-op'>-</span><span class='od-num'>1</span><span class='od-br1'>)</span></span></div>
-<div class='od-line'><span class='ln'>192</span><span class='lc'><span class='od-cm'># 方案 B — Redux 语义变体拼接: SigLIP 视觉特征拼在 T5 文本序列尾部</span></span></div>
+<div class='od-line'><span class='ln'>192</span><span class='lc'><span class='od-cm'># 方案 B — Redux 语义变体拼接: 视觉编码器特征经适配后拼在 T5 文本序列尾部</span></span></div>
 <div class='od-line'><span class='ln'>192</span><span class='lc'>txt <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>cat</span><span class='od-br1'>(</span><span class='od-br2'>(</span>txt, img_cond.<span class='od-fn'>to</span><span class='od-br3'>(</span>txt<span class='od-br3'>)</span><span class='od-br2'>)</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-op'>-</span><span class='od-num'>2</span><span class='od-br1'>)</span></span></div>
-<div class='od-line'><span class='ln'>241</span><span class='lc'><span class='od-cm'># 方案 C — FLUX.1 Kontext 上下文编辑 (序列拼接 dim=1 + 3D RoPE 第0轴置1):</span></span></div>
+<div class='od-line'><span class='ln'>241</span><span class='lc'><span class='od-cm'># 方案 C — FLUX.1 Kontext 上下文编辑 (序列追加 dim=1 + 第0位置轴置1):</span></span></div>
 <div class='od-line'><span class='ln'>241</span><span class='lc'>img_cond <span class='od-op'>=</span> ae.<span class='od-fn'>encode</span><span class='od-br1'>(</span>img_cond.<span class='od-fn'>to</span><span class='od-br2'>(</span>device<span class='od-br2'>)</span><span class='od-br1'>)</span>            <span class='od-cm'># 原图经同一个 16ch VAE 编码</span></span></div>
 <div class='od-line'><span class='ln'>244</span><span class='lc'>img_cond <span class='od-op'>=</span> <span class='od-fn'>rearrange</span><span class='od-br1'>(</span>img_cond, <span class='od-str'>&quot;b c (h ph) (w pw) -&gt; b (h w) (c ph pw)&quot;</span>, <span class='od-arg'>ph</span><span class='od-op'>=</span><span class='od-num'>2</span>, <span class='od-arg'>pw</span><span class='od-op'>=</span><span class='od-num'>2</span><span class='od-br1'>)</span></span></div>
 <div class='od-line'><span class='ln'>250</span><span class='lc'>img_cond_ids <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>zeros</span><span class='od-br1'>(</span>height <span class='od-op'>//</span> <span class='od-num'>2</span>, width <span class='od-op'>//</span> <span class='od-num'>2</span>, <span class='od-num'>3</span><span class='od-br1'>)</span></span></div>
-<div class='od-line'><span class='ln'>251</span><span class='lc'>img_cond_ids<span class='od-br1'>[</span>..., <span class='od-num'>0</span><span class='od-br1'>]</span> <span class='od-op'>=</span> <span class='od-num'>1</span>                             <span class='od-cm'># 关键一行! 第 0 轴设为 1 区分参考图与待生图</span></span></div>
+<div class='od-line'><span class='ln'>251</span><span class='lc'>img_cond_ids<span class='od-br1'>[</span>..., <span class='od-num'>0</span><span class='od-br1'>]</span> <span class='od-op'>=</span> <span class='od-num'>1</span>                             <span class='od-cm'># 关键一行! 第 0 位置轴置 1 标识参考图段</span></span></div>
 <div class='od-line'><span class='ln'>252</span><span class='lc'>img_cond_ids<span class='od-br1'>[</span>..., <span class='od-num'>1</span><span class='od-br1'>]</span> <span class='od-op'>+=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>arange</span><span class='od-br1'>(</span>height <span class='od-op'>//</span> <span class='od-num'>2</span><span class='od-br1'>)</span><span class='od-br1'>[</span>:, <span class='od-num'>None</span><span class='od-br1'>]</span></span></div>
 <div class='od-line'><span class='ln'>253</span><span class='lc'>img_cond_ids<span class='od-br1'>[</span>..., <span class='od-num'>2</span><span class='od-br1'>]</span> <span class='od-op'>+=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>arange</span><span class='od-br1'>(</span>width <span class='od-op'>//</span> <span class='od-num'>2</span><span class='od-br1'>)</span><span class='od-br1'>[</span><span class='od-num'>None</span>, :<span class='od-br1'>]</span></span></div>
-<div class='od-line'><span class='ln'>337</span><span class='lc'>img_input <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>cat</span><span class='od-br1'>(</span><span class='od-br2'>(</span>img_input, img_cond_seq<span class='od-br2'>)</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-num'>1</span><span class='od-br1'>)</span>       <span class='od-cm'># 沿 Token 序列维拼入干净参考图</span></span></div>
+<div class='od-line'><span class='ln'>337</span><span class='lc'>img_input <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>cat</span><span class='od-br1'>(</span><span class='od-br2'>(</span>img_input, img_cond_seq<span class='od-br2'>)</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-num'>1</span><span class='od-br1'>)</span>       <span class='od-cm'># 沿图像 Token 序列维追加干净参考段</span></span></div>
 <div class='od-line'><span class='ln'>338</span><span class='lc'>img_input_ids <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>cat</span><span class='od-br1'>(</span><span class='od-br2'>(</span>img_input_ids, img_cond_seq_ids<span class='od-br2'>)</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-num'>1</span><span class='od-br1'>)</span></span></div>
 <div class='od-line'><span class='ln'>339</span><span class='lc'>pred <span class='od-op'>=</span> <span class='od-fn'>model</span><span class='od-br1'>(</span><span class='od-arg'>img</span><span class='od-op'>=</span>img_input, <span class='od-arg'>img_ids</span><span class='od-op'>=</span>img_input_ids, <span class='od-arg'>txt</span><span class='od-op'>=</span>txt, ...<span class='od-br1'>)</span></span></div>
-<div class='od-line'><span class='ln'>349</span><span class='lc'>pred <span class='od-op'>=</span> pred<span class='od-br1'>[</span>:, : img.<span class='od-prop'>shape</span><span class='od-br2'>[</span><span class='od-num'>1</span><span class='od-br2'>]</span><span class='od-br1'>]</span>                       <span class='od-cm'># 只取前半段待生成图的速度场做欧拉更新!</span></span></div>
+<div class='od-line'><span class='ln'>349</span><span class='lc'>pred <span class='od-op'>=</span> pred<span class='od-br1'>[</span>:, : img.<span class='od-prop'>shape</span><span class='od-br2'>[</span><span class='od-num'>1</span><span class='od-br2'>]</span><span class='od-br1'>]</span>                       <span class='od-cm'># 切片取目标图像段 (:N_target) 执行欧拉更新!</span></span></div>
 <div class='od-line'><span class='ln'>351</span><span class='lc'>img <span class='od-op'>=</span> img <span class='od-op'>+</span> <span class='od-br1'>(</span>t_prev <span class='od-op'>-</span> t_curr<span class='od-br1'>)</span> <span class='od-op'>*</span> pred</span></div></code></pre>
     <div class="ann">
-      <h4>🔍 读懂 FLUX 仓库里三种视觉条件注入方式，瞬间打通所有多模态控制范式！</h4>
-      <ul><li><b>通道拼接（<code>flux-dev-canny / depth / fill</code>，第 332 行）：</b>适合<b>像素严格对齐</b>的边缘图、深度图和局部重绘蒙版——缺点是输入维度从 <code>64</code> 变 <code>128</code>（Fill 含 mask 变 <code>384</code>），必须微调第一层 <code>img_in</code>。</li><li><b>文本序列拼接（<code>flux-dev-redux</code>，第 192 行）：</b>把参考图过 SigLIP 提特征拼到 T5 后面——适合做“同风格概念变体”，但丢了精确像素级几何。</li><li><b>序列拼接 + 3D RoPE 偏置（<code>FLUX.1 Kontext</code>，<code>arXiv:2506.15742</code>，第 241–351 行）：</b><b>革命性范式！</b>连 <code>img_in (64→3072)</code> 的形状都不用改！干净参考图 Token 和带噪目标图 Token 肩并肩做全自注意力：当把杯子上的 Logo 改成文字而保持杯身不变时，同一个空间坐标 <code>(h, w)</code> 在目标图是 <code>[0, h, w]</code>、在参考图是 <code>[1, h, w]</code>，3D RoPE 的后 112 维相位差为 0（天然空间对齐），前 16 维告诉注意力头“我是参考原图，请直接把我的杯身纹理拷过去”！</li></ul>
+      <h4>🔍 读懂 FLUX 仓库里四种视觉条件接线差异，瞬间打通所有多模态控制范式！</h4>
+      <ul><li><b>通道拼接（<code>Canny/Depth</code> 为 <code>128</code> 维，<code>Fill</code> 含重排 mask 为 <code>384</code> 维）：</b>适合空间网格严格同尺寸对齐的控制条件，需扩展并训练入口线性层 <code>img_in</code>（不同于经典 U-Net ControlNet 的可训练编码器副本 + 零卷积旁路注入）。</li><li><b>文本序列拼接（<code>flux-dev-redux</code>，第 192 行）：</b>将参考图视觉特征拼到文本序列后——适合风格与主题迁移，不强制保持原图空间几何。</li><li><b>图像序列追加 + 3D RoPE 条件轴标识（<code>FLUX.1 Kontext</code>，<code>arXiv:2506.15742</code>）：</b>无需改动 <code>img_in (64→3072)</code> 维度，且目标图与参考图分辨率长度可以不同（最后用 <code>pred[:, :img.shape[1]]</code> 精确取回目标段）！相同网格坐标 <code>(h, w)</code> 在后 112 维空间旋转相位一致，第 0 位置轴用 <code>0</code>（目标图）与 <code>1</code>（参考图）清晰区分读写角色（官方在 5 类共 1,026 对样本的 KontextBench 上验证了多轮一致性）。</li></ul>
     </div>
   </div>
 </div>
@@ -507,8 +521,8 @@ def forward(self, input: Tensor) -&gt; Tensor:
 <div class='od-line'><span class='ln'>91</span><span class='lc'>    _lora_out_B <span class='od-op'>=</span> <span class='od-self'>self</span>.<span class='od-fn'>lora_B</span><span class='od-br1'>(</span><span class='od-self'>self</span>.<span class='od-fn'>lora_A</span><span class='od-br2'>(</span>input<span class='od-br2'>)</span><span class='od-br1'>)</span></span></div>
 <div class='od-line'><span class='ln'>92</span><span class='lc'>    <span class='od-kw'>return</span> base_out <span class='od-op'>+</span> _lora_out_B <span class='od-op'>*</span> <span class='od-self'>self</span>.<span class='od-prop'>scale</span></span></div></code></pre>
     <div class="ann">
-      <h4>🔍 为什么给 12B FLUX 训一个人物/画风 LoRA 只需一张 24G 显卡？</h4>
-      <ul><li><b>低秩旁路账本：</b>以单流块的巨型 <code>linear1 (3072 → 21504)</code> 为例，原权重有 <code>6606 万</code>参数；挂上 <code>rank=64</code> 的 <code>lora_A + lora_B</code> 仅有 <code>64×(3072+21504) = 157 万</code>可训练参数（不到 2.4%），优化器状态（Adam m/v）省去 97% 显存！</li><li><b>推理热插拔：</b>调用 <code>FluxLoraWrapper.set_lora_scale(0.8)</code> 即可无损混调风格浓度，甚至在部署时直接将 <code>scale * (B @ A)</code> 加回 <code>weight</code> 实现<b>零推理延迟</b>。</li></ul>
+      <h4>🔍 为什么单卡即可微调 12B FLUX 的 LoRA 旁路？（注：LoRA 原论文为 Edward J. Hu et al., ICLR 2022）</h4>
+      <ul><li><b>低秩旁路精确参数账本：</b>以单流块的巨型 <code>linear1 (3072 → 21504)</code> 为例，原冻结权重共 <code>3072 × 21504 = 66,060,288</code> 个参数；挂上 <code>rank=64</code> 的 <code>lora_A (无 bias) + lora_B (默认带 21,504 维 bias)</code> 共仅 <code>1,572,864 + 21,504 = 1,594,368</code> 个旁路参数（约 2.4%），配合激活检查点与冻结主干参数（<code>requires_grad=False</code>）大幅降低优化器状态显存！</li><li><b>推理热插拔与精确合并：</b>调用 <code>set_lora_scale(s)</code> 即可调节风格强度；离线合并权重时同时更新 <code>W' = W + s · (B @ A)</code> 与偏置 <code>b' = b + s · b_B</code> 即可实现<b>零额外推理延迟</b>。</li></ul>
     </div>
   </div>
 </div>
@@ -696,6 +710,21 @@ document.addEventListener('DOMContentLoaded', () => {
     el.textContent = `今日通关进度：${done} / ${keys.length}`;
   }
   updateProgressBanner();
+
+  // Click-to-zoom full-screen Lightbox for all architecture & paper figures
+  const lb = document.createElement('div');
+  lb.className = 'img-lightbox';
+  lb.innerHTML = '<button class="lb-close" type="button">✕ 关闭大图 (ESC)</button><img alt="Zoomed architecture figure">';
+  document.body.appendChild(lb);
+  const lbImg = lb.querySelector('img');
+  document.querySelectorAll('img.arch-img, img.fig-img').forEach(img => {
+    img.addEventListener('click', () => {
+      lbImg.src = img.src;
+      lb.classList.add('open');
+    });
+  });
+  lb.addEventListener('click', () => lb.classList.remove('open'));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
 });
 </script>
 </body>

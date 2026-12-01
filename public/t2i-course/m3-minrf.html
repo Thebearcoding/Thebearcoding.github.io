@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>模块 3：280 行手搓全闭环——cloneofsimo/minRF 源码逐行拆透 · athebear</title>
+  <title>模块 3：极简手搓全闭环——cloneofsimo/minRF 源码逐行拆透 · athebear</title>
   <link rel="stylesheet" href="assets/katex/katex.min.css">
   <style>
 @font-face {
@@ -202,7 +202,18 @@ h1,h2,h3,h4{line-height:1.34;margin:0;letter-spacing:-.01em}
 p{margin:.6em 0}
 ul,ol{padding-left:1.35em;margin:.55em 0}
 li{margin:.28em 0}
-img.fig-img{width:100%;height:auto;display:block;border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);background:var(--paper);margin:12px 0}
+img.fig-img{width:100%;height:auto;display:block;border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);background:var(--paper);margin:12px 0;cursor:zoom-in}
+
+/* White-box architecture blueprint & primary paper figure cards + Lightbox */
+.arch-fig-box{background:var(--paper);border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);overflow:hidden;margin:16px 0}
+.arch-fig-hdr{background:#23272e;color:#f8f4e8;padding:9px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;border-bottom:1.5px solid var(--ink)}
+.arch-fig-hdr .zoom-hint{font-family:var(--mono);font-size:11.5px;color:#e5c07b}
+.arch-fig-box img.arch-img{width:100%;height:auto;display:block;background:#fff;cursor:zoom-in}
+.arch-fig-cap{padding:11px 16px;background:#f8f4e8;border-top:1.5px dashed var(--line);font-size:14px;line-height:1.68;color:var(--ink)}
+.img-lightbox{position:fixed;inset:0;z-index:9999;background:rgba(20,22,26,.92);display:none;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+.img-lightbox.open{display:flex}
+.img-lightbox img{max-width:96vw;max-height:92vh;object-fit:contain;background:#fff;border-radius:10px;box-shadow:0 12px 44px rgba(0,0,0,.6)}
+.img-lightbox .lb-close{position:fixed;top:16px;right:20px;font-family:var(--mono);font-size:13px;font-weight:700;background:var(--mus);color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:5px 14px;cursor:pointer}
 
 /* Top sticky bar */
 .topbar{border-bottom:1.5px solid var(--ink);background:#ebe6d8;padding:9px 22px;position:sticky;top:0;z-index:40}
@@ -371,9 +382,9 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
 
     <main>
       <div class="hero">
-        <div class="kicker"><span>13:00–14:30 · MODULE 03 · LINE-BY-LINE WALKTHROUGH OF MINRF</span></div>
-        <h1>模块 3：280 行手搓全闭环——cloneofsimo/minRF 源码逐行拆透</h1>
-        <div class="lead-box">想在一天内把扩散/流匹配代码刻进骨子里，最忌讳一上来就陷进 Diffusers 库几万行的抽象继承迷宫。LoRA 原作者 Simo Ryu 写的 <code>cloneofsimo/minRF</code> 把整个训练+采样算法浓缩在 <b>46 行 <code>rf.py</code></b> 里，并在 <code>advanced/</code> 目录给出了完整的 DeepSpeed ZeRO + T5 + MMDiT 大规模文生图实现。我们按执行顺序逐行拆开。</div>
+        <div class="kicker"><span>13:00–14:30 · MODULE 03 · LINE-BY-LINE WALKTHROUGH OF MINRF (COMMIT 4fc10e0c)</span></div>
+        <h1>模块 3：极简手搓全闭环——cloneofsimo/minRF 源码逐行拆透</h1>
+        <div class="lead-box">想在一天内把扩散/流匹配代码刻进骨子里，最忌讳一上来就陷进 Diffusers 库几万行的抽象继承迷宫。开源社区知名作者 Simo Ryu (<code>cloneofsimo</code>，早期扩散社区 LoRA 工具作者；注：LoRA 原论文首作为 Edward J. Hu, ICLR 2022) 写的 <code>minRF</code> 在 <code>rf.py</code>（全文 161 行，核心 <code>RF</code> 类仅约 40 行）里给出了极简闭环，并在 <code>advanced/</code> 目录提供了 DeepSpeed + T5 + MMDiT 大规模文生图训练代码。</div>
       </div>
 
       
@@ -565,7 +576,7 @@ x = cx[:, c_len:]                                # 剥离文本前缀，只将�
 <div class='od-line'><span class='ln'>483</span><span class='lc'>x <span class='od-op'>=</span> cx<span class='od-br1'>[</span>:, c_len:<span class='od-br1'>]</span>                                <span class='od-cm'># 剥离文本前缀，只将图像块送入 unpatchify</span></span></div></code></pre>
     <div class="ann">
       <h4>🔍 从玩具 MNIST 跨向真枪实弹大规模 T2I 的三大工业技巧</h4>
-      <ul><li><b>分层正态抽样 Stratified Sampling（<code>main_t2i.py:L142–146</code>）：</b>普通 <code>randn</code> 在单卡微批次较小时可能一整个 batch 碰巧全抽到高噪 <code>t&gt;0.8</code> 导致梯度抖动；先把 <code>[0,1]</code> 等分成 <code>B</code> 个区间各抽一个均匀点，再用逆误差函数 <code>erfinv</code> 映射回正态分布，保证<b>每一个训练 batch 都均匀覆盖全时间段</b>！</li><li><b>Register Tokens 垃圾桶词元（<code>mmdit.py:L361, L467</code>）：</b>源自 DINOv2 / Vision Transformers Need Registers——给序列拼上 8 个无空间含义的全局寄存器 Token，专门吸收注意力图里的背景冗余高范数伪影，避免污染真实图像块。</li><li><b>双流接单流的雏形（<code>mmdit.py:L472–483</code>）：</b>这段不到 15 行的前向代码，已经和下面模块 4 要讲的 120 亿参数 FLUX 主干网络 100% 同构！</li></ul>
+      <ul><li><b>分层正态抽样 Stratified Sampling（<code>main_t2i.py:L142–146</code>）：</b>普通 <code>randn</code> 在单卡微批次较小时可能一整个 batch 碰巧全抽到高噪 <code>t&gt;0.8</code> 导致梯度抖动；先把 <code>[0,1]</code> 等分成 <code>B</code> 个区间各抽一个均匀点，再用逆误差函数 <code>erfinv</code> 映射回正态分布，保证<b>每一个训练 batch 都均匀覆盖全时间段</b>！</li><li><b>Register Tokens 垃圾桶词元（<code>mmdit.py:L361, L467</code>）：</b>源自 DINOv2 / Vision Transformers Need Registers——给序列拼上 8 个无空间含义的全局寄存器 Token，专门吸收注意力图里的背景冗余高范数伪影，避免污染真实图像块。</li><li><b>双流接单流的同源骨架（<code>mmdit.py:L472–483</code>）：</b><code>minRF/advanced</code> 在图像侧采用可学习位置编码并在文本前拼 8 个 Register Tokens，但其「双流独立层 $	o$ 序列拼接 $	o$ 单流共享层 $	o$ 切片剥离文本」的宏观拓扑与下面模块 4 的 12B FLUX 一脉相承！</li></ul>
     </div>
   </div>
 </div>
@@ -822,6 +833,21 @@ document.addEventListener('DOMContentLoaded', () => {
     el.textContent = `今日通关进度：${done} / ${keys.length}`;
   }
   updateProgressBanner();
+
+  // Click-to-zoom full-screen Lightbox for all architecture & paper figures
+  const lb = document.createElement('div');
+  lb.className = 'img-lightbox';
+  lb.innerHTML = '<button class="lb-close" type="button">✕ 关闭大图 (ESC)</button><img alt="Zoomed architecture figure">';
+  document.body.appendChild(lb);
+  const lbImg = lb.querySelector('img');
+  document.querySelectorAll('img.arch-img, img.fig-img').forEach(img => {
+    img.addEventListener('click', () => {
+      lbImg.src = img.src;
+      lb.classList.add('open');
+    });
+  });
+  lb.addEventListener('click', () => lb.classList.remove('open'));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
 });
 </script>
 </body>

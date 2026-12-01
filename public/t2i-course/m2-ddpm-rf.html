@@ -202,7 +202,18 @@ h1,h2,h3,h4{line-height:1.34;margin:0;letter-spacing:-.01em}
 p{margin:.6em 0}
 ul,ol{padding-left:1.35em;margin:.55em 0}
 li{margin:.28em 0}
-img.fig-img{width:100%;height:auto;display:block;border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);background:var(--paper);margin:12px 0}
+img.fig-img{width:100%;height:auto;display:block;border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);background:var(--paper);margin:12px 0;cursor:zoom-in}
+
+/* White-box architecture blueprint & primary paper figure cards + Lightbox */
+.arch-fig-box{background:var(--paper);border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);overflow:hidden;margin:16px 0}
+.arch-fig-hdr{background:#23272e;color:#f8f4e8;padding:9px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;border-bottom:1.5px solid var(--ink)}
+.arch-fig-hdr .zoom-hint{font-family:var(--mono);font-size:11.5px;color:#e5c07b}
+.arch-fig-box img.arch-img{width:100%;height:auto;display:block;background:#fff;cursor:zoom-in}
+.arch-fig-cap{padding:11px 16px;background:#f8f4e8;border-top:1.5px dashed var(--line);font-size:14px;line-height:1.68;color:var(--ink)}
+.img-lightbox{position:fixed;inset:0;z-index:9999;background:rgba(20,22,26,.92);display:none;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+.img-lightbox.open{display:flex}
+.img-lightbox img{max-width:96vw;max-height:92vh;object-fit:contain;background:#fff;border-radius:10px;box-shadow:0 12px 44px rgba(0,0,0,.6)}
+.img-lightbox .lb-close{position:fixed;top:16px;right:20px;font-family:var(--mono);font-size:13px;font-weight:700;background:var(--mus);color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:5px 14px;cursor:pointer}
 
 /* Top sticky bar */
 .topbar{border-bottom:1.5px solid var(--ink);background:#ebe6d8;padding:9px 22px;position:sticky;top:0;z-index:40}
@@ -715,6 +726,21 @@ document.addEventListener('DOMContentLoaded', () => {
     el.textContent = `今日通关进度：${done} / ${keys.length}`;
   }
   updateProgressBanner();
+
+  // Click-to-zoom full-screen Lightbox for all architecture & paper figures
+  const lb = document.createElement('div');
+  lb.className = 'img-lightbox';
+  lb.innerHTML = '<button class="lb-close" type="button">✕ 关闭大图 (ESC)</button><img alt="Zoomed architecture figure">';
+  document.body.appendChild(lb);
+  const lbImg = lb.querySelector('img');
+  document.querySelectorAll('img.arch-img, img.fig-img').forEach(img => {
+    img.addEventListener('click', () => {
+      lbImg.src = img.src;
+      lb.classList.add('open');
+    });
+  });
+  lb.addEventListener('click', () => lb.classList.remove('open'));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
 });
 </script>
 </body>

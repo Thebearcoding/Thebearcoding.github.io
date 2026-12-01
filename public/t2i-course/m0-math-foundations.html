@@ -202,7 +202,18 @@ h1,h2,h3,h4{line-height:1.34;margin:0;letter-spacing:-.01em}
 p{margin:.6em 0}
 ul,ol{padding-left:1.35em;margin:.55em 0}
 li{margin:.28em 0}
-img.fig-img{width:100%;height:auto;display:block;border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);background:var(--paper);margin:12px 0}
+img.fig-img{width:100%;height:auto;display:block;border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);background:var(--paper);margin:12px 0;cursor:zoom-in}
+
+/* White-box architecture blueprint & primary paper figure cards + Lightbox */
+.arch-fig-box{background:var(--paper);border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);overflow:hidden;margin:16px 0}
+.arch-fig-hdr{background:#23272e;color:#f8f4e8;padding:9px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;border-bottom:1.5px solid var(--ink)}
+.arch-fig-hdr .zoom-hint{font-family:var(--mono);font-size:11.5px;color:#e5c07b}
+.arch-fig-box img.arch-img{width:100%;height:auto;display:block;background:#fff;cursor:zoom-in}
+.arch-fig-cap{padding:11px 16px;background:#f8f4e8;border-top:1.5px dashed var(--line);font-size:14px;line-height:1.68;color:var(--ink)}
+.img-lightbox{position:fixed;inset:0;z-index:9999;background:rgba(20,22,26,.92);display:none;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+.img-lightbox.open{display:flex}
+.img-lightbox img{max-width:96vw;max-height:92vh;object-fit:contain;background:#fff;border-radius:10px;box-shadow:0 12px 44px rgba(0,0,0,.6)}
+.img-lightbox .lb-close{position:fixed;top:16px;right:20px;font-family:var(--mono);font-size:13px;font-weight:700;background:var(--mus);color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:5px 14px;cursor:pointer}
 
 /* Top sticky bar */
 .topbar{border-bottom:1.5px solid var(--ink);background:#ebe6d8;padding:9px 22px;position:sticky;top:0;z-index:40}
@@ -533,14 +544,14 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
         <span class="sec-no">0.5</span>
         <h2>支柱五：得分函数（Score Function）、Tweedie 公式与四元参数化互换字典</h2>
       </div>
-      <p class="lede">有的论文写 v-prediction，有的写 ε-prediction，最新的 RAE / JiT 写 x0-prediction——掌握 Tweedie 公式，三秒互相改写！</p>
+      <p class="lede">有的论文写 v-prediction，有的写 ε-prediction，像素扩散 JiT 写 x0-prediction——掌握 Tweedie 公式，三秒互相改写！</p>
       
 <div class="card">
-  <p>对于任意线性高斯加噪通道 $z_t = \alpha_t x_0 + \sigma_t \epsilon$（$\epsilon \sim \mathcal{N}(0,I)$），边际密度对数梯度 $\nabla_{z_t}\log p_t(z_t)$ 称为<b>得分函数（Score Function）</b>。经典的 <b>Tweedie 公式</b>指出后验去噪均值直接由得分函数唯一决定：</p>
+  <p>对于线性高斯加噪通道 $z_t = \alpha_t x_0 + \sigma_t \epsilon$（$\epsilon \sim \mathcal{N}(0,I)$），边际密度对数梯度 $\nabla_{z_t}\log p_t(z_t)$ 称为<b>边际得分函数（Marginal Score）</b>。经典的 <b>Tweedie 公式（Efron, 2011）</b>指出精确后验去噪均值由边际得分唯一决定：</p>
   <div class="eq">
     $$\mathbb{E}[x_0 \mid z_t] = \frac{z_t + \sigma_t^2 \nabla_{z_t}\log p_t(z_t)}{\alpha_t}, \qquad \nabla_{z_t}\log p_t(z_t) = -\frac{\mathbb{E}[\epsilon \mid z_t]}{\sigma_t}$$
   </div>
-  <p>代入现代文生图统一的直线流系数 $\alpha_t = 1 - t,\; \sigma_t = t$，四个常见预测目标存在严格的一一线性双射：</p>
+  <p>代入直线流系数 $\alpha_t = 1 - t,\; \sigma_t = t$（在开区间 $0 < t < 1$ 内），理想回归目标满足一一线性换算：</p>
   <div class="eq">
     $$v_\theta = \epsilon_\theta - \hat{x}_0 = \frac{z_t - \hat{x}_0}{t}, \qquad \hat{x}_0 = z_t - t\,v_\theta, \qquad \epsilon_\theta = z_t + (1-t)\,v_\theta, \qquad s_\theta(z_t, t) = -\frac{z_t + (1-t)v_\theta}{t}$$
   </div>
@@ -550,36 +561,36 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
   <div class="code-hdr">
     <div class="code-tab-left">
       <span class="mac-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span class="vscode-tab"><span class="py-ico">PY</span><span>parameterization_bridge.py · (v_θ, ε_θ, x̂_0, score) 四元零损耗互换器</span></span>
+      <span class="vscode-tab"><span class="py-ico">PY</span><span>parameterization_bridge.py · (v_θ, ε_θ, x̂_0, score) 四元代数互换器</span></span>
     </div>
     <div class="code-hdr-right">
-      <span class="lines">Lines 1–21 (读懂 DDPM / EDM / SD3 / FLUX / RAE 不同论文符号的万能翻译器)</span>
-      <button type="button" class="copy-code-btn" data-copy="# 通用线性高斯路径: z_t = α_t * x_0 + σ_t * ε, 其中 ε ~ N(0, I)
-# 在 Rectified Flow 中取最简直线系数: α_t = 1 - t, σ_t = t, α&#x27;_t = -1, σ&#x27;_t = +1
+      <span class="lines">Lines 1–21 (读懂 DDPM / EDM / SD3 / FLUX / JiT 不同论文符号的万能翻译器；注：0 &lt; t &lt; 1)</span>
+      <button type="button" class="copy-code-btn" data-copy="# 线性插值高斯路径 (Rectified Flow 约定): z_t = (1 - t) * x_0 + t * ε, 其中 ε ~ N(0, I)
+# 注意: DDPM 的方差保持 v-prediction 系 α_t*ε - σ_t*x_0，切勿与下方直线流 v 混用!
 def velocity_to_all(zt: Tensor, v_pred: Tensor, t: Tensor) -&gt; dict[str, Tensor]:
-    x0_hat = zt - t * v_pred                        # 一步直推干净潜变量 E[x_0 | z_t]
-    eps_hat = zt + (1.0 - t) * v_pred               # 等价预测的高斯噪声 ε̂
-    score_hat = -eps_hat / t.clamp_min(1e-4)        # Tweedie 得分函数 ∇_{z_t} log p_t(z_t)
+    x0_hat = zt - t * v_pred                        # 最优回归下逼近后验均值 E[x_0 | z_t]
+    eps_hat = zt + (1.0 - t) * v_pred               # 对应估计噪声 E[ε | z_t]
+    score_hat = -eps_hat / t.clamp_min(1e-4)        # 边际得分估计 ∇_{z_t} log p_t(z_t) (t&gt;0 内部点)
     return {&#x27;x0&#x27;: x0_hat, &#x27;eps&#x27;: eps_hat, &#x27;score&#x27;: score_hat}
 def x0_to_velocity(zt: Tensor, x0_pred: Tensor, t: Tensor) -&gt; Tensor:
-    # JiT / RAE 等直接预测干净图 x̂_0 的模型，翻成速度场仅需一行除法:
-    return (zt - x0_pred) / t.clamp_min(1e-4)">复制代码</button>
+    # 何恺明组 JiT (arXiv:2511.13720) 等直接预测干净图 x̂_0 的模型，翻成直线流速度:
+    return (zt - x0_pred) / t.clamp_min(1e-4)       # 注: 谢赛宁 RAE 仍直接预测速度 v (配宽 DDT 头)!">复制代码</button>
     </div>
   </div>
   <div class="code-split">
-    <pre class="od-editor"><code><div class='od-line'><span class='ln'>1</span><span class='lc'><span class='od-cm'># 通用线性高斯路径: z_t = α_t * x_0 + σ_t * ε, 其中 ε ~ N(0, I)</span></span></div>
-<div class='od-line'><span class='ln'>2</span><span class='lc'><span class='od-cm'># 在 Rectified Flow 中取最简直线系数: α_t = 1 - t, σ_t = t, α&#x27;_t = -1, σ&#x27;_t = +1</span></span></div>
+    <pre class="od-editor"><code><div class='od-line'><span class='ln'>1</span><span class='lc'><span class='od-cm'># 线性插值高斯路径 (Rectified Flow 约定): z_t = (1 - t) * x_0 + t * ε, 其中 ε ~ N(0, I)</span></span></div>
+<div class='od-line'><span class='ln'>2</span><span class='lc'><span class='od-cm'># 注意: DDPM 的方差保持 v-prediction 系 α_t*ε - σ_t*x_0，切勿与下方直线流 v 混用!</span></span></div>
 <div class='od-line'><span class='ln'>3</span><span class='lc'><span class='od-kw'>def</span> <span class='od-fn'>velocity_to_all</span><span class='od-br1'>(</span>zt: <span class='od-cls'>Tensor</span>, v_pred: <span class='od-cls'>Tensor</span>, t: <span class='od-cls'>Tensor</span><span class='od-br1'>)</span> <span class='od-op'>-&gt;</span> <span class='od-cls'>dict</span><span class='od-br1'>[</span><span class='od-cls'>str</span>, <span class='od-cls'>Tensor</span><span class='od-br1'>]</span>:</span></div>
-<div class='od-line'><span class='ln'>4</span><span class='lc'>    x0_hat <span class='od-op'>=</span> zt <span class='od-op'>-</span> t <span class='od-op'>*</span> v_pred                        <span class='od-cm'># 一步直推干净潜变量 E[x_0 | z_t]</span></span></div>
-<div class='od-line'><span class='ln'>5</span><span class='lc'>    eps_hat <span class='od-op'>=</span> zt <span class='od-op'>+</span> <span class='od-br1'>(</span><span class='od-num'>1.0</span> <span class='od-op'>-</span> t<span class='od-br1'>)</span> <span class='od-op'>*</span> v_pred               <span class='od-cm'># 等价预测的高斯噪声 ε̂</span></span></div>
-<div class='od-line'><span class='ln'>6</span><span class='lc'>    score_hat <span class='od-op'>=</span> <span class='od-op'>-</span>eps_hat <span class='od-op'>/</span> t.<span class='od-fn'>clamp_min</span><span class='od-br1'>(</span><span class='od-num'>1e-4</span><span class='od-br1'>)</span>        <span class='od-cm'># Tweedie 得分函数 ∇_{z_t} log p_t(z_t)</span></span></div>
+<div class='od-line'><span class='ln'>4</span><span class='lc'>    x0_hat <span class='od-op'>=</span> zt <span class='od-op'>-</span> t <span class='od-op'>*</span> v_pred                        <span class='od-cm'># 最优回归下逼近后验均值 E[x_0 | z_t]</span></span></div>
+<div class='od-line'><span class='ln'>5</span><span class='lc'>    eps_hat <span class='od-op'>=</span> zt <span class='od-op'>+</span> <span class='od-br1'>(</span><span class='od-num'>1.0</span> <span class='od-op'>-</span> t<span class='od-br1'>)</span> <span class='od-op'>*</span> v_pred               <span class='od-cm'># 对应估计噪声 E[ε | z_t]</span></span></div>
+<div class='od-line'><span class='ln'>6</span><span class='lc'>    score_hat <span class='od-op'>=</span> <span class='od-op'>-</span>eps_hat <span class='od-op'>/</span> t.<span class='od-fn'>clamp_min</span><span class='od-br1'>(</span><span class='od-num'>1e-4</span><span class='od-br1'>)</span>        <span class='od-cm'># 边际得分估计 ∇_{z_t} log p_t(z_t) (t&gt;0 内部点)</span></span></div>
 <div class='od-line'><span class='ln'>7</span><span class='lc'>    <span class='od-kw'>return</span> <span class='od-br1'>{</span><span class='od-str'>&#x27;x0&#x27;</span>: x0_hat, <span class='od-str'>&#x27;eps&#x27;</span>: eps_hat, <span class='od-str'>&#x27;score&#x27;</span>: score_hat<span class='od-br1'>}</span></span></div>
 <div class='od-line'><span class='ln'>9</span><span class='lc'><span class='od-kw'>def</span> <span class='od-fn'>x0_to_velocity</span><span class='od-br1'>(</span>zt: <span class='od-cls'>Tensor</span>, x0_pred: <span class='od-cls'>Tensor</span>, t: <span class='od-cls'>Tensor</span><span class='od-br1'>)</span> <span class='od-op'>-&gt;</span> <span class='od-cls'>Tensor</span>:</span></div>
-<div class='od-line'><span class='ln'>10</span><span class='lc'>    <span class='od-cm'># JiT / RAE 等直接预测干净图 x̂_0 的模型，翻成速度场仅需一行除法:</span></span></div>
-<div class='od-line'><span class='ln'>11</span><span class='lc'>    <span class='od-kw'>return</span> <span class='od-br1'>(</span>zt <span class='od-op'>-</span> x0_pred<span class='od-br1'>)</span> <span class='od-op'>/</span> t.<span class='od-fn'>clamp_min</span><span class='od-br1'>(</span><span class='od-num'>1e-4</span><span class='od-br1'>)</span></span></div></code></pre>
+<div class='od-line'><span class='ln'>10</span><span class='lc'>    <span class='od-cm'># 何恺明组 JiT (arXiv:2511.13720) 等直接预测干净图 x̂_0 的模型，翻成直线流速度:</span></span></div>
+<div class='od-line'><span class='ln'>11</span><span class='lc'>    <span class='od-kw'>return</span> <span class='od-br1'>(</span>zt <span class='od-op'>-</span> x0_pred<span class='od-br1'>)</span> <span class='od-op'>/</span> t.<span class='od-fn'>clamp_min</span><span class='od-br1'>(</span><span class='od-num'>1e-4</span><span class='od-br1'>)</span>       <span class='od-cm'># 注: 谢赛宁 RAE 仍直接预测速度 v (配宽 DDT 头)!</span></span></div></code></pre>
     <div class="ann">
-      <h4>🔍 为什么近两年又有新论文改回预测 x̂_0（x-prediction）？</h4>
-      <ul><li><b>代数完全等价，但神经网络归纳偏置不同！</b> 在高维空间（如 $d=768$ 的 RAE 或直接像素扩散 JiT）中，干净图像 $x_0$ 躺在低维光滑语义流形上，而噪声 $z_1$ 铺满整个高维各向同性球壳；让有限宽度的 MLP/DiT 直接输出流形上的 $\hat{x}_0$ 再代回第 11 行算速度，能避开高维纯噪声通道的容量浪费！</li></ul>
+      <h4>🔍 为什么何恺明组 JiT 等工作重新讨论直接预测 x̂_0（x-prediction），而 RAE 仍预测速度 v？</h4>
+      <ul><li><b>代数在 $0<t<1$ 内一一对应，但高维网络归纳偏置不同！</b> 何恺明与 Tianhong Li 的 <code>JiT</code>（<i>Back to Basics: Let Denoising Generative Models Denoise</i>, <code>arXiv:2511.13720</code>）指出：在直接像素高维空间中，干净图像 $x_0$ 落在低维自然流形上而噪声 $\epsilon$ 铺满高维空间，直接回归 $\hat{x}_0$ 更贴合流形去噪；而谢赛宁组的 <code>RAE</code>（<code>arXiv:2510.11690</code>）在冻结 DINOv2 高维潜空间（$d=768$）中依然<b>直接预测流速度 $v$</b>，但通过加宽输出解码头（<code>Wide DDT Head</code>，同时读取 $z_t$ 与主干特征 $h$）消除了线性投影的秩瓶颈！</li></ul>
     </div>
   </div>
 </div>
@@ -591,25 +602,25 @@ def x0_to_velocity(zt: Tensor, x0_pred: Tensor, t: Tensor) -&gt; Tensor:
         <span class="sec-no">0.6</span>
         <h2>支柱六：高维高斯薄球壳定理与自然图像 1/‖ω‖^α 功率谱（高倍 VAE 必懂！）</h2>
       </div>
-      <p class="lede">这两条物理定律直接解释了高分辨率/高维潜空间为什么要加 Time-Shift，以及为什么高通道 VAE 混入高频噪声会害惨 DiT！</p>
+      <p class="lede">这两条物理性质直接关联高维潜空间的维度感知 Time-Shift，以及为什么潜空间过量高频能量会干扰粗到细生成！</p>
       
 <div class="grid g2">
   <div class="card" style="margin:0">
-    <span class="tag c">高维几何 · 测度集中现象</span>
-    <h4>$d$ 维高斯不在球心，全在半径 $\sqrt{d}$ 的薄壳上！</h4>
+    <span class="tag c">高维几何 · 测度集中与维度感知偏移</span>
+    <h4>$d$ 维高斯不在球心，集中在半径 $\sqrt{d}$ 薄壳附近！</h4>
     <div class="eq">
       $$z \sim \mathcal{N}(0, I_d) \implies \|z\|_2^2 \sim \chi^2(d)$$
       $$\mathbb{E}\|z\|_2 \approx \sqrt{d}, \qquad \operatorname{Std}(\|z\|_2) \approx \frac{1}{\sqrt{2}} \approx 0.707$$
     </div>
-    <p class="small">当单 Token 维度从 $d=16$ 升到 $d=128$（DC-AE 1.5）乃至 $d=768$（谢赛宁 RAE）时，纯噪声向量的模长膨胀为 $\sqrt{d/16}$ 倍！若不把时间表向 $t\to 1$ 推高 $\mu \approx \frac{1}{2}\ln(d/d_0)$，同等 $t=0.5$ 下信号早已被高维噪声淹没或反向失衡。</p>
+    <p class="small">谢赛宁组 <code>RAE</code>（<code>arXiv:2510.11690</code>）据此定义<b>有效总数据维度 $m = N \times d$</b>（Token 数 $\times$ 单 Token 维数），将时间偏移系数设为 $\alpha = \sqrt{m / 4096}$（对应 $\mu = \ln\alpha$）。当固定网格 $N=256$ 而单 Token 维度从 $16$ 升至 $768$ 时，$\alpha = \sqrt{768/16} \approx 6.93$，必须大幅向 $t\to 1$ 偏移时间表！</p>
   </div>
   <div class="card" style="margin:0">
-    <span class="tag y">频域物理 · 粗到细频谱自回归</span>
-    <h4>自然图像功率谱 $P(\omega) \propto \|\omega\|^{-\alpha}$ ($\alpha\approx 2$)</h4>
+    <span class="tag y">频域视角 · 经验幂律谱与去噪次序</span>
+    <h4>自然图像经验功率谱 $P(\omega) \propto \|\omega\|^{-\alpha}$ ($\alpha\approx 2$)</h4>
     <div class="eq">
-      $$\operatorname{SNR}_t(\omega) = \frac{(1-t)^2 P_{z_0}(\omega)}{t^2 \cdot 1}$$
+      $$\operatorname{SNR}_t(\omega) = \frac{(1-t)^2 P_{z_0}(\omega)}{t^2 \sigma_{\text{noise}}^2}$$
     </div>
-    <p class="small">高斯白噪声在所有空间频率 $\omega$ 上功率平坦为 $1$，而自然图像能量集中在低频！因此随着 $t: 1 \to 0$，低频 $\operatorname{SNR}_t(\omega_{\text{low}})$ 率先突破 $1$（先定全局轮廓），高频最后浮现（后补微纹理）。<b>若高压缩 VAE 在潜空间制造出反常高频尖峰，就会彻底打乱 DiT 从粗到细的去噪秩序！</b></p>
+    <p class="small">正交归一化傅里叶/DCT 变换下，独立高斯白噪声在各频率功率平坦，而自然图像能量集中在低频。因此随 $t: 1 \to 0$，低频 $\operatorname{SNR}_t$ 先高于高频（先定轮廓、后补细节）。<code>ICML'25 Diffusability</code> 通过 DCT 频谱审计证实：高通道 AE 潜空间常带过量高频分量，用降采样尺度等变正则压制后生成 FID 显著改善！</p>
   </div>
 </div>
 
@@ -617,17 +628,17 @@ def x0_to_velocity(zt: Tensor, x0_pred: Tensor, t: Tensor) -&gt; Tensor:
     <section id="svd-manifold">
       <div class="sec-head">
         <span class="sec-no">0.7</span>
-        <h2>支柱七：SVD 奇异值谱、参与比有效秩（Effective Rank）与流形对齐核</h2>
+        <h2>支柱七：中心化协方差谱、参与比有效秩（Participation Ratio）与关系矩阵对齐</h2>
       </div>
-      <p class="lede">入职后做潜空间质量诊断最常用的两个定量探针：怎么一眼测出 VAE 通道有没有闲置坍缩？怎么把潜空间对齐到 DINOv2？</p>
+      <p class="lede">入职后做潜空间诊断常用的两个几何工具：主方向方差集中度测量与跨维度关系对齐。</p>
       
 <div class="card">
   <div class="eq">
-    $$C = \frac{1}{N} Z^\top Z = U \operatorname{diag}(\lambda_1, \dots, \lambda_c) U^\top, \qquad r_{\mathrm{eff}}(Z) = \frac{\big(\sum_{i=1}^c \lambda_i\big)^2}{\sum_{i=1}^c \lambda_i^2} \in [1, c]$$
+    $$C = \frac{1}{N} \tilde{Z}^\top \tilde{Z} = U \operatorname{diag}(\lambda_1, \dots, \lambda_c) U^\top \;\;(\tilde{Z} = Z - \bar{Z}), \qquad r_{\mathrm{eff}}(\tilde{Z}) = \frac{\big(\sum_{i=1}^c \lambda_i\big)^2}{\sum_{i=1}^c \lambda_i^2} \in [1, c]$$
   </div>
   <ul class="small">
-    <li><b>参与比有效秩 $r_{\mathrm{eff}}$：</b>若 $c=64$ 通道 VAE 的协方差特征值全挤在前 4 个主方向上，则 $r_{\mathrm{eff}} \approx 4 \ll 64$（说明其余 60 个通道要么坍缩闲置，要么沦为无结构高频垃圾桶）；健康的语义结构化潜空间兼具平滑衰减谱与高线性可分性。</li>
-    <li><b>关系矩阵对齐（Relational / Gram Alignment）：</b>当 VAE 通道维 $c=32$ 与 DINOv2 维度 $d=1024$ 不同构时，除了用线性层投射对齐单点方向 $\cos(Wz_i, f_i)$，更稳健的几何约束是匹配<b>两两样本/图像块之间的余弦相似度矩阵</b> $\|\hat{Z}\hat{Z}^\top - \hat{F}\hat{F}^\top\|_F$（即 <code>VA-VAE</code> 的 $\mathcal{L}_{\mathrm{mdms}}$ 核心思想）！</li>
+    <li><b>参与比（Participation Ratio）$r_{\mathrm{eff}}$：</b>对中心化特征矩阵 $\tilde{Z}$（总能量非零）衡量方差分布在多少个正交特征方向上：若 $4$ 个相等主特征值占满全部方差，则 $r_{\mathrm{eff}} = 4$；若各方向均匀分布，则 $r_{\mathrm{eff}} = c$。</li>
+    <li><b>成对关系矩阵对齐（Relational Similarity Alignment）：</b>当 VAE 通道维 $c=32$ 与 DINOv2 维度 $d_f=1024$ 不同时，<code>VA-VAE</code> 一方面用线性层 $W$ 做逐点余弦对齐 $\cos(Wz_i, f_i)$，另一方面直接在<b>未投影的原始潜特征 $\hat{z}$</b> 与 $\hat{f}$ 上分别算 $[N\times N]$ 两两余弦矩阵并对齐差值（避免一般矩阵 $W$ 扭曲特征夹角）！</li>
   </ul>
 </div>
 
@@ -641,9 +652,9 @@ def x0_to_velocity(zt: Tensor, x0_pred: Tensor, t: Tensor) -&gt; Tensor:
       <select id="m0-dim">
         <option value="4">d = 4 (SD1.5 / SDXL 4ch)</option>
         <option value="16" selected>d = 16 (FLUX.1 / SD3 16ch)</option>
-        <option value="32">d = 32 (VA-VAE / FLUX.2 / SANA 32ch)</option>
-        <option value="128">d = 128 (DC-AE 1.5 f64c128)</option>
-        <option value="768">d = 768 (谢赛宁 RAE / DINOv2-B)</option>
+        <option value="32">d = 32 (VA-VAE / SANA / Hunyuan3 32ch)</option>
+        <option value="128">d = 128 (FLUX.2 pack128 / DC-AE 1.5 / Qwen-VAE-2.0)</option>
+        <option value="768">d = 768 (谢赛宁 RAE / DINOv2-B, N=256 tokens)</option>
       </select>
     </label>
     <label>流匹配时刻 $t$：<input type="range" id="m0-t" min="0.05" max="0.95" step="0.05" value="0.50"> <span id="m0-t-v" class="mono">0.50</span></label>
@@ -716,8 +727,8 @@ def x0_to_velocity(zt: Tensor, x0_pred: Tensor, t: Tensor) -&gt; Tensor:
     ctx.beginPath(); ctx.moveTo(midX, ly + 40); ctx.lineTo(midX, axY); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = '#231e16'; ctx.font = '11.5px "JetBrains Mono", monospace';
     ctx.fillText('0', axX0 - 4, axY + 18);
-    ctx.fillText(`√${d} = ${rad.toFixed(1)}`, midX - 28, axY + 18);
-    ctx.fillText(`2√${d}`, axX0 + axW - 24, axY + 18);
+    ctx.fillText(`1.0 (||z||≈√${d}=${rad.toFixed(1)})`, midX - 58, axY + 18);
+    ctx.fillText('2.0', axX0 + axW - 22, axY + 18);
     ctx.fillStyle = '#756d5f';
     ctx.fillText('原点 0 处其实几乎没有概率质量!', axX0 + 8, ly + 52);
 
@@ -838,6 +849,21 @@ document.addEventListener('DOMContentLoaded', () => {
     el.textContent = `今日通关进度：${done} / ${keys.length}`;
   }
   updateProgressBanner();
+
+  // Click-to-zoom full-screen Lightbox for all architecture & paper figures
+  const lb = document.createElement('div');
+  lb.className = 'img-lightbox';
+  lb.innerHTML = '<button class="lb-close" type="button">✕ 关闭大图 (ESC)</button><img alt="Zoomed architecture figure">';
+  document.body.appendChild(lb);
+  const lbImg = lb.querySelector('img');
+  document.querySelectorAll('img.arch-img, img.fig-img').forEach(img => {
+    img.addEventListener('click', () => {
+      lbImg.src = img.src;
+      lb.classList.add('open');
+    });
+  });
+  lb.addEventListener('click', () => lb.classList.remove('open'));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
 });
 </script>
 </body>

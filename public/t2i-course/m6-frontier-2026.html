@@ -202,7 +202,18 @@ h1,h2,h3,h4{line-height:1.34;margin:0;letter-spacing:-.01em}
 p{margin:.6em 0}
 ul,ol{padding-left:1.35em;margin:.55em 0}
 li{margin:.28em 0}
-img.fig-img{width:100%;height:auto;display:block;border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);background:var(--paper);margin:12px 0}
+img.fig-img{width:100%;height:auto;display:block;border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);background:var(--paper);margin:12px 0;cursor:zoom-in}
+
+/* White-box architecture blueprint & primary paper figure cards + Lightbox */
+.arch-fig-box{background:var(--paper);border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);overflow:hidden;margin:16px 0}
+.arch-fig-hdr{background:#23272e;color:#f8f4e8;padding:9px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;border-bottom:1.5px solid var(--ink)}
+.arch-fig-hdr .zoom-hint{font-family:var(--mono);font-size:11.5px;color:#e5c07b}
+.arch-fig-box img.arch-img{width:100%;height:auto;display:block;background:#fff;cursor:zoom-in}
+.arch-fig-cap{padding:11px 16px;background:#f8f4e8;border-top:1.5px dashed var(--line);font-size:14px;line-height:1.68;color:var(--ink)}
+.img-lightbox{position:fixed;inset:0;z-index:9999;background:rgba(20,22,26,.92);display:none;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+.img-lightbox.open{display:flex}
+.img-lightbox img{max-width:96vw;max-height:92vh;object-fit:contain;background:#fff;border-radius:10px;box-shadow:0 12px 44px rgba(0,0,0,.6)}
+.img-lightbox .lb-close{position:fixed;top:16px;right:20px;font-family:var(--mono);font-size:13px;font-weight:700;background:var(--mus);color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:5px 14px;cursor:pointer}
 
 /* Top sticky bar */
 .topbar{border-bottom:1.5px solid var(--ink);background:#ebe6d8;padding:9px 22px;position:sticky;top:0;z-index:40}
@@ -409,7 +420,7 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
   <div class="sbx-hdr">
     <div class="sbx-title"><span class="tag y">交互沙盒 06</span> 2024–2026 旗舰文生图技术报告路线筛选器</div>
     <div class="nav-pills" id="fr-btns">
-      <button class="pill active" data-f="all">全部旗舰 (9)</button>
+      <button class="pill active" data-f="all">全部旗舰 (8 组)</button>
       <button class="pill" data-f="mmdit">MMDiT + 流匹配主流</button>
       <button class="pill" data-f="eff">高倍压缩 / 极速推理</button>
       <button class="pill" data-f="uni">原生统一多模态 / 自回归</button>
@@ -423,59 +434,59 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
       </thead>
       <tbody>
         <tr data-tags="mmdit">
-          <td><b>SD3 / SD3.5</b><br><span class="small muted">2024.03–10</span></td>
+          <td><b>SD3 (ICML'24) &amp; SD3.5</b><br><span class="small muted">2024.03–10</span></td>
           <td>Stability AI</td>
-          <td>16ch VAE (8×) + <b>MMDiT</b> 双流联合注意力 + Rectified Flow</td>
-          <td>CLIP-L/G + T5-XXL；首创 <b>Logit-Normal</b> 时间采样与分辨率 Shift</td>
+          <td>16ch VAE (<code>f8c16</code>) + <b>MMDiT</b> 双流联合注意力 (SD3.5 Medium 采用 <b>MMDiT-X</b>) + Rectified Flow</td>
+          <td>CLIP-L/G + T5-XXL；系统验证 4/8/16ch 扩容与 <b>Logit-Normal</b> 时间采样及分辨率 Shift</td>
           <td><a href="https://arxiv.org/abs/2403.03206" target="_blank" rel="noopener">arXiv:2403.03206</a></td>
         </tr>
         <tr data-tags="mmdit post">
-          <td><b>FLUX.1 &amp; FLUX.1 Kontext</b><br><span class="small muted">2024.08 / 2025.06</span></td>
+          <td><b>FLUX.1 / Kontext / FLUX.2</b><br><span class="small muted">2024.08–2025</span></td>
           <td>Black Forest Labs</td>
-          <td>16ch VAE + <b>19 双流 + 38 单流</b> (12B) + 3D Axial RoPE <code>[t,h,w]</code></td>
-          <td>Guidance 蒸馏单步免双算；<b>Kontext</b> 用序列拼接 + <code>axes[0]=1</code> 统一生图与多轮改图</td>
+          <td>FLUX.1: <code>f8c16</code> + 19 双流 + 38 单流 (12B)；<b>FLUX.2 [dev]</b> (32B): <code>f8c32</code> + 2×2 Pack + BN → <code>[B,128,H/16,W/16]</code></td>
+          <td>Guidance 蒸馏每步单次求值；<b>Kontext</b> 序列追加参考图 + <code>ids[...,0]=1</code> 统一生图与编辑 (KontextBench 1,026 对)</td>
           <td><a href="https://arxiv.org/abs/2506.15742" target="_blank" rel="noopener">arXiv:2506.15742</a></td>
         </tr>
         <tr data-tags="eff">
-          <td><b>SANA &amp; SANA-1.5</b><br><span class="small muted">2024.10 / 2025.01</span></td>
+          <td><b>SANA (ICLR'25 Oral) &amp; 1.5 (ICML'25)</b><br><span class="small muted">2024.10 / 2025.01</span></td>
           <td>NVIDIA / MIT</td>
-          <td><b>32× DC-AE</b> (32ch, <code>p=1</code>) + <b>Linear Attention</b> DiT + Mix-FFN</td>
-          <td>Gemma-2 解码器 LLM 做文本编码；SANA-1.5 引入推理期 Scaling (VLM 选优)</td>
-          <td><a href="https://arxiv.org/abs/2501.18427" target="_blank" rel="noopener">arXiv:2501.18427</a></td>
+          <td><b>32× DC-AE</b> (<code>f32c32, p=1</code>) + 线性图像自注意力 + Cross-Attn + 3×3 DWConv Mix-FFN</td>
+          <td>Gemma-2 文本编码；16GB 笔记本亚秒生 1024² (A100 9.6s 生 4K)；1.5 扩至 4.8B + VLM 候选筛选 (GenEval 0.96)</td>
+          <td><a href="https://arxiv.org/abs/2410.10629" target="_blank" rel="noopener">arXiv:2410.10629</a><br><a href="https://arxiv.org/abs/2501.18427" target="_blank" rel="noopener">arXiv:2501.18427</a></td>
         </tr>
         <tr data-tags="mmdit uni">
-          <td><b>Lumina-Image 2.0</b><br><span class="small muted">2025.03</span></td>
-          <td>上海 AI Lab</td>
-          <td><b>Unified Next-DiT</b> (2.6B 全单流，零双流冗余参数) + Flow Matching</td>
-          <td>Gemma-2B 编码 + 多粒度分层 Caption 体系，开源完整训练管线</td>
+          <td><b>Lumina-Image 2.0 (ICCV'25)</b><br><span class="small muted">2025.03</span></td>
+          <td>悉尼大学 / 上海 AI Lab</td>
+          <td>独立轻量图文前处理器 + <b>Unified Next-DiT</b> (2.6B 单流融合主干) + FLUX-VAE-16CH</td>
+          <td>Gemma-2-2B 编码 + UniCap 多粒度分层描述，开源完整训练与推理管线</td>
           <td><a href="https://arxiv.org/abs/2503.21758" target="_blank" rel="noopener">arXiv:2503.21758</a></td>
         </tr>
-        <tr data-tags="mmdit post">
+        <tr data-tags="mmdit post eff">
           <td><b>Seedream 3.0 &amp; 4.0</b><br><span class="small muted">2025.04 / 2025.09</span></td>
           <td>ByteDance Seed</td>
-          <td>原生 2K 多分辨率 MMDiT + 缺陷感知预训练 + 跨时间步表示对齐加速</td>
-          <td>攻克复杂<b>中英双语小字号海报排版渲染</b>与超高速一致多轮编辑</td>
+          <td>3.0: 缺陷感知训练 + 跨模态 RoPE + 中间层对齐 DINOv2-L (λ=0.5)；4.0: 高压缩 VAE + 高效 DiT (原生 1K–4K)</td>
+          <td>3.0 采样加速 4–8×；4.0 经对抗/分布匹配蒸馏与量化较 3.0 推理提速 &gt;10× (2K 约 1.8s，不含 PE)</td>
           <td><a href="https://arxiv.org/abs/2504.11346" target="_blank" rel="noopener">arXiv:2504.11346</a><br><a href="https://arxiv.org/abs/2509.20427" target="_blank" rel="noopener">arXiv:2509.20427</a></td>
         </tr>
         <tr data-tags="uni">
           <td><b>BAGEL</b><br><span class="small muted">2025.05</span></td>
           <td>ByteDance Seed</td>
-          <td>7B 激活 (14B 总参) <b>MOT 双专家共享自注意力</b>（ViT 理解流 + VAE Rectified Flow 生成流）</td>
-          <td>交错图文视频预训练，涌现出思维链（CoT）推理辅助复杂生图与世界导航能力</td>
+          <td>14B 总参 / 7B 激活 <b>MoT 理解与生成双专家</b>（各持独立参数，在同一多模态上下文中共享自注意力通路）</td>
+          <td>交错多模态预训练，支持可选多模态推理链（CoT）辅助复杂语义生图与编辑</td>
           <td><a href="https://arxiv.org/abs/2505.14683" target="_blank" rel="noopener">arXiv:2505.14683</a></td>
         </tr>
-        <tr data-tags="mmdit post">
-          <td><b>Qwen-Image / 2.0 / 2.0-RL</b><br><span class="small muted">2025.08–2026.06</span></td>
+        <tr data-tags="mmdit post eff">
+          <td><b>Qwen-Image / 2.0 / VAE-2.0 / RL</b><br><span class="small muted">2025.08–2026.06</span></td>
           <td>Alibaba Qwen</td>
-          <td><b>Qwen2.5-VL</b> 语义流 + VAE 重建流双编码注入 MMDiT + <b>MSRoPE</b> 多尺度旋转编码</td>
-          <td>课程学习攻克多行汉字渲染；2.0-RL 引入 <b>GRPO 在线强化学习 + On-Policy 蒸馏</b></td>
-          <td><a href="https://arxiv.org/abs/2508.02324" target="_blank" rel="noopener">arXiv:2508.02324</a><br><a href="https://arxiv.org/abs/2606.27608" target="_blank" rel="noopener">arXiv:2606.27608</a></td>
+          <td>初代 <b>Qwen2.5-VL</b> + <b>MSRoPE</b>；<b>2.0</b> 升级 <b>Qwen3-VL</b> + <b>VAE-2.0</b> (<code>f16c64/128, f32c128/192</code> 无注意力 GSC)</td>
+          <td>渐进文字课程学习；<b>2.0-RL</b> 用复合奖励 <b>GRPO</b> + <b>OPD</b> 在线蒸馏合并生图与编辑双教师 (Bench 57.84)</td>
+          <td><a href="https://arxiv.org/abs/2508.02324" target="_blank" rel="noopener">2508.02324</a> · <a href="https://arxiv.org/abs/2605.10730" target="_blank" rel="noopener">2605.10730</a><br><a href="https://arxiv.org/abs/2605.13565" target="_blank" rel="noopener">2605.13565</a> · <a href="https://arxiv.org/abs/2606.27608" target="_blank" rel="noopener">2606.27608</a></td>
         </tr>
         <tr data-tags="uni post">
           <td><b>HunyuanImage 3.0</b><br><span class="small muted">2025.09</span></td>
           <td>Tencent Hunyuan</td>
-          <td><b>80B 总参 / 13B 激活 MoE</b> 原生多模态统一自回归框架（文本离散自回归 + 图像流匹配）</td>
-          <td>生图前自动执行多模态 CoT 改写推理，世界知识推理与超长指令遵循拉满</td>
+          <td><b>&gt;80B 总参 / ~13B 激活 MoE</b> (64 路由专家选 8 + 共享 MLP；生成采用 <code>f16c32</code> VAE；文本因果 + 图内双向 Mask)</td>
+          <td>条件图双编码 (ViT+VAE)；提供 <code>think_recaption</code> 等可选 CoT 推理改写模式提升复杂指令遵循</td>
           <td><a href="https://arxiv.org/abs/2509.23951" target="_blank" rel="noopener">arXiv:2509.23951</a></td>
         </tr>
       </tbody>
@@ -512,10 +523,10 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
 <details class='qa'><summary><span>Q6. 什么是 QK-Norm 和 adaLN-Zero？去掉它们会发生什么？</span></summary><div class='ans'><code>QK-Norm</code> 在算点积前对每个头的 Q 和 K 做 RMSNorm/LayerNorm（<code>layers.py:L75</code>），锁住注意力 Logits 上界，防止 BF16 混合精度在大深网下出现 Softmax 熵崩溃和 NaN。<code>adaLN-Zero</code> 将残差分支门控 <code>gate</code>（以及最终层权重）初始化为 0，使网络在 step 0 时严格等价于恒等映射，避免 57 层随机残差叠加导致梯度爆炸。</div></details>
 <details class='qa'><summary><span>Q7. FLUX 的 3D 轴向 RoPE [16, 56, 56] 是怎么工作的？为什么文本 txt_ids 全设为 [0, 0, 0]？</span></summary><div class='ans'>每个注意力头 <code>128</code> 维切成 <code>16 (t轴) + 56 (行h) + 56 (列w)</code>，每两维乘对应坐标的 <code>2×2</code> 旋转矩阵，内积天然只依赖相对坐标差，无需插值即可原生泛化任意宽高比。文本 <code>txt_ids</code> 置零使任意图像块与任意文本词元在空间维度上的旋转相对角固定，避免画面右下角因为坐标数字大而与靠前文本词元注意力衰减。</div></details>
 <details class='qa'><summary><span>Q8. FLUX.1-dev 的 Guidance Distillation 和 FLUX.1 Kontext 分别解决了什么痛点？</span></summary><div class='ans'>标准 CFG 每步要跑有条件+无条件 2 次模型；Guidance Distillation 把引导倍数 <code>w</code> 编码进 <code>guidance_in</code> 向量喂给学生模型，1 次前向即可直接输出引导后的速度场。<code>FLUX.1 Kontext</code> 把干净参考图经同一个 VAE 编码切块后拼在目标序列后面，并把参考图的第 0 轴 RoPE ID 设为 <code>1</code>（目标图为 <code>0</code>），不改任何层结构就统一了单图生成、局部改字、角色保持与多轮编辑。</div></details>
-<details class='qa'><summary><span>Q9. NVIDIA SANA / SANA-1.5 是怎么做到在笔记本显卡上 1 秒内生成 4K 级图像的？</span></summary><div class='ans'>两条腿走路：① 把传统 8× VAE 换成 <b>32× 深度压缩自编码器（DC-AE，32 通道，patch_size=1）</b>，1024×1024 原图直接变成 <code>32×32 = 1024</code> 个 Token（若是 4K 图也仅 <code>128×128 = 16384</code>）；② 把 <code>O(N²)</code> Softmax 自注意力换成 <b><code>O(N)</code> ReLU 线性注意力</b> + <code>3×3</code> 深度可分离卷积 Mix-FFN 补足局部高频。</div></details>
-<details class='qa'><summary><span>Q10. 为什么 2025 年的 Qwen-Image 与 Seedream 3.0 能把复杂多行汉字排版写得几乎零错字？</span></summary><div class='ans'>早期模型用英文主导的 CLIP/T5 编码器，汉字子词切分碎、字形结构盲。Qwen-Image 直接用多模态大模型 <b>Qwen2.5-VL</b> 做条件编码并设计多尺度 <b>MSRoPE</b>，配合「单字→短词→多行段落海报」的课程学习与合成排版数据；Seedream 3.0 则在原生 2K 分辨率下做缺陷感知训练与细粒度字形对齐，彻底打通了汉字笔画潜空间。</div></details>
-<details class='qa'><summary><span>Q11. 2025–2026 最前沿的「原生统一多模态模型」（如 BAGEL、HunyuanImage 3.0）长什么样？</span></summary><div class='ans'>不再把“理解大模型”和“生图扩散网”割裂成两个独立系统：<b>BAGEL</b> 采用 Mixture-of-Transformer-Experts（两套专家参数分别处理 ViT 理解词元与 VAE 流匹配词元，但在每一层共享同一个自注意力上下文窗口）；<b>HunyuanImage 3.0</b>（80B 总参 / 13B 激活 MoE）则在同一个自回归骨架里先对用户模糊指令做离散文本思维链（CoT）扩写与世界知识推理，再无缝在同一上下文里做图像流匹配去噪！</div></details>
-<details class='qa'><summary><span>Q12. 预训练完之后，2026 年顶尖模型（如 Qwen-Image-2.0-RL）靠什么做后训练冲刺上限？</span></summary><div class='ans'>就像 LLM 靠 RLHF/GRPO 冲刺推理一样，现代文生图后训练采用 <b>DPO + 在线强化学习 GRPO（Group Relative Policy Optimization）</b>：对同一提示词采样一组图像轨迹，用多模态视觉奖励模型（VLM Reward：评估文字准确率、手指解剖结构、美学光影与指令遵循）打分算组内相对优势更新策略，最后再通过 On-Policy 蒸馏把 30 步 RL 模型压成 4～8 步极速推理模型。</div></details>
+<details class='qa'><summary><span>Q9. NVIDIA SANA (ICLR'25 Oral) 与 SANA-1.5 (ICML'25) 是如何大幅压缩高分辨率生图延迟的？</span></summary><div class='ans'>两条核心改造：① 把传统 8× VAE 换成 <b>32× 深度压缩自编码器（<code>DC-AE-f32c32</code>，<code>patch_size=1</code>）</b>，1024×1024 原图直接变成 <code>32×32 = 1024</code> 个 Token；② 图像自注意力改用 <b><code>O(N)</code> ReLU 线性注意力</b>（文本交互仍用 Cross-Attention）+ 含 <code>3×3</code> 深度卷积的 <code>Mix-FFN</code>。实测在 16GB 笔记本 GPU 上可<b>亚秒级（&lt;1s）生成 1024×1024</b> 图像（在 A100 上生成 4096×4096 大图约 9.6s）；SANA-1.5 进一步扩至 4.8B 并引入推理期多候选生成 + VLM 裁判筛选（GenEval 0.81→0.96）。</div></details>
+<details class='qa'><summary><span>Q10. Qwen-Image / Qwen-Image-2.0 与 Seedream 3.0/4.0 在中文文字渲染和加速上各自做了什么？</span></summary><div class='ans'><b>Qwen 系列：</b>初代 <code>Qwen-Image</code>（<code>2508.02324</code>）结合 <b>Qwen2.5-VL</b> 与 <b>MSRoPE（Multimodal Scalable RoPE，图像以中心组织坐标、文本沿对角线分配位置）</b>并配渐进文字课程学习；<code>Qwen-Image-2.0</code>（<code>2605.10730</code>）升级为 <b>Qwen3-VL</b> 与无注意力全局跳连 <code>Qwen-Image-VAE-2.0</code>（<code>2605.13565</code>）。<b>Seedream 系列：</b><code>3.0</code>（<code>2504.11346</code>）引入缺陷感知训练、中间层对齐 DINOv2-L（λ=0.5）与采样加速（4–8×）；<code>4.0</code>（<code>2509.20427</code>）结合高压缩 VAE 与对抗/分布匹配蒸馏及量化，较 3.0 推理提速超 10×（2K 生图约 1.8s，不含提示词扩写）。</div></details>
+<details class='qa'><summary><span>Q11. 2025–2026 的「原生统一多模态模型」（如 BAGEL、HunyuanImage 3.0）在内部接线和掩码上怎么设计？</span></summary><div class='ans'><b>BAGEL</b>（<code>2505.14683</code>，14B 总参 / 7B 激活）采用 Mixture-of-Transformer-Experts：理解专家与生成专家各自持有独立的投影/FFN 参数，但在同一交错多模态上下文序列中共享自注意力信息通路；<b>HunyuanImage 3.0</b>（<code>2509.23951</code>，&gt;80B 总参 / ~13B 激活，64 路由专家每 Token 选 8 + 共享 MLP）对条件图同时提取视觉理解编码与 <code>f16c32</code> VAE 表示，采用「文本因果掩码 + 图像段内双向掩码」，并提供 <code>think_recaption</code> 等可选 CoT 推理模式。</div></details>
+<details class='qa'><summary><span>Q12. 预训练完之后，Qwen-Image-2.0-RL（arXiv:2606.27608）的后训练管线具体怎么做？</span></summary><div class='ans'>报告采用复合奖励驱动的在线强化学习 <b>GRPO（Group Relative Policy Optimization）</b> 联合混合 CFG 训练（在 Qwen-Image-Bench 达 57.84，较基座 +2.61），并通过 <b>On-Policy Distillation（OPD）</b> 让统一学生模型在自身采样轨迹的各时刻同时匹配「文生图教师」与「图像编辑教师」的带 CFG 速度预测，实现多任务能力融合与引导吸收。</div></details>
     </section>
 
       <div class="pager">
@@ -589,6 +600,21 @@ document.addEventListener('DOMContentLoaded', () => {
     el.textContent = `今日通关进度：${done} / ${keys.length}`;
   }
   updateProgressBanner();
+
+  // Click-to-zoom full-screen Lightbox for all architecture & paper figures
+  const lb = document.createElement('div');
+  lb.className = 'img-lightbox';
+  lb.innerHTML = '<button class="lb-close" type="button">✕ 关闭大图 (ESC)</button><img alt="Zoomed architecture figure">';
+  document.body.appendChild(lb);
+  const lbImg = lb.querySelector('img');
+  document.querySelectorAll('img.arch-img, img.fig-img').forEach(img => {
+    img.addEventListener('click', () => {
+      lbImg.src = img.src;
+      lb.classList.add('open');
+    });
+  });
+  lb.addEventListener('click', () => lb.classList.remove('open'));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
 });
 </script>
 </body>

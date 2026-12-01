@@ -396,8 +396,20 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
         <span class="sec-no">7.1</span>
         <h2>基本功打牢：连续 VAE 训练管线（从 LDM/SD3/FLUX.1 经典配方到 FLUX.2 / Qwen-VAE-2.0 新范式）</h2>
       </div>
-      <p class="lede">先对照全局白盒图左下角 (b1)，分清经典 KL+GAN 配方与 2025–2026 去 GAN/BN 标准化新配方的异同。</p>
+      <p class="lede">先看小林风「四位评委分工图」秒懂训练损失，再对照工程白盒图理解两阶段接口边界。</p>
       
+<div class="arch-fig-box" style="border-color:#2c3e50;box-shadow:4px 4px 0 #2c3e50;background:#ffffff">
+  <div class="arch-fig-hdr" style="background:#eef6ff;color:#1e293b;border-bottom:1.5px solid #2c3e50">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="tag m" style="border-color:#2c3e50">小林风秒懂图解 · 7.1</span>
+      <b style="color:#0f172a">训好连续 VAE 的“四位评委”分工图解（附 2026 Qwen-VAE-2.0 免 GAN 新突破）</b>
+    </div>
+    <span class="zoom-hint" style="color:#2563eb;font-weight:700">🎨 小林coding风图解 · 点击全屏放大</span>
+  </div>
+  <img class="arch-img" src="assets/xiaolin_figs/xl_02_four_judges.webp" alt="训好连续 VAE 的“四位评委”分工图解（附 2026 Qwen-VAE-2.0 免 GAN 新突破）">
+  <div class="arch-fig-cap" style="background:#f8fafc;border-top:1.5px dashed #cbd5e1"><b>一眼记住四项损失分工：</b>① <code>像素 L1</code> 管底色轮廓；② <code>LPIPS</code> 用冻结 VGG 比对深层结构；③ <code>PatchGAN</code> 预热后用 $70\times 70$ 局部感受野挑刺逼出真实颗粒感；④ <code>末层梯度天平</code> 自动平衡对抗强度！同时牢记底部 2026 新路线：<code>Qwen-Image-VAE-2.0</code> 配齐跨层跳连 <code>GSC</code> 与 DINOv2 对齐后，直接省掉了 KL 与 GAN！</div>
+</div>
+<details class='qa'><summary><span>📐 展开对照：全局两阶段工程张量/梯度总图 (b1 ↔ b2 接口)</span></summary><div class='ans'>
 <div class="arch-fig-box">
   <div class="arch-fig-hdr">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -407,9 +419,9 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
     <span class="zoom-hint">🔍 点击图片可全屏高清放大</span>
   </div>
   <img class="arch-img" src="assets/arch_figs/arch_fig1_t2i_panoramic.webp" alt="两阶段训练的数据与梯度边界：VAE 产出标定潜特征 z_0 ↔ MMDiT 在潜空间回归直线速度 v_θ">
-  <div class="arch-fig-cap"><b>重点看底部左右两栏的交界处：</b>在传统两阶段范式中，(b1) 训练 VAE 时完全看不见 (b2) 的扩散去噪过程，定型后仅靠一次流式均值方差标定（如 FLUX.1 的 <code>0.3611*(z - 0.1159)</code>，或 FLUX.2 的逐通道运行统计 <code>BatchNorm</code>）把潜特征交给 (b2)。一旦把压缩倍率和通道数推高，两阶段割裂就会引爆严重的收敛矛盾。</div>
+  <div class="arch-fig-cap"><b>重点看底部左右两栏的交界处：</b>在传统两阶段范式中，(b1) 训练 VAE 时完全看不见 (b2) 的扩散去噪过程，定型后仅靠一次流式均值方差标定（如 FLUX.1 的 <code>0.3611*(z - 0.1159)</code>，或 FLUX.2 的逐通道运行统计 <code>BatchNorm</code>）把潜特征交给 (b2)。</div>
 </div>
-
+</div></details>
 <div class="card">
   <h4>经典连续视觉自编码器（LDM / VQGAN / SD3 路线）代表性训练目标</h4>
   <div class="eq">
@@ -515,8 +527,20 @@ def calibrate_shift_and_scale_streaming(vae: AutoEncoder, loader) -&gt; tuple[fl
         <span class="sec-no">7.2</span>
         <h2>核心攻坚一：高压缩比 VAE（f16 / f32 / f64 / f128）怎么训？DC-AE × Qwen-VAE-2.0 × DC-AE 1.5</h2>
       </div>
-      <p class="lede">师兄点名的重中之重：先把各旗舰模型的真实规格账本核准，再用白盒图与原论文官方图彻底拆穿内部结构！</p>
+      <p class="lede">师兄点名的重中之重：先看小林风「破局三招」秒懂核心思想，再核对各旗舰模型规格表、工程白盒图与原论文官方图！</p>
       
+<div class="arch-fig-box" style="border-color:#2c3e50;box-shadow:4px 4px 0 #2c3e50;background:#ffffff">
+  <div class="arch-fig-hdr" style="background:#eef6ff;color:#1e293b;border-bottom:1.5px solid #2c3e50">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="tag m" style="border-color:#2c3e50">小林风秒懂图解 · 7.2</span>
+      <b style="color:#0f172a">高压缩比 VAE (f32 / f64) 训练破局三招：免参直通桥 × 三阶段锁编码器精修 × 前缀通道拉闸</b>
+    </div>
+    <span class="zoom-hint" style="color:#2563eb;font-weight:700">🎨 小林coding风图解 · 点击全屏放大</span>
+  </div>
+  <img class="arch-img" src="assets/xiaolin_figs/xl_07_highcomp_vae.webp" alt="高压缩比 VAE (f32 / f64) 训练破局三招：免参直通桥 × 三阶段锁编码器精修 × 前缀通道拉闸">
+  <div class="arch-fig-cap" style="background:#f8fafc;border-top:1.5px dashed #cbd5e1"><b>三栏看透高倍压缩精髓：</b>① 左栏 <code>DC-AE</code> 并联无参 <code>PixelUnshuffle + 分组均值</code> 直通桥，64× 压缩 rFID 从 26.65 救回 0.81；② 中栏严格遵守三阶段顺序（第 3 阶段低分图❄️锁死 Encoder，用重建+GAN 精修 Decoder 末层）；③ 右栏 <code>DC-AE 1.5</code> 随机拉闸置零后排通道，让前排通道存物体大骨架，扩散同步加掩码实现 6× 收敛加速与 4× 吞吐加速！</div>
+</div>
+
 <div class="tblwrap">
   <table class="tbl">
     <thead>
@@ -734,8 +758,20 @@ def dcae15_augmented_diffusion_loss(denoiser, z_t: Tensor, target: Tensor, t: Te
         <span class="sec-no">7.3</span>
         <h2>核心攻坚二：为什么“VAE 重建越好，DiT 生成反而越差”？（可扩散性 Diffusability 三大实证机制）</h2>
       </div>
-      <p class="lede">明天和师兄聊「VAE–DiT 整体对齐」时，结合 VA-VAE 原图与这三条顶会实证机制，一针见血讲透病根。</p>
+      <p class="lede">明天和师兄聊「VAE–DiT 整体对齐」时，先亮出这张开卷 vs 闭卷故事图与 VA-VAE 原论文实拍铁证，一针见血讲透病根。</p>
       
+<div class="arch-fig-box" style="border-color:#2c3e50;box-shadow:4px 4px 0 #2c3e50;background:#ffffff">
+  <div class="arch-fig-hdr" style="background:#eef6ff;color:#1e293b;border-bottom:1.5px solid #2c3e50">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="tag m" style="border-color:#2c3e50">小林风秒懂图解 · 7.3</span>
+      <b style="color:#0f172a">rFID（开卷临摹 = 0.18） vs gFID（闭卷创作 = 45.8）为什么会劈叉？</b>
+    </div>
+    <span class="zoom-hint" style="color:#2563eb;font-weight:700">🎨 小林coding风图解 · 点击全屏放大</span>
+  </div>
+  <img class="arch-img" src="assets/xiaolin_figs/xl_03_rfid_vs_gfid.webp" alt="rFID（开卷临摹 = 0.18） vs gFID（闭卷创作 = 45.8）为什么会劈叉？">
+  <div class="arch-fig-cap" style="background:#f8fafc;border-top:1.5px dashed #cbd5e1"><b>一句话抓准剪刀差：</b><code>rFID</code> 是 VAE 看着原图开卷抄写（扩到 64 通道后靠超碎高频暗语拿 0.18 高分），<code>gFID</code> 是扔掉原图让 DiT 从纯高斯雪花闭卷默写（对不上杂乱高频暗语，未对齐 gFID 崩至 45.8）！</div>
+</div>
+
 <div class="arch-fig-box">
   <div class="arch-fig-hdr">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -772,20 +808,32 @@ def dcae15_augmented_diffusion_loss(denoiser, z_t: Tensor, target: Tensor, t: Te
         <span class="sec-no">7.4</span>
         <h2>四大主流技术流派全拆解：如何把 VAE 与 DiT 拧成一股绳？（白盒梯度图 + 原文架构图 + 源码）</h2>
       </div>
-      <p class="lede">2025–2026 所有关于「VAE–DiT 对齐与整体训练」的核心工作，全部可归入以下四条清晰路线：</p>
+      <p class="lede">2025–2026 所有关于「VAE–DiT 对齐与整体训练」的核心工作，全部可归入以下四大门派（先看小林风图解秒分清谁冻谁训，再对照工程梯度图与源码）：</p>
       
+<div class="arch-fig-box" style="border-color:#2c3e50;box-shadow:4px 4px 0 #2c3e50;background:#ffffff">
+  <div class="arch-fig-hdr" style="background:#eef6ff;color:#1e293b;border-bottom:1.5px solid #2c3e50">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="tag m" style="border-color:#2c3e50">小林风秒懂图解 · 7.4</span>
+      <b style="color:#0f172a">VAE–DiT 整体对齐与联训四大门派（谁冻❄️、谁训🔥、哪里拉闸🛑一眼分清！）</b>
+    </div>
+    <span class="zoom-hint" style="color:#2563eb;font-weight:700">🎨 小林coding风图解 · 点击全屏放大</span>
+  </div>
+  <img class="arch-img" src="assets/xiaolin_figs/xl_08_vaedit_4routes.webp" alt="VAE–DiT 整体对齐与联训四大门派（谁冻❄️、谁训🔥、哪里拉闸🛑一眼分清！）">
+  <div class="arch-fig-cap" style="background:#f8fafc;border-top:1.5px dashed #cbd5e1"><b>四大门派速记卡：</b>门派 A (<code>VA-VAE</code>) 训 VAE 时对齐❄️冻结 DINOv2（<code>Wz</code> 算点方向 + 原始 <code>z</code> 算关系矩阵）；门派 B (<code>REPA-E</code>) 单步分两拍交替——第 1 拍冻住在线 SiT 把第 8 层对齐梯度反传进🔥VAE，第 2 拍拉下🛑<code>Stop-Grad (z.detach)</code> 闸门防坍缩更新🔥SiT；门派 C (<code>EQ-VAE / 尺度等变</code>) 免外援靠变换/降采样重建扫除高频杂波；门派 D (<code>RAE</code>) 直接让❄️冻结 DINOv2 当编码器，分出加噪训像素解码器与 <code>z_t</code> 直连宽浅 DDT 头预测速度 $v$ 两条支路！</div>
+</div>
+<details class='qa'><summary><span>📐 展开对照：精确标注实线前向流与红虚线反向梯度的四流派工程总图</span></summary><div class='ans'>
 <div class="arch-fig-box">
   <div class="arch-fig-hdr">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <span class="tag t">白盒梯度路由总图 #3</span>
+      <span class="tag t">工程级白盒梯度路由总图 #3</span>
       <b>VAE–DiT 对齐与联合训练四大技术流派并排对照（实线前向张量流 vs 红虚线反向梯度流）</b>
     </div>
     <span class="zoom-hint">🔍 点击图片可全屏高清放大</span>
   </div>
   <img class="arch-img" src="assets/arch_figs/arch_fig3_vaedit_4paradigms.webp" alt="VAE–DiT 对齐与联合训练四大技术流派并排对照（实线前向张量流 vs 红虚线反向梯度流）">
-  <div class="arch-fig-cap"><b>重点核对每条路线的梯度终点：</b>流派 A (<code>VA-VAE</code>) 在第一阶段用冻结 DINOv2 更新 VAE（注意 <code>L_mcos</code> 接投影 <code>Wz</code>、<code>L_mdms</code> 接原始 <code>z</code>）；流派 B (<code>REPA-E</code>) 单步分两拍更新——先冻参在线 SiT 把 <code>1.5·L_REPA</code> 反传进 VAE，再开 <code>z_0.detach()</code> 更新在线 SiT；流派 C (<code>EQ-VAE / Diffusability</code>) 免外部 VFM 靠空间/降采样变换重建正则化 AE；流派 D (<code>RAE</code>) 冻结 DINOv2 当编码器，配宽浅 <code>DDT Head</code>（同时读 <code>z_t</code> 与 <code>h</code>）直接预测流速度 $v$！</div>
+  <div class="arch-fig-cap">精确展示四条路线的每一项损失函数、模块冻结/可训状态与反向梯度终止边界。</div>
 </div>
-
+</div></details>
 <div class="grid g2">
 
 <div class="arch-fig-box">

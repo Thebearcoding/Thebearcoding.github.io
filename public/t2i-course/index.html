@@ -391,22 +391,34 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
     <section id="system-architecture">
       <div class="sec-head">
         <span class="sec-no">00</span>
-        <h2>全局白盒总览：现代文生图模型整体架构到底长什么样？（推理生成闭环 vs 两阶段训练）</h2>
+        <h2>全局白盒总览：现代文生图模型整体架构到底长什么样？（小林风秒懂图解 + 工程张量蓝图）</h2>
       </div>
-      <p class="lede">拒绝黑盒！在进入任何局部代码或 3D 交互之前，先对照这张精确到张量维度与梯度虚线的系统总图，把「推理怎么生图」与「两阶段怎么训练」一次看透。</p>
+      <p class="lede">拒绝黑盒！先用一张清爽的「小林coding风」圆角图解 1 分钟看透推理闭环与两阶段训练，再按需展开下方工程级张量维度蓝图。</p>
       
+<div class="arch-fig-box" style="border-color:#2c3e50;box-shadow:4px 4px 0 #2c3e50;background:#ffffff">
+  <div class="arch-fig-hdr" style="background:#eef6ff;color:#1e293b;border-bottom:1.5px solid #2c3e50">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="tag m" style="border-color:#2c3e50">小林风全景图解 · 全站总纲</span>
+      <b style="color:#0f172a">现代文生图整体架构：推理生图闭环 (a) vs 两阶段训练流水线 (b1/b2)</b>
+    </div>
+    <span class="zoom-hint" style="color:#2563eb;font-weight:700">🎨 小林coding风图解 · 点击全屏放大</span>
+  </div>
+  <img class="arch-img" src="assets/xiaolin_figs/xl_04_t2i_panoramic.webp" alt="现代文生图整体架构：推理生图闭环 (a) vs 两阶段训练流水线 (b1/b2)">
+  <div class="arch-fig-cap" style="background:#f8fafc;border-top:1.5px dashed #cbd5e1"><b>一图打通全局：</b>① <b>上半区 (a) 推理生图全流程</b>：输入提示词（经❄️<code>CLIP+T5</code> 编码）+ 纯高斯雪花 <code>z_1</code>（经 <code>2×2</code> 切块打包），在虚线框内跑 20 步欧拉退噪循环 <code>z ← z - Δt·v_θ</code> 得到干净潜特征 <code>z_0</code>，最后经❄️<code>VAE Decoder</code> 放大 8× 输出高清橘猫图（<b>注意：纯文生图推理完全不用 VAE Encoder！</b>）；② <b>左下 (b1) 第一阶段单独训 VAE</b>；③ <b>右下 (b2) 第二阶段锁死 VAE，训 MMDiT 预测直线速度 <code>v = z_1 - z_0</code></b>；底部金色小桥即入职核心攻坚方向！</div>
+</div>
+<details class='qa'><summary><span>📐 展开对照：精确到 [B, 4096, 64] 张量形状与反向梯度虚线的工程级白盒总图</span></summary><div class='ans'>
 <div class="arch-fig-box">
   <div class="arch-fig-hdr">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <span class="tag t">全站总纲架构图 #1 · FLUX.1-dev (1024²) 实例对位</span>
+      <span class="tag t">全站总纲工程蓝图 #1 · FLUX.1-dev (1024²) 实例对位</span>
       <b>现代文生图 (Latent Flow Matching + MMDiT) 全链路白盒总架构图：推理闭环 vs 两阶段解耦训练</b>
     </div>
     <span class="zoom-hint">🔍 点击图片可全屏高清放大</span>
   </div>
   <img class="arch-img" src="assets/arch_figs/arch_fig1_t2i_panoramic.webp" alt="现代文生图 (Latent Flow Matching + MMDiT) 全链路白盒总架构图：推理闭环 vs 两阶段解耦训练">
-  <div class="arch-fig-cap"><b>如何读懂这张全景蓝图（点击图片可全屏放大核对每个张量形状）：</b><br>• <b>上半区 (a) 推理生图全链路：</b>输入只有 <code>Prompt 文本</code> 与纯高斯噪声 <code>z_1 ~ N(0,I) [B,16,128,128]</code>（<b>纯文生图推理完全不经过 VAE Encoder！</b>）。文本分两路进入冻结的 <code>CLIP-L</code>（输出池化向量 <code>y ∈ R^{768}</code> 注入全局 <code>adaLN</code>）与 <code>T5-XXL</code>（输出 <code>txt [B,512,4096]</code>）；噪声经 <code>2×2 Patchify</code> 折叠成 <code>[B,4096,64]</code>。随后在虚线框内循环执行 $N$ 步显式欧拉退噪 <code>z_{t-Δt} = z_t - Δt · v_θ(z_t, t, c)</code>，拿到干净 <code>z_0</code> 后经 <code>Unpack + 逆标定</code> 送入冻结 <code>VAE Decoder</code> 放大 $8\times$ 输出高清 RGB 图。<br>• <b>左下区 (b1) 训练第一阶段（训 VAE）：</b>在图像集上单独训练 Encoder + Decoder（经典配方含像素/LPIPS 重建 + 软 KL + 延迟开启的 PatchGAN 末层梯度自适应平衡；注：2026 年 <code>Qwen-Image-VAE-2.0</code> 已证明配合全局跳连与语义对齐可省去 KL 与 GAN），定型后统计流式均值与标准差固化标定常数。<br>• <b>右下区 (b2) 训练第二阶段（训 MMDiT）：</b>冻结 VAE 编码器与文本塔，采样 <code>z_1 ~ N(0,I)</code> 与 <code>t ~ Sigmoid(N(0,1))</code> 构造线性插值 <code>z_t = (1-t)z_0 + t z_1</code>，用 MSE 监督 MMDiT 预测恒定条件速度 <code>z_1 - z_0</code>。<b>师兄布置的重点（见 <a href='m7-vae-dit-special.html'>特辑 M7</a>），正是升级 (b1) 为高倍压缩 $f16/f32/f64$ 并打通 (b1)↔(b2) 的语义对齐与联训梯度墙！</b></div>
+  <div class="arch-fig-cap"><b>精确核对每个张量形状：</b><code>CLIP y ∈ R^{768}</code>、<code>T5 txt [B,512,4096]</code>、<code>img [B,4096,64]</code>、全局调制 <code>vec [B,3072]</code>，以及两阶段损失的反向传播虚线边界。</div>
 </div>
-
+</div></details>
     </section>
     <section id="3d-machine">
       <div class="sec-head">

@@ -360,7 +360,7 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
     <nav class="toc" aria-label="本页目录">
       <div class="toc-title">本节目录</div>
       <ol>
-        <li><a href='#system-panoramic'><span class='n'>破冰 00</span>拒绝黑盒！先看这一张总架构图</a></li>
+        <li><a href='#system-panoramic'><span class='n'>破冰 00</span>拒绝黑盒！先看这一张小林风总图</a></li>
         <li><a href='#ae-vs-vae'><span class='n'>破冰 01</span>死结 1</a></li>
         <li><a href='#vae-losses-plain'><span class='n'>破冰 02</span>死结 2</a></li>
         <li><a href='#rfid-vs-gfid'><span class='n'>破冰 03</span>死结 3</a></li>
@@ -393,37 +393,61 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
     <section id="system-panoramic">
       <div class="sec-head">
         <span class="sec-no">破冰 00</span>
-        <h2>拒绝黑盒！先看这一张总架构图：整套现代文生图到底由哪几块拼起来？</h2>
+        <h2>拒绝黑盒！先看这一张小林风总图：整套现代文生图到底由哪几块拼起来？</h2>
       </div>
-      <p class="lede">之前觉得发懵，是因为没看到张量在模块之间到底怎么流、哪块冻结哪块训练。先把这张白盒全景图看 2 分钟，全局彻底透明！</p>
+      <p class="lede">之前觉得发懵，是因为没看到模块之间怎么分工、谁冻结谁训练。先看下面这张圆角图解 1 分钟，全局彻底透明！</p>
       
+<div class="arch-fig-box" style="border-color:#2c3e50;box-shadow:4px 4px 0 #2c3e50;background:#ffffff">
+  <div class="arch-fig-hdr" style="background:#eef6ff;color:#1e293b;border-bottom:1.5px solid #2c3e50">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="tag m" style="border-color:#2c3e50">小林风全景图解 #00</span>
+      <b style="color:#0f172a">现代文生图整体架构：(a) 推理生图闭环 vs (b1/b2) 两阶段训练车间</b>
+    </div>
+    <span class="zoom-hint" style="color:#2563eb;font-weight:700">🎨 小林coding风图解 · 点击全屏放大</span>
+  </div>
+  <img class="arch-img" src="assets/xiaolin_figs/xl_04_t2i_panoramic.webp" alt="现代文生图整体架构：(a) 推理生图闭环 vs (b1/b2) 两阶段训练车间">
+  <div class="arch-fig-cap" style="background:#f8fafc;border-top:1.5px dashed #cbd5e1"><b>三句话抓死全局主干：</b>① <b>上半区 (a) 推理生图</b>：纯文生图推理<b>根本不用 VAE Encoder</b>！左边喂提示词（经❄️冻结 CLIP+T5）和高斯雪花 <code>z_1</code>，中间虚线框里跑 20 步欧拉退噪循环 <code>z ← z - Δt·v_θ</code> 得到干净潜特征 <code>z_0</code>，右边过❄️<code>VAE Decoder</code> 放大成高清橘猫图；② <b>左下 (b1) 第一阶段单独训 VAE</b>；③ <b>右下 (b2) 第二阶段锁死 VAE、单独训 MMDiT 猜直线速度 <code>z_1 - z_0</code></b>。底部那座金桥，就是你入职要攻克的高压缩与两阶段对齐联训！</div>
+</div>
+<details class='qa'><summary><span>📐 想核对精确的 [B, 4096, 64] 张量形状与反向传播虚线？点此展开工程级白盒蓝图</span></summary><div class='ans'>
 <div class="arch-fig-box">
   <div class="arch-fig-hdr">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <span class="tag t">白盒总架构图 #1</span>
-      <b>现代文生图全链路总图：(a) 推理生图闭环 vs (b1) 第一阶段训 VAE vs (b2) 第二阶段训 MMDiT</b>
+      <span class="tag t">工程级白盒蓝图 #1</span>
+      <b>现代文生图 (FLUX.1-dev 1024²) 精确张量维度与两阶段损失梯度总图</b>
     </div>
     <span class="zoom-hint">🔍 点击图片可全屏高清放大</span>
   </div>
-  <img class="arch-img" src="assets/arch_figs/arch_fig1_t2i_panoramic.webp" alt="现代文生图全链路总图：(a) 推理生图闭环 vs (b1) 第一阶段训 VAE vs (b2) 第二阶段训 MMDiT">
-  <div class="arch-fig-cap"><b>看图三秒抓主干：</b>① <b>上半部分 (a) 是生图推理</b>：左边输入一句话（经冻结的 CLIP+T5 变向量）+ 一团纯随机高斯雪花 <code>z_1</code>，在中间虚线框里跑 20 步欧拉循环 <code>z ← z - Δt·v_θ</code> 退掉噪声得到干净潜特征 <code>z_0</code>，最后过右边 <code>VAE Decoder</code> 放大成高清 RGB 大图（注意：纯文生图推理根本不用 VAE Encoder！）；② <b>左下 (b1) 是第一阶段单独训 VAE</b>（压缩再还原）；③ <b>右下 (b2) 是第二阶段锁死 VAE、单独训 MMDiT 猜直线速度</b>。师兄让你看的前沿工作，全都是在打通 (b1) 和 (b2) 之间的高压缩瓶颈与梯度隔阂！</div>
+  <img class="arch-img" src="assets/arch_figs/arch_fig1_t2i_panoramic.webp" alt="现代文生图 (FLUX.1-dev 1024²) 精确张量维度与两阶段损失梯度总图">
+  <div class="arch-fig-cap">精确标注每一步张量形状（如 <code>txt [B,512,4096]</code>、<code>img [B,4096,64]</code>、<code>vec [B,3072]</code>）与反向梯度虚线。</div>
 </div>
-
+</div></details>
     </section>
     <section id="ae-vs-vae">
       <div class="sec-head">
         <span class="sec-no">破冰 01</span>
         <h2>死结 1：普通 Encoder→Decoder 明明就能压缩图片，为什么非要搞个「变分 VAE」加噪声和 KL？</h2>
       </div>
-      <p class="lede">把复杂公式全忘掉，只看下面这个最朴素的工程问题：</p>
+      <p class="lede">把复杂公式全忘掉，直接看下面这张「死记硬背孤岛 vs 故意手抖云团」对比图：</p>
       
+<div class="arch-fig-box" style="border-color:#2c3e50;box-shadow:4px 4px 0 #2c3e50;background:#ffffff">
+  <div class="arch-fig-hdr" style="background:#eef6ff;color:#1e293b;border-bottom:1.5px solid #2c3e50">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="tag m" style="border-color:#2c3e50">小林风秒懂图解 #01</span>
+      <b style="color:#0f172a">普通 AE（死记坐标孤岛） vs 变分 VAE（z = μ + σ × ε 手抖云团填盲区）</b>
+    </div>
+    <span class="zoom-hint" style="color:#2563eb;font-weight:700">🎨 小林coding风图解 · 点击全屏放大</span>
+  </div>
+  <img class="arch-img" src="assets/xiaolin_figs/xl_01_ae_vs_vae.webp" alt="普通 AE（死记坐标孤岛） vs 变分 VAE（z = μ + σ × ε 手抖云团填盲区）">
+  <div class="arch-fig-cap" style="background:#f8fafc;border-top:1.5px dashed #cbd5e1"><b>一眼看懂核心区别：</b>左栏普通 AE 把猫和狗记成孤零零的死坐标点，中间大片空白盲区一旦采样就吐出马赛克乱码；右栏 VAE 让编码器输出均值 $\mu$ 和手抖标准差 $\sigma$，通过重参数化乘法 $z = \mu + \sigma \times \epsilon$ 形成两片平滑衔接的彩色云团填平盲区，再配一把小锁（软 KL 正则）防止 $\sigma$ 偷懒缩成 0！</div>
+</div>
+
 <div class="card">
   <p>假设你要把一张 $512\times 512\times 3$（78 万个数）的大图，用卷积压成一个 $64\times 64\times 16$（6.5 万个数）的小潜变量 $z$，好让后面的 Transformer 跑得动。</p>
   <ul>
-    <li><b>如果你训一个普通自编码器（AE，只算 <code>|原图 - 重建图|</code>）：</b>网络极其聪明，它会像背字典编号一样，把第 1 张猫压成坐标 <code>(3.20, -7.15)</code>，第 2 张狗压成 <code>(-9.40, 5.02)</code>。单独测重建，清晰得不得了！<b>但是</b>，这两个点中间的广袤空白区（比如 <code>(0.0, 0.0)</code>）在训练时从来没见过！以后 DiT 生成的新潜变量稍微偏离那几个死点 <code>0.05</code>，解码器直接吐出一堆五颜六色的马赛克乱码！</li>
-    <li><b>VAE 怎么治这个毛病？只做了一件极简单的事——「故意手抖」！</b><br>
-    编码器不再只输出一个死坐标 $\mu$，而是同时输出一个“手抖幅度” $\sigma$，进解码器之前故意撒一把随机噪声：$z = \mu + \sigma \cdot \epsilon$。既然手抖了还要把原图还原对，编码器就被迫把每一张图编成<b>一小片有弹性的云团</b>，云团挨着云团把中间的坑全填平了！</li>
-    <li><b>那 <code>KL 损失</code> 又是干嘛的？</b> 如果你不限制编码器，它会耍赖把“手抖幅度 $\sigma$”默默缩成 <code>0.000001</code>，或者把两张图扔到十万八千里外 <code>±10000</code> 让手抖失效！所以加上一项极轻的 <code>KL 罚款</code>（权重仅 $10^{-6}$）：<i>“不许把 $\sigma$ 缩成 0，也不许跑到无穷远，大家尽量待在原点附近！”</i> —— 这就是 VAE 的全部真相！</li>
+    <li><b>如果你训一个普通自编码器（AE，只算 <code>|原图 - 重建图|</code>）：</b>网络极其聪明，它会像背字典编号一样，把第 1 张猫压成孤立坐标点，第 2 张狗压成另一个孤立点。单独测重建清晰得不得了，但两点中间的广袤空白区在训练时从来没见过！以后 DiT 生成的新潜变量稍微偏离一点点，解码器直接吐出马赛克乱码！</li>
+    <li><b>VAE 怎么治这个毛病？只做了一件极简单的事——「故意手抖」($z = \mu + \sigma \times \epsilon$)！</b><br>
+    进解码器之前故意按标准差 $\sigma$ 乘一把随机高斯噪声 $\epsilon$ 再加上 $\mu$。既然手抖了还要把原图还原对，编码器就被迫把每一张图编成<b>一小片有弹性的云团</b>，云团连成片把盲区填平了（注：后来也有像 <code>MAETok</code> 靠掩码建模让普通 AE 学出紧凑流形的特例）。</li>
+    <li><b>那 <code>KL 损失</code> 又是干嘛的？</b> 如果你不限制编码器，它会耍赖把“手抖幅度 $\sigma$”默默缩成 <code>0.000001</code>，或者把两张图扔到 <code>±10000</code> 让手抖失效！所以加上一项极轻的 <code>KL 罚款</code>（权重如 $10^{-6}$）：<i>“不许把 $\sigma$ 缩成 0，也不许跑到无穷远！”</i></li>
   </ul>
 </div>
 
@@ -563,8 +587,20 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
         <span class="sec-no">破冰 02</span>
         <h2>死结 2：训 VAE 代码里的 L1、LPIPS、PatchGAN、自适应权重，到底各自管什么？</h2>
       </div>
-      <p class="lede">明天看师兄的 VAE 训练脚本，loss 必定是四项加在一起——你只要记住这「四个评委分工」：</p>
+      <p class="lede">明天看师兄的 VAE 训练脚本，先记住下面这张「四位评委分工图」与底部 2026 免 GAN 新突破：</p>
       
+<div class="arch-fig-box" style="border-color:#2c3e50;box-shadow:4px 4px 0 #2c3e50;background:#ffffff">
+  <div class="arch-fig-hdr" style="background:#eef6ff;color:#1e293b;border-bottom:1.5px solid #2c3e50">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="tag m" style="border-color:#2c3e50">小林风秒懂图解 #02</span>
+      <b style="color:#0f172a">训好连续 VAE 的“四位评委”分工图解（附 2026 Qwen-VAE-2.0 免 GAN 新突破）</b>
+    </div>
+    <span class="zoom-hint" style="color:#2563eb;font-weight:700">🎨 小林coding风图解 · 点击全屏放大</span>
+  </div>
+  <img class="arch-img" src="assets/xiaolin_figs/xl_02_four_judges.webp" alt="训好连续 VAE 的“四位评委”分工图解（附 2026 Qwen-VAE-2.0 免 GAN 新突破）">
+  <div class="arch-fig-cap" style="background:#f8fafc;border-top:1.5px dashed #cbd5e1"><b>四位评委各司其职：</b>① 调色盘 <code>像素 L1</code> 保整体颜色轮廓；② 戴眼镜 <code>LPIPS</code> 用冻结 VGG 比对深层结构防磨皮；③ 拿 $70\times 70$ 放大镜的 <code>PatchGAN</code> 预热后进场挑刺逼出真实颗粒感；④ 天平 <code>末层梯度比</code> 动态平衡对抗音量防蓝天乱编假纹理！底部更点出 2026 新趋势：<code>Qwen-VAE-2.0</code> 配齐跨层跳连与 DINOv2 对齐后甚至可省去 KL 与 GAN！</div>
+</div>
+
 <div class="grid g2">
   <div class="card" style="margin:0">
     <span class="tag y">评委 1 &amp; 2 · 保真组（不许画错！）</span>
@@ -587,8 +623,20 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
         <span class="sec-no">破冰 03</span>
         <h2>死结 3：师兄嘴里最常说的 rFID 和 gFID 是什么？为什么会出现「rFID 变好、gFID 变烂」？</h2>
       </div>
-      <p class="lede">这两个词明天 100% 高频出现！花 1 分钟对照 VA-VAE 原论文实拍图彻底分清：</p>
+      <p class="lede">这两个词明天 100% 高频出现！先看小林风「开卷临摹 vs 闭卷默写」故事图，一秒顿悟：</p>
       
+<div class="arch-fig-box" style="border-color:#2c3e50;box-shadow:4px 4px 0 #2c3e50;background:#ffffff">
+  <div class="arch-fig-hdr" style="background:#eef6ff;color:#1e293b;border-bottom:1.5px solid #2c3e50">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="tag m" style="border-color:#2c3e50">小林风秒懂图解 #03</span>
+      <b style="color:#0f172a">rFID（开卷临摹 = 0.18） vs gFID（闭卷创作 = 45.8）为什么会劈叉？</b>
+    </div>
+    <span class="zoom-hint" style="color:#2563eb;font-weight:700">🎨 小林coding风图解 · 点击全屏放大</span>
+  </div>
+  <img class="arch-img" src="assets/xiaolin_figs/xl_03_rfid_vs_gfid.webp" alt="rFID（开卷临摹 = 0.18） vs gFID（闭卷创作 = 45.8）为什么会劈叉？">
+  <div class="arch-fig-cap" style="background:#f8fafc;border-top:1.5px dashed #cbd5e1"><b>核心直觉：</b>测 <code>rFID</code> 时全程没有 DiT，VAE 看着小鸟原图开卷抄写，通道扩到 64 后为了抄满分发明了超碎的高频密码书（<code>rFID = 0.18</code> 超清晰）；可到了测 <code>gFID</code> 时原图撤走了，DiT 从纯高斯雪花闭卷默写那本杂乱密码书直接考砸（未对齐 <code>gFID = 45.8</code> 糊成一团）！</div>
+</div>
+
 <div class="tblwrap">
   <table class="tbl">
     <thead>
@@ -612,6 +660,7 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
     </tbody>
   </table>
 </div>
+<details class="qa"><summary><span>📄 展开查看：VA-VAE (CVPR 2025 Oral) 原论文实拍对比图铁证</span></summary><div class="ans">
 
 <div class="arch-fig-box">
   <div class="arch-fig-hdr">
@@ -622,9 +671,10 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
     <span class="zoom-hint">🔍 点击图片可全屏高清放大</span>
   </div>
   <img class="arch-img" src="assets/arch_figs/orig_vavae_dilemma.webp" alt="亲眼看「重建越好 ≠ 生成越好」：潜通道从 d=16 扩到 d=64 时 rFID 与 gFID 的反向背离">
-  <div class="arch-fig-cap"><b>原图逐栏解读（Yao et al., <code>arXiv:2501.01423</code>）：</b>把 $16\times$ 下采样 VAE 的通道数从 <code>f16d16 → f16d32 → f16d64</code> 翻倍扩容时，上方重建 <b>rFID 从 0.49 一路变好到 0.29、0.18</b>；但如果不做视觉基础模型对齐，下方同一个 DiT 生出来的鸟却越来越崩，<b>未对齐 gFID 从 20.3 恶化到 28.7 乃至 45.8</b>！右下角加上 <code>VF Loss</code> 对齐 DINOv2 后，gFID 才大幅改善。</div>
+  <div class="arch-fig-cap"><b>原图逐栏解读（Yao et al., <code>arXiv:2501.01423</code>）：</b>把 $16\times$ 下采样 VAE 的通道数从 <code>f16d16 → f16d32 → f16d64</code> 翻倍扩容时，上方重建 <b>rFID 从 0.49 一路变好到 0.29、0.18</b>；但如果不做视觉基础模型对齐，下方同一个 DiT 生出来的鸟却越来越崩，<b>未对齐 gFID 从 20.3 恶化到 28.7 乃至 45.8</b>！</div>
 </div>
 
+</div></details>
 <div class="note warn">
   <b>一句话点透师兄让你看的核心矛盾：</b><br>
   无约束扩容通道虽然让 VAE “开卷抄写”更精细（低 rFID），但潜空间缺乏语义结构且混入过量高频分量，导致下游 DiT “闭卷去噪”极难收敛（高 gFID）！<b>怎么训出「高压缩 + 低 rFID + 低 gFID（高可扩散性）」的潜空间，正是你入职要攻克的主战场！</b>
@@ -634,10 +684,22 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
     <section id="why-straight-line-generates">
       <div class="sec-head">
         <span class="sec-no">破冰 04</span>
-        <h2>死结 4：把真图 x0 和白噪声 z1 连条直线算减法 v = z1 - x0，凭什么就能学会“无中生有”画新图？</h2>
+        <h2>死结 4：把真图 z0 和白噪声 z1 连条直线算减法 v = z1 - z0，凭什么就能学会“无中生有”画新图？</h2>
       </div>
-      <p class="lede">不用任何偏微分方程，心算一个只有「猫 = -1，狗 = +1」的一维小例子就全通了！</p>
+      <p class="lede">先看乌龟弯道 vs 火箭直线的对比插画，再心算一个一维小例子就彻底通透了！</p>
       
+<div class="arch-fig-box" style="border-color:#2c3e50;box-shadow:4px 4px 0 #2c3e50;background:#ffffff">
+  <div class="arch-fig-hdr" style="background:#eef6ff;color:#1e293b;border-bottom:1.5px solid #2c3e50">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="tag m" style="border-color:#2c3e50">小林风秒懂图解 #04</span>
+      <b style="color:#0f172a">DDPM（圆弧弯道摸黑走 25~50 步） vs Rectified Flow（两点直线 4~20 步直达！）</b>
+    </div>
+    <span class="zoom-hint" style="color:#2563eb;font-weight:700">🎨 小林coding风图解 · 点击全屏放大</span>
+  </div>
+  <img class="arch-img" src="assets/xiaolin_figs/xl_05_flow_straight.webp" alt="DDPM（圆弧弯道摸黑走 25~50 步） vs Rectified Flow（两点直线 4~20 步直达！）">
+  <div class="arch-fig-cap" style="background:#f8fafc;border-top:1.5px dashed #cbd5e1"><b>看右栏绿色进度条就全懂了：</b>训练时把干净潜特征 $z_0$ 和高斯雪花 $z_1$ 连成直线 $z_t = (1-t)z_0 + t z_1$，让网络猜恒定速度 $v = z_1 - z_0$；生图时从 $t=1.0$ 沿直线倒车 $z \leftarrow z - \Delta t \cdot v_\theta$，前几步先浮现橘猫低频大轮廓（$t=0.5$），后几步精细填出胡须（$t=0.0$）！</div>
+</div>
+
 <div class="card">
   <ol>
     <li><b>训练怎么喂数据？</b> 每次拿一张真图 $x_0$（比如左边 $-1$ 的猫），再抽一个随机数 $z_1$（比如 $0$），再抽个进度 $t \in [0, 1]$（比如 $t=0.4$）。把它们按比例掺在一起得到半糊不糊的图：$z_t = 0.6 \times (-1) + 0.4 \times 0 = -0.6$。然后只要求网络看一眼 $(-0.6,\, t=0.4)$，猜出<b>从好图指向噪声的箭头</b> $v = z_1 - x_0 = 0 - (-1) = +1$。</li>
@@ -697,8 +759,32 @@ v_pred = unpatchify(self.final_linear(x))               # 形状变回 [B, C, H/
         <span class="sec-no">破冰 05</span>
         <h2>死结 5：把师兄布置的两大块翻译成大白话（高压缩比 VAE + VAE–DiT 对齐，其实就是 4 招！）</h2>
       </div>
-      <p class="lede">先看懂下面这个折叠玩具与四大流派对比总图，今晚再去翻 M7 就跟看小说一样顺畅了：</p>
+      <p class="lede">先看下面这两张小林风图解（高压缩破局三招 + 四大对齐门派），再动手点一下折叠玩具，今晚再去翻 M7 就跟看连环画一样顺畅了：</p>
       
+<div class="arch-fig-box" style="border-color:#2c3e50;box-shadow:4px 4px 0 #2c3e50;background:#ffffff">
+  <div class="arch-fig-hdr" style="background:#eef6ff;color:#1e293b;border-bottom:1.5px solid #2c3e50">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="tag m" style="border-color:#2c3e50">小林风秒懂图解 #05A</span>
+      <b style="color:#0f172a">高压缩比 VAE (f32 / f64) 训练破局三招：免参直通桥 × 三阶段锁编码器精修 × 前缀通道拉闸</b>
+    </div>
+    <span class="zoom-hint" style="color:#2563eb;font-weight:700">🎨 小林coding风图解 · 点击全屏放大</span>
+  </div>
+  <img class="arch-img" src="assets/xiaolin_figs/xl_07_highcomp_vae.webp" alt="高压缩比 VAE (f32 / f64) 训练破局三招：免参直通桥 × 三阶段锁编码器精修 × 前缀通道拉闸">
+  <div class="arch-fig-cap" style="background:#f8fafc;border-top:1.5px dashed #cbd5e1"><b>三招治好高倍压缩：</b>① <code>DC-AE</code> 搭一座零参数 <code>PixelUnshuffle + 分组均值</code> 高架桥，把 64× 压缩 rFID 从 26.65 救回 0.81；② 第 3 阶段<b>锁死 Encoder</b>，只用重建+GAN 精修 Decoder 输出末层，绝不打乱潜空间；③ <code>DC-AE 1.5</code> 随机拉闸后排通道，逼前排黄色通道存物体大骨架，扩散收敛快 6×、吞吐快 4×！</div>
+</div>
+
+<div class="arch-fig-box" style="border-color:#2c3e50;box-shadow:4px 4px 0 #2c3e50;background:#ffffff">
+  <div class="arch-fig-hdr" style="background:#eef6ff;color:#1e293b;border-bottom:1.5px solid #2c3e50">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="tag m" style="border-color:#2c3e50">小林风秒懂图解 #05B</span>
+      <b style="color:#0f172a">VAE–DiT 整体对齐与联训四大门派（谁冻❄️、谁训🔥、哪里拉闸🛑一眼分清！）</b>
+    </div>
+    <span class="zoom-hint" style="color:#2563eb;font-weight:700">🎨 小林coding风图解 · 点击全屏放大</span>
+  </div>
+  <img class="arch-img" src="assets/xiaolin_figs/xl_08_vaedit_4routes.webp" alt="VAE–DiT 整体对齐与联训四大门派（谁冻❄️、谁训🔥、哪里拉闸🛑一眼分清！）">
+  <div class="arch-fig-cap" style="background:#f8fafc;border-top:1.5px dashed #cbd5e1"><b>四大门派一图通关：</b>门派 A (<code>VA-VAE</code>) 训 VAE 时请❄️冻结 DINOv2 当家教；门派 B (<code>REPA-E</code>) 单步分两拍——先冻住在线 SiT 把对齐梯度传给🔥VAE，再拉下🛑<code>Stop-Grad</code> 闸门更新🔥SiT；门派 C (<code>EQ-VAE</code>) 不请外援靠变换/降采样重建扫除高频杂波；门派 D (<code>RAE</code>) 直接让❄️冻结 DINOv2 当编码器！</div>
+</div>
+
 <div class="sbx" id="sbx-unshuf">
   <div class="sbx-hdr">
     <div class="sbx-title"><span class="tag y">直觉玩具 B</span> 零数学看懂高倍 VAE 的核心动作：<code>PixelUnshuffle</code> 空间折叠成通道</div>
@@ -764,18 +850,6 @@ v_pred = unpatchify(self.final_linear(x))               # 形状变回 [B, C, H/
   draw();
 })();
 </script>
-
-<div class="arch-fig-box">
-  <div class="arch-fig-hdr">
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <span class="tag c">白盒对比图谱 #3</span>
-      <b>VAE–DiT 对齐与联合训练四大技术流派一图全览（前向实线 vs 反向梯度红虚线）</b>
-    </div>
-    <span class="zoom-hint">🔍 点击图片可全屏高清放大</span>
-  </div>
-  <img class="arch-img" src="assets/arch_figs/arch_fig3_vaedit_4paradigms.webp" alt="VAE–DiT 对齐与联合训练四大技术流派一图全览（前向实线 vs 反向梯度红虚线）">
-  <div class="arch-fig-cap"><b>一图分清四条路线的接线差异：</b>流派 A (<code>VA-VAE</code>) 在训 VAE 时外挂冻结 DINOv2；流派 B (<code>REPA-E</code>) 单步交替冻参在线 SiT 把 <code>L_REPA</code> 反传进 VAE、再用 <code>z.detach()</code> 更新 SiT；流派 C (<code>EQ-VAE / Diffusability</code>) 完全不借外部大模型，只靠变换/降采样重建压制高频；流派 D (<code>RAE</code>) 直接用冻结 DINOv2 当编码器，配宽 DDT 头预测流速度！</div>
-</div>
 
 <div class="grid g2">
   <div class="card" style="margin:0">

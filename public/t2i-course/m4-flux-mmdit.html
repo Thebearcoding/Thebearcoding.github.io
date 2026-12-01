@@ -360,7 +360,7 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
     <nav class="toc" aria-label="本页目录">
       <div class="toc-title">本节目录</div>
       <ol>
-        <li><a href='#flux-forward'><span class='n'>4.1</span>全景白盒解剖</a></li>
+        <li><a href='#flux-forward'><span class='n'>4.1</span>全景图解</a></li>
         <li><a href='#double-single'><span class='n'>4.2</span>核心积木对决</a></li>
         <li><a href='#axial-rope'><span class='n'>4.3</span>空间几何底座</a></li>
       </ol>
@@ -390,22 +390,34 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
     <section id="flux-forward">
       <div class="sec-head">
         <span class="sec-no">4.1</span>
-        <h2>全景白盒解剖：Flux.forward 的 57 层张量流与双流/单流内部连线（model.py + layers.py）</h2>
+        <h2>全景图解：Flux.forward 的 57 层双流转单流流水线与 Kontext 改图秘籍</h2>
       </div>
-      <p class="lede">先对照这张白盒解剖图看清每一层的输入输出维度、6 组 vs 3 组 adaLN 调制以及 Kontext 改图切片，再读下方源码节选（对照 commit 802fb471 行号）一目了然！</p>
+      <p class="lede">先看小林风圆角图解秒懂「19 双流 + 38 单流 + Kontext 0/1 身份证」，再按需展开下方精确维度蓝图与源码节选！</p>
       
+<div class="arch-fig-box" style="border-color:#2c3e50;box-shadow:4px 4px 0 #2c3e50;background:#ffffff">
+  <div class="arch-fig-hdr" style="background:#eef6ff;color:#1e293b;border-bottom:1.5px solid #2c3e50">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="tag m" style="border-color:#2c3e50">小林风秒懂图解 · FLUX & Kontext</span>
+      <b style="color:#0f172a">FLUX (12B) 57 层双流转单流骨干 & FLUX.1 Kontext 零改架构上下文改图图解</b>
+    </div>
+    <span class="zoom-hint" style="color:#2563eb;font-weight:700">🎨 小林coding风图解 · 点击全屏放大</span>
+  </div>
+  <img class="arch-img" src="assets/xiaolin_figs/xl_06_mmdit_kontext.webp" alt="FLUX (12B) 57 层双流转单流骨干 & FLUX.1 Kontext 零改架构上下文改图图解">
+  <div class="arch-fig-cap" style="background:#f8fafc;border-top:1.5px dashed #cbd5e1"><b>左看骨干、右看改图：</b>左侧前 19 层 <code>DoubleStreamBlock</code> 让文本和图像各走独立 MLP/QKV 防串色、只在注意力处拼接互看；后 38 层 <code>SingleStreamBlock</code> 合轨并用超大矩阵 <code>Linear1</code> 同时算出 QKV 与 MLP 并行加速！右侧 <code>Kontext</code> 只需把干净参考图拼在序列尾部并挂上 <code>1 号牌 (1,h,w)</code>，输出端切片 <code>pred[:, :N_target]</code> 只更新 <code>0 号牌</code> 目标段即可换字不换杯！</div>
+</div>
+<details class='qa'><summary><span>📐 展开对照：精确到每一层线性投影维度与 adaLN 旋钮数的工程级白盒解剖图</span></summary><div class='ans'>
 <div class="arch-fig-box">
   <div class="arch-fig-hdr">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <span class="tag c">白盒骨干解剖图 #4 · black-forest-labs/flux (12B)</span>
+      <span class="tag c">工程级白盒骨干解剖图 #4 · black-forest-labs/flux (12B)</span>
       <b>FLUX.1 多模态流匹配骨干网络全解剖：(a) 57层宏观流 × (b) 双流块 × (c) 并行单流块 × (d) Kontext 上下文编辑</b>
     </div>
     <span class="zoom-hint">🔍 点击图片可全屏高清放大</span>
   </div>
   <img class="arch-img" src="assets/arch_figs/arch_fig4_mmdit_anatomy.webp" alt="FLUX.1 多模态流匹配骨干网络全解剖：(a) 57层宏观流 × (b) 双流块 × (c) 并行单流块 × (d) Kontext 上下文编辑">
-  <div class="arch-fig-cap"><b>看图抓准三个源码级关键边界：</b>① <b>双流块 (b)</b> 文本与图像各自拥有独立的无仿射 <code>LayerNorm</code>、6 组调制量、<code>QKV + RMSNorm</code> 与 <code>MLP</code>，仅在注意力计算处沿<b>序列维</b>拼接 <code>Q, K, V (512+4096=4608)</code> 施加 3D RoPE 互看，算完立即切回各自模态走残差门控；② <b>单流块 (c)</b> 合轨后共享 3 组调制量，用 <code>linear1 (3072→21504)</code> 一次算出 QKV 与 MLP 隐藏维并行计算；③ <b>位置 IDs 与扩散时间步 t 是两条完全独立的线路</b>：<code>t</code> 进 <code>vec</code> 管全局调制，<code>ids</code> 进 <code>EmbedND</code> 管 3D RoPE 旋转矩阵！</div>
+  <div class="arch-fig-cap">精确展示 6 组 vs 3 组 <code>adaLN-Zero</code> 调制量、<code>3072→21504→15360→3072</code> 矩阵维度，以及位置 IDs 与时间步 t 两条独立线路。</div>
 </div>
-
+</div></details>
 <div class="code-walk">
   <div class="code-hdr">
     <div class="code-tab-left">

@@ -392,8 +392,20 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
         <span class="sec-no">2.1</span>
         <h2>三行公式彻底看懂：为什么直线流匹配能彻底取代 DDPM？</h2>
       </div>
-      <p class="lede">约定符号统一按 minRF 与 FLUX 源码：t=0 是干净数据集潜变量 x_0，t=1 是纯标准高斯噪声 z_1 ~ N(0, I)。（注：部分早期数学论文把 0 和 1 反过来写，看代码时认准 t=1 是纯噪声即可！）</p>
+      <p class="lede">约定符号统一按 minRF 与 FLUX 源码：t=0 是干净数据集潜变量 z_0，t=1 是纯标准高斯噪声 z_1 ~ N(0, I)。先看小林风弯道 vs 直线图解：</p>
       
+<div class="arch-fig-box" style="border-color:#2c3e50;box-shadow:4px 4px 0 #2c3e50;background:#ffffff">
+  <div class="arch-fig-hdr" style="background:#eef6ff;color:#1e293b;border-bottom:1.5px solid #2c3e50">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="tag m" style="border-color:#2c3e50">小林风秒懂图解 · 流匹配核心</span>
+      <b style="color:#0f172a">DDPM（圆弧弯道摸黑小碎步） vs Rectified Flow（两点直线高速直达 + 双锦囊）</b>
+    </div>
+    <span class="zoom-hint" style="color:#2563eb;font-weight:700">🎨 小林coding风图解 · 点击全屏放大</span>
+  </div>
+  <img class="arch-img" src="assets/xiaolin_figs/xl_05_flow_straight.webp" alt="DDPM（圆弧弯道摸黑小碎步） vs Rectified Flow（两点直线高速直达 + 双锦囊）">
+  <div class="arch-fig-cap" style="background:#f8fafc;border-top:1.5px dashed #cbd5e1"><b>对比一目了然：</b>左栏 DDPM 条件加噪走在圆弧上，大步欧拉切线直接飞出弯道；右栏 Rectified Flow 将条件路径拉成直线 $z_t = (1-t)z_0 + t z_1$，导数恒为 $v = z_1 - z_0$，配合底部 <code>Logit-Normal</code> 中段集中采样与高分辨率 <code>Time-Shift</code>，少步即可高质量成图。</div>
+</div>
+
 <div class="grid g2">
   <div class="card" style="margin:0">
     <span class="tag t">旧范式 · DDPM (Ho et al., 2020)</span>

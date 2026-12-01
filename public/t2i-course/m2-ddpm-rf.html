@@ -4,13 +4,191 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>模块 2：从 DDPM 弯道去噪到 Rectified Flow 直线流匹配与 Time-Shift · athebear</title>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
   <style>
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+}
+
+/* VS Code One Dark Pro Darker Code Walkthrough Card */
+.code-walk {
+  border: 1.5px solid #181a1f;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 4px 4px 0 var(--ink);
+  margin: 18px 0;
+  background: var(--paper);
+}
+.code-hdr {
+  background: #1e2227;
+  color: #9da5b4;
+  padding: 0 14px 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #181a1f;
+  font-family: "JetBrains Mono", var(--mono);
+  font-size: 12.2px;
+}
+.code-tab-left {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.mac-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 10px 14px;
+  background: #181a1f;
+  border-right: 1px solid #14161a;
+}
+.mac-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.mac-dots i:nth-child(1) { background: #ff5f56; }
+.mac-dots i:nth-child(2) { background: #ffbd2e; }
+.mac-dots i:nth-child(3) { background: #27c93f; }
+.vscode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 15px;
+  background: #23272e;
+  color: #dcdcdc;
+  border-top: 2px solid #528bff;
+  border-right: 1px solid #181a1f;
+  font-weight: 600;
+  word-break: break-all;
+}
+.vscode-tab .py-ico {
+  color: #61afef;
+  font-weight: 800;
+  font-size: 11px;
+  background: rgba(97, 175, 239, 0.14);
+  border: 1px solid rgba(97, 175, 239, 0.35);
+  border-radius: 4px;
+  padding: 0 5px;
+}
+.code-hdr-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  margin-left: auto;
+}
+.code-hdr .lines {
+  color: #7f848e;
+  font-size: 11.5px;
+}
+.copy-code-btn {
+  font-family: "JetBrains Mono", var(--mono);
+  font-size: 11.5px;
+  color: #abb2bf;
+  background: #2c313c;
+  border: 1px solid #3e4452;
+  border-radius: 6px;
+  padding: 2px 9px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.copy-code-btn:hover {
+  background: #3e4452;
+  color: #ffffff;
+}
+.code-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.code-split pre.od-editor {
+  margin: 0;
+  padding: 12px 0;
+  background: #23272e;
+  color: #abb2bf;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13.8px;
+  line-height: 1.68;
+  overflow-x: auto;
+  border-bottom: 1.5px solid var(--ink);
+  tab-size: 4;
+  -webkit-font-smoothing: antialiased;
+}
+.od-line {
+  display: flex;
+  padding: 0 18px 0 0;
+  min-width: max-content;
+}
+.od-line:hover {
+  background: #2c313c;
+}
+.od-line:hover .ln {
+  color: #abb2bf;
+}
+.ln {
+  color: #495162;
+  user-select: none;
+  display: inline-block;
+  width: 48px;
+  flex-shrink: 0;
+  text-align: right;
+  padding-right: 14px;
+  margin-right: 6px;
+  font-size: 12.2px;
+  border-right: 1px solid #2c313a;
+}
+.lc {
+  white-space: pre;
+}
+
+/* Exact One Dark Pro Darker Token Colors */
+.od-kw   { color: #c678dd; font-weight: 500; }          /* purple: def, class, return, if, for... */
+.od-fn   { color: #61afef; }                            /* blue: function & method names/calls */
+.od-cls  { color: #e5c07b; }                            /* warm gold: classes & type hints */
+.od-self { color: #e5c07b; font-style: italic; }        /* self / cls */
+.od-str  { color: #98c379; }                            /* green: strings */
+.od-num  { color: #d19a66; }                            /* orange: numbers, True/False/None */
+.od-arg  { color: #d19a66; font-style: italic; }        /* orange: keyword parameter names */
+.od-prop { color: #e06c75; }                            /* red: object attributes .weight / .scale_factor */
+.od-dec  { color: #61afef; font-style: italic; }        /* decorator @torch.no_grad */
+.od-op   { color: #56b6c2; }                            /* cyan: operators +, -, *, ->, == */
+.od-cm   { color: #7f848e; font-style: italic; }        /* slate grey italic: comments */
+.od-br1  { color: #d19a66; }                            /* rainbow bracket depth 1 */
+.od-br2  { color: #c678dd; }                            /* rainbow bracket depth 2 */
+.od-br3  { color: #56b6c2; }                            /* rainbow bracket depth 3 */
+
+.code-split .ann {
+  padding: 15px 20px;
+  font-size: 14.6px;
+  background: var(--paper);
+}
+.code-split .ann h4 {
+  margin: 0 0 9px;
+  font-size: 15.2px;
+}
+.code-split .ann ul {
+  margin: 0;
+  padding-left: 1.25em;
+}
+.code-split .ann li {
+  margin: 0.42em 0;
+}
+
 :root{
   --bg:#f2efe7; --paper:#fbf9f3; --ink:#231e16; --mute:#756d5f; --line:#ddd6c8;
   --mus:#f4b829; --tom:#ef6a4c; --mint:#93d3b0; --cob:#76a0e2; --blu:#f3a6bb;
-  --code-bg:#1e2220; --code-fg:#f3efe4;
+  --code-bg:#23272e; --code-fg:#abb2bf;
   --sans:"PingFang SC","Noto Sans SC","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,sans-serif;
-  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
@@ -75,23 +253,14 @@ h4{font-size:15.8px;margin:14px 0 6px}
 .note.mint{border-left-color:var(--mint);background:rgba(147,211,176,.22)}
 .note.warn{border-left-color:var(--tom);background:rgba(239,106,76,.13)}
 .note.cob{border-left-color:var(--cob);background:rgba(118,160,226,.15)}
-.eq{font-family:var(--mono);font-size:14.2px;background:#f5f1e4;border:1.5px dashed var(--ink);border-radius:9px;padding:11px 15px;margin:11px 0;overflow-x:auto;line-height:1.85}
+.eq{font-family:var(--sans);font-size:15px;background:#f8f4e8;border:1.5px solid var(--ink);border-left:5px solid var(--mus);border-radius:10px;padding:13px 18px;margin:12px 0;overflow-x:auto;line-height:1.9}
+.eq .katex-display{margin:.35em 0 !important}
+.katex{font-size:1.05em !important}
 .hl{background:linear-gradient(transparent 58%,rgba(244,184,41,.52) 58%);padding:0 2px}
 .muted{color:var(--mute)} .small{font-size:13.8px}
-
-/* Annotated Source Code Block */
-.code-walk{border:1.5px solid var(--ink);border-radius:12px;overflow:hidden;box-shadow:3px 3px 0 var(--ink);margin:16px 0;background:var(--paper)}
-.code-hdr{background:var(--ink);color:var(--bg);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:12.5px}
-.code-hdr .path{color:var(--mus);font-weight:700}
-.code-hdr .lines{color:#cfc8b8;font-size:11.8px}
-.code-split{display:grid;grid-template-columns:minmax(0,1fr)}
-.code-split pre{margin:0;padding:14px 18px;background:var(--code-bg);color:var(--code-fg);font:13px/1.66 var(--mono);overflow-x:auto;border-bottom:1.5px solid var(--ink)}
-.code-split .ann{padding:14px 18px;font-size:14.5px;background:var(--paper)}
-.code-split .ann h4{margin:0 0 8px;font-size:14.8px;font-family:var(--mono)}
-.code-split .ann ul{margin:0;padding-left:1.2em}
-.code-split .ann li{margin:.35em 0}
-.ln{color:#7c827d;user-select:none;display:inline-block;width:32px;text-align:right;margin-right:10px;font-size:11.5px}
-.kw{color:#ff9e7d;font-weight:600} .cm{color:#8fa194;font-style:italic} .fn{color:#8ad4ff} .st{color:#b5e8a4} .nu{color:#f7cb66}
+a.pill.special{background:#ef6a4c;color:#fff}
+a.pill.special:hover{background:#d95538;color:#fff}
+a.pill.special.active{background:var(--ink);color:var(--mus)}
 
 /* Tables */
 .tblwrap{border:1.5px solid var(--ink);border-radius:12px;overflow-x:auto;box-shadow:3px 3px 0 var(--ink);margin:14px 0;background:var(--paper)}
@@ -159,16 +328,18 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
     <div class="topbar-in">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <a class="pill" href="https://athebear.com/teaching/" style="background:#ebe5d6">← 教学主页</a>
-        <b>文生图一日速通 (Flow × MMDiT)</b>
+        <b>文生图一日速通 (Flow × MMDiT × 高倍VAE对齐)</b>
       </div>
       <div class="nav-pills">
         <a class='pill home' href='index.html'>总控台 &amp; 3D 机器</a>
+      <a class='pill' href='m0-math-foundations.html'>M0 必会数理地基</a>
       <a class='pill' href='m1-data-vae.html'>M1 数据·VAE·切块</a>
       <a class='pill active' href='m2-ddpm-rf.html'>M2 流匹配·TimeShift</a>
       <a class='pill' href='m3-minrf.html'>M3 minRF 源码</a>
       <a class='pill' href='m4-flux-mmdit.html'>M4 FLUX·MMDiT</a>
       <a class='pill' href='m5-cfg-distill-kontext.html'>M5 CFG·蒸馏·Kontext</a>
       <a class='pill' href='m6-frontier-2026.html'>M6 2026前沿·自测</a>
+      <a class='pill special' href='m7-vae-dit-special.html'>🔥 M7 高倍VAE·DiT对齐</a>
       </div>
     </div>
   </header>
@@ -182,22 +353,24 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
         <li><a href='#sandbox-ode'><span class='n'>2.3</span>交互实验</a></li>
       </ol>
       <div class="mod-box">
-        <div class="mt">全天模块切换</div>
+        <div class="mt">全站模块直达</div>
         <a class='' href='index.html'>• 总控台 &amp; 3D 机器</a>
+        <a class='' href='m0-math-foundations.html'>• M0 必会数理地基</a>
         <a class='' href='m1-data-vae.html'>• M1 数据·VAE·切块</a>
         <a class='cur' href='m2-ddpm-rf.html'>• M2 流匹配·TimeShift</a>
         <a class='' href='m3-minrf.html'>• M3 minRF 源码</a>
         <a class='' href='m4-flux-mmdit.html'>• M4 FLUX·MMDiT</a>
         <a class='' href='m5-cfg-distill-kontext.html'>• M5 CFG·蒸馏·Kontext</a>
         <a class='' href='m6-frontier-2026.html'>• M6 2026前沿·自测</a>
+        <a class='' href='m7-vae-dit-special.html'>• 🔥 M7 高倍VAE·DiT对齐</a>
       </div>
     </nav>
 
     <main>
       <div class="hero">
-        <div class="kicker"><span>10:15–11:45 · MODULE 02 · FROM DDPM SDE TO RECTIFIED FLOW ODE</span></div>
+        <div class="kicker"><span>10:00–11:15 · MODULE 02 · FROM DDPM SDE TO RECTIFIED FLOW ODE</span></div>
         <h1>模块 2：从 DDPM 弯道去噪到 Rectified Flow 直线流匹配与 Time-Shift</h1>
-        <div class="lead-box">很多同学被扩散模型论文里的随机微分方程（SDE）、变分下界（ELBO）、<code>α_t / ᾱ_t / β_t</code> 绕晕了整整一周。好消息是：<b>现代旗舰模型（SD3、FLUX、SANA、Qwen-Image、Seedream）统统抛弃了那套复杂的方差保持系数，改用小学生都能心算求导的线性插值——Rectified Flow（矫正流 / 流匹配）！</b></div>
+        <div class="lead-box">很多同学被扩散模型论文里的随机微分方程（SDE）、变分下界（ELBO）、$\alpha_t / \bar{\alpha}_t / \beta_t$ 绕晕了整整一周。好消息是：<b>现代旗舰模型（SD3、FLUX、SANA、Qwen-Image、Seedream）统统抛弃了那套复杂的方差保持系数，改用求导一眼即得的欧氏直线插值——Rectified Flow（矫正流 / 流匹配）！</b></div>
       </div>
 
       
@@ -211,30 +384,30 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
 <div class="grid g2">
   <div class="card" style="margin:0">
     <span class="tag t">旧范式 · DDPM (Ho et al., 2020)</span>
-    <h4>球面余弦/方差保持曲线插值</h4>
+    <h4>球面余弦 / 方差保持曲线插值（VP-SDE）</h4>
     <div class="eq">
-      x_t = √(ᾱ_t) · x_0 + √(1 - ᾱ_t) · ε, &nbsp; ε ~ N(0, I)<br>
-      Loss = E[ ‖ ε - ε_θ(x_t, t) ‖² ]
+      $$x_t = \sqrt{\bar{\alpha}_t}\, x_0 + \sqrt{1 - \bar{\alpha}_t}\, \epsilon, \qquad \epsilon \sim \mathcal{N}(0, I)$$
+      $$\mathcal{L}_{\mathrm{DDPM}}(\theta) = \mathbb{E}_{t, x_0, \epsilon}\!\Big[\,\big\| \epsilon - \epsilon_\theta(x_t, t) \big\|_2^2\,\Big]$$
     </div>
     <ul class="small">
-      <li><b>为什么路径是弯的？</b> 为了保持每个时刻总方差恒为 1（<code>(√ᾱ_t)² + (√(1-ᾱ_t))² = 1</code>），系数走在四分之一圆弧上。</li>
-      <li><b>致命代价：</b>轨迹有曲率！你在 <code>t=0.8</code> 算出切线方向往外迈一大步，点直接飞出圆弧流形外，所以必须走 25～50 小步或上二阶/三阶 DPM-Solver++。</li>
-      <li><b>端点数值病态：</b>在 <code>t→1</code> 时 <code>ᾱ_T</code> 往往除不尽留一点底噪（Zero Terminal SNR 漏洞），导致早期 SD1.5 很难画出纯黑夜空或纯白背景。</li>
+      <li><b>为什么路径是弯的？</b> 为了保持每个时刻总方差恒为 $1$（满足 $(\sqrt{\bar{\alpha}_t})^2 + (\sqrt{1-\bar{\alpha}_t})^2 = 1$），插值系数走在四分之一圆弧 $(\cos\theta_t, \sin\theta_t)$ 上。</li>
+      <li><b>致命代价：</b>轨迹有非零曲率！你在 $t=0.8$ 沿切线方向往外迈一大步，点直接飞出圆弧流形外，所以必须走 $25\sim 50$ 小步或配高阶求解器（DPM-Solver++）。</li>
+      <li><b>端点数值病态：</b>在 $t\to T$ 时 $\bar{\alpha}_T$ 往往留有残余信号（Zero Terminal SNR 漏洞），导致早期 SD1.5 很难画出纯黑夜空或纯白背景。</li>
     </ul>
   </div>
   <div class="card" style="margin:0">
     <span class="tag m">新范式 · Rectified Flow (Liu et al., ICLR 2023)</span>
-    <h4>欧氏空间两点之间，线段最短！</h4>
+    <h4>欧氏空间两点之间，线段最短（OT-ODE）！</h4>
     <div class="eq">
-      z_t = (1 - t) · x_0 + t · z_1, &nbsp; z_1 ~ N(0, I), &nbsp; t ∈ [0, 1]<br>
-      dz_t / dt = z_1 - x_0 &nbsp; (对 t 求导，速度恒定不变！)<br>
-      Loss = E[ ‖ (z_1 - x_0) - v_θ(z_t, t, c) ‖² ]
+      $$z_t = (1 - t)\, x_0 + t\, z_1, \qquad z_1 \sim \mathcal{N}(0, I),\; t \in [0, 1]$$
+      $$v_t = \frac{\mathrm{d}z_t}{\mathrm{d}t} = z_1 - x_0 \quad \text{（对 } t \text{ 求导，速度沿整条线段恒定！）}$$
+      $$\mathcal{L}_{\mathrm{RF}}(\theta) = \mathbb{E}_{t, x_0, z_1}\!\Big[\,\big\| (z_1 - x_0) - v_\theta(z_t, t, c) \big\|_2^2\,\Big]$$
     </div>
     <ul class="small">
-      <li><b>零跳步推导：</b>对 <code>z_t = (1 - t)x_0 + t·z_1</code> 关于时间 <code>t</code> 求一阶导数，立刻得到条件速度向量 <code>v = dz_t / dt = z_1 - x_0</code>！</li>
-      <li><b>采样怎么退回 <code>x_0</code>？</b> 既然从 <code>t=0</code> 走到 <code>t=1</code> 的导数是 <code>+v</code>，那推理时从纯噪声 <code>t=1.0</code> 倒退回 <code>t=0.0</code>（步长 <code>Δt = t_prev - t_curr &lt; 0</code>），每一步只需：<br>
-      <span class="hl"><code>z_{t - dt} = z_t - dt · v_θ(z_t, t, c)</code></span>（一阶显式欧拉积分！）。</li>
-      <li><b>严格端点：</b><code>t=1</code> 时 <code>100%</code> 纯高斯噪声无残留；<code>t=0</code> 时 <code>100%</code> 纯原图。路径越直，单步欧拉截断误差越小！</li>
+      <li><b>零跳步推导：</b>对 $z_t = (1 - t)x_0 + t z_1$ 关于时间 $t$ 求一阶导数，立刻得到常数条件速度向量 $v = z_1 - x_0$！</li>
+      <li><b>采样怎么退回 $x_0$？</b> 既然从 $t=0 \to 1$ 的导数是 $+v$，推理时从纯噪声 $t=1.0$ 倒退回 $t=0.0$（步长 $\Delta t > 0$），每一步只需一阶显式欧拉积分：<br>
+      <span class="hl">$z_{t - \Delta t} = z_t - \Delta t \cdot v_\theta(z_t, t, c)$</span>。</li>
+      <li><b>严格端点无偏：</b>$t=1$ 时 $100\%$ 纯高斯噪声无残留；$t=0$ 时 $100\%$ 纯原图。路径越直，单步欧拉截断误差 $\mathcal{O}(\Delta t^2 \|\ddot{z}\|)$ 越小！</li>
     </ul>
   </div>
 </div>
@@ -250,35 +423,52 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
       
 <div class="card">
   <h4>锦囊一（训练期）：Logit-Normal 时间采样（见 <code>minRF/rf.py:L14–16</code>）</h4>
-  <p>思考一个问题：在 <code>t ≈ 0.01</code>（几乎已经是高清原图，随便猜猜都能对齐）和 <code>t ≈ 0.99</code>（几乎全是雪花噪点，神仙也猜不出具体哪片树叶，最优解退化为数据集均值 <code>0 - E[x_0]</code>）这两个极端，模型其实学不到多少高价值语义结构；<b>真正决定主体构图、手脚结构、文字排版的硬骨头全集中在 <code>t ∈ [0.3, 0.7]</code> 的中段相变区！</b></p>
+  <p>思考一个问题：在 $t \approx 0.01$（几乎已是高清原图，局部插值即可对齐）和 $t \approx 0.99$（几乎全是雪花噪点，条件期望退化为数据集全局均值 $z_1 - \mathbb{E}[x_0]$）这两个极端，梯度信息量极低；<b>真正决定主体构图、手脚解剖与文字排版的硬骨头全集中在 $t \in [0.3, 0.7]$ 的中段相变区！</b></p>
   <div class="eq">
-    nt = torch.randn((batch_size,)) &nbsp;&nbsp;# 标准正态 N(0, 1)，密集落在 0 附近<br>
-    t  = torch.sigmoid(nt)          &nbsp;&nbsp;# 经 Sigmoid 映射到 (0, 1)，概率密度在 t = 0.5 处筑起钟形高峰，两端平滑归零！
+    $$u \sim \mathcal{N}(m, s^2), \qquad t = \sigma(u) = \frac{1}{1 + e^{-u}} \;\Longrightarrow\; p(t) = \frac{1}{s\sqrt{2\pi}\, t(1-t)}\exp\!\left(-\frac{(\operatorname{logit}(t) - m)^2}{2s^2}\right)$$
   </div>
+  <p class="small muted">当取标准参数 $m=0, s=1$ 时（即两行代码 <code>nt = torch.randn((b,)); t = torch.sigmoid(nt)</code>），概率密度 $p(t)$ 在 $t = 0.5$ 处筑起饱满钟形高峰，并在 $t \to 0$ 与 $t \to 1$ 两端平滑归零！</p>
   <img class="fig-img" src="assets/data_samples/minrf_repo_evidence.webp" alt="minRF Uniform vs Logit-Normal and CIFAR GIF">
 </div>
 
 <div class="code-walk">
   <div class="code-hdr">
-    <span class="path">📄 black-forest-labs/flux · src/flux/sampling.py</span>
-    <span class="lines">Lines 277–305 (time_shift, get_lin_function &amp; get_schedule)</span>
+    <div class="code-tab-left">
+      <span class="mac-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="vscode-tab"><span class="py-ico">PY</span><span>black-forest-labs/flux · src/flux/sampling.py</span></span>
+    </div>
+    <div class="code-hdr-right">
+      <span class="lines">Lines 277–305 (time_shift, get_lin_function &amp; get_schedule)</span>
+      <button type="button" class="copy-code-btn" data-copy="def time_shift(mu: float, sigma: float, t: Tensor):
+    return math.exp(mu) / (math.exp(mu) + (1 / t - 1) ** sigma)
+def get_lin_function(x1: float = 256, y1: float = 0.5, x2: float = 4096, y2: float = 1.15):
+    m = (y2 - y1) / (x2 - x1)
+    b = y1 - m * x1
+    return lambda x: m * x + b
+def get_schedule(num_steps: int, image_seq_len: int, base_shift=0.5, max_shift=1.15, shift=True):
+    timesteps = torch.linspace(1, 0, num_steps + 1)
+    if shift:
+        mu = get_lin_function(y1=base_shift, y2=max_shift)(image_seq_len)
+        timesteps = time_shift(mu, 1.0, timesteps)
+    return timesteps.tolist()">复制代码</button>
+    </div>
   </div>
   <div class="code-split">
-    <pre><code><span class='ln'>277</span>def time_shift(mu: float, sigma: float, t: Tensor):
-<span class='ln'>278</span>    return math.exp(mu) / (math.exp(mu) + (1 / t - 1) ** sigma)
-<span class='ln'>281</span>def get_lin_function(x1: float = 256, y1: float = 0.5, x2: float = 4096, y2: float = 1.15):
-<span class='ln'>284</span>    m = (y2 - y1) / (x2 - x1)
-<span class='ln'>285</span>    b = y1 - m * x1
-<span class='ln'>286</span>    return lambda x: m * x + b
-<span class='ln'>289</span>def get_schedule(num_steps: int, image_seq_len: int, base_shift=0.5, max_shift=1.15, shift=True):
-<span class='ln'>297</span>    timesteps = torch.linspace(1, 0, num_steps + 1)
-<span class='ln'>300</span>    if shift:
-<span class='ln'>302</span>        mu = get_lin_function(y1=base_shift, y2=max_shift)(image_seq_len)
-<span class='ln'>303</span>        timesteps = time_shift(mu, 1.0, timesteps)
-<span class='ln'>305</span>    return timesteps.tolist()</code></pre>
+    <pre class="od-editor"><code><div class='od-line'><span class='ln'>277</span><span class='lc'><span class='od-kw'>def</span> <span class='od-fn'>time_shift</span><span class='od-br1'>(</span>mu: <span class='od-cls'>float</span>, sigma: <span class='od-cls'>float</span>, t: <span class='od-cls'>Tensor</span><span class='od-br1'>)</span>:</span></div>
+<div class='od-line'><span class='ln'>278</span><span class='lc'>    <span class='od-kw'>return</span> <span class='od-cls'>math</span>.<span class='od-fn'>exp</span><span class='od-br1'>(</span>mu<span class='od-br1'>)</span> <span class='od-op'>/</span> <span class='od-br1'>(</span><span class='od-cls'>math</span>.<span class='od-fn'>exp</span><span class='od-br2'>(</span>mu<span class='od-br2'>)</span> <span class='od-op'>+</span> <span class='od-br2'>(</span><span class='od-num'>1</span> <span class='od-op'>/</span> t <span class='od-op'>-</span> <span class='od-num'>1</span><span class='od-br2'>)</span> <span class='od-op'>**</span> sigma<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>281</span><span class='lc'><span class='od-kw'>def</span> <span class='od-fn'>get_lin_function</span><span class='od-br1'>(</span>x1: <span class='od-cls'>float</span> <span class='od-op'>=</span> <span class='od-num'>256</span>, y1: <span class='od-cls'>float</span> <span class='od-op'>=</span> <span class='od-num'>0.5</span>, x2: <span class='od-cls'>float</span> <span class='od-op'>=</span> <span class='od-num'>4096</span>, y2: <span class='od-cls'>float</span> <span class='od-op'>=</span> <span class='od-num'>1.15</span><span class='od-br1'>)</span>:</span></div>
+<div class='od-line'><span class='ln'>284</span><span class='lc'>    m <span class='od-op'>=</span> <span class='od-br1'>(</span>y2 <span class='od-op'>-</span> y1<span class='od-br1'>)</span> <span class='od-op'>/</span> <span class='od-br1'>(</span>x2 <span class='od-op'>-</span> x1<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>285</span><span class='lc'>    b <span class='od-op'>=</span> y1 <span class='od-op'>-</span> m <span class='od-op'>*</span> x1</span></div>
+<div class='od-line'><span class='ln'>286</span><span class='lc'>    <span class='od-kw'>return</span> <span class='od-kw'>lambda</span> x: m <span class='od-op'>*</span> x <span class='od-op'>+</span> b</span></div>
+<div class='od-line'><span class='ln'>289</span><span class='lc'><span class='od-kw'>def</span> <span class='od-fn'>get_schedule</span><span class='od-br1'>(</span>num_steps: <span class='od-cls'>int</span>, image_seq_len: <span class='od-cls'>int</span>, <span class='od-arg'>base_shift</span><span class='od-op'>=</span><span class='od-num'>0.5</span>, <span class='od-arg'>max_shift</span><span class='od-op'>=</span><span class='od-num'>1.15</span>, <span class='od-arg'>shift</span><span class='od-op'>=</span><span class='od-num'>True</span><span class='od-br1'>)</span>:</span></div>
+<div class='od-line'><span class='ln'>297</span><span class='lc'>    timesteps <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>linspace</span><span class='od-br1'>(</span><span class='od-num'>1</span>, <span class='od-num'>0</span>, num_steps <span class='od-op'>+</span> <span class='od-num'>1</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>300</span><span class='lc'>    <span class='od-kw'>if</span> shift:</span></div>
+<div class='od-line'><span class='ln'>302</span><span class='lc'>        mu <span class='od-op'>=</span> <span class='od-fn'>get_lin_function</span><span class='od-br1'>(</span><span class='od-arg'>y1</span><span class='od-op'>=</span>base_shift, <span class='od-arg'>y2</span><span class='od-op'>=</span>max_shift<span class='od-br1'>)</span><span class='od-br1'>(</span>image_seq_len<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>303</span><span class='lc'>        timesteps <span class='od-op'>=</span> <span class='od-fn'>time_shift</span><span class='od-br1'>(</span>mu, <span class='od-num'>1.0</span>, timesteps<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>305</span><span class='lc'>    <span class='od-kw'>return</span> timesteps.<span class='od-fn'>tolist</span><span class='od-br1'>(</span><span class='od-br1'>)</span></span></div></code></pre>
     <div class="ann">
       <h4>🔍 为什么分辨率越高，时间表越要往 t→1（高噪端）挤？</h4>
-      <ul><li><b>直觉一秒懂：</b>拿同一个混合比例 <code>t = 0.5</code>（一半原图加一半独立像素高斯噪声）去盖一张 <code>256×256</code> 的小图和一张 <code>2048×2048</code> 的巨幅图——把巨幅图眯起眼睛缩回同样视野时，相邻 64 个像素的独立噪声平均抵消了，整张大图的全局轮廓在 <code>t=0.5</code> 依然清晰可见（<b>高分辨率天然冗余度高，破坏全局结构需要更高比例的噪声</b>）！</li><li><b>公式行为：</b>当 <code>sigma=1.0</code> 时，<code>time_shift(μ, 1, t) = e^μ·t / (1 + (e^μ - 1)·t)</code>。只要 <code>μ &gt; 0</code>，所有中间刻度都会被推高（例如原 <code>t=0.5</code> 在 <code>4096</code> Token 下被推到 <code>t' = e^1.15 / (e^1.15 + 1) ≈ 0.76</code>），强迫采样器在前期多花步数把大图的宏观构图定准！</li><li><b>特例（<code>cli_kontext.py:L308</code>）：</b>唯独 4 步蒸馏版 <code>flux-schnell</code> 设 <code>shift=False</code>，因为它固定了极少步数的直线跳点。</li></ul>
+      <ul><li><b>直觉一秒懂：</b>拿同一个混合比例 $t = 0.5$ 去盖一张 $256\times 256$ 的小图和一张 $2048\times 2048$ 的巨幅图——把巨幅图做 $8\times 8$ 均值降采样缩回同样视野时，相邻 $64$ 个独立像素噪声的标准差衰减为 $\sigma / \sqrt{64} = \sigma / 8$，整张大图的低频全局轮廓在 $t=0.5$ 依然清晰可见（<b>高分辨率天然空间冗余度高，破坏全局结构需要更高比例的噪声</b>）！</li><li><b>Mobius 变换解析式：</b>当 $\sigma=1.0$ 时，$$t' = \mathrm{time\_shift}(\mu, 1, t) = \frac{e^\mu}{e^\mu + (1/t - 1)} = \frac{e^\mu t}{1 + (e^\mu - 1)t}$$ 只要 $\mu > 0$，所有中间刻度都会向高噪端推高（例如原 $t=0.5$ 在 $4096$ Token、$\mu=1.15$ 下被推到 $t' = \frac{e^{1.15}}{e^{1.15} + 1} \approx 0.76$），强迫采样器在前期多花步数把大图的宏观构图定准！</li><li><b>特例（<code>cli_kontext.py:L308</code>）：</b>唯独 4 步蒸馏版 <code>flux-schnell</code> 设 <code>shift=False</code>，因为它固定了极少步数的直线跳点。</li></ul>
     </div>
   </div>
 </div>
@@ -316,9 +506,9 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
   </div>
   <canvas id="sf-cv" class="sbx-cv" width="920" height="330"></canvas>
   <div class="kpi-row">
-    <div class="kpi"><div class="k">偏移参数 μ (get_lin_function)</div><div class="v" id="sf-k-mu">-</div></div>
-    <div class="kpi"><div class="k">时间刻度序列 timesteps[0..N]</div><div class="v" id="sf-k-ts" style="font-size:12.5px;line-height:1.4">-</div></div>
-    <div class="kpi"><div class="k">粗糙步长终点误差 ‖z_end - x_0‖</div><div class="v" id="sf-k-err">-</div></div>
+    <div class="kpi"><div class="k">偏移参数 $\mu$ (<code>get_lin_function</code>)</div><div class="v" id="sf-k-mu">-</div></div>
+    <div class="kpi"><div class="k">时间刻度序列 $t_0 \to t_N$</div><div class="v" id="sf-k-ts" style="font-size:12.5px;line-height:1.4">-</div></div>
+    <div class="kpi"><div class="k">粗糙步长终点误差 $\|z_{\mathrm{end}} - x_0\|_2$</div><div class="v" id="sf-k-err">-</div></div>
   </div>
 </div>
 <script>
@@ -459,8 +649,37 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
     </main>
   </div>
 
+  <script src="assets/katex/katex.min.js"></script>
+  <script src="assets/katex/auto-render.min.js"></script>
   <script>
+window.typesetMath = (rootEl) => {
+  if (typeof window.renderMathInElement !== 'function') return;
+  window.renderMathInElement(rootEl || document.body, {
+    delimiters: [
+      { left: '$$', right: '$$', display: true },
+      { left: '$', right: '$', display: false }
+    ],
+    ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+    throwOnError: false
+  });
+};
+
 document.addEventListener('DOMContentLoaded', () => {
+  window.typesetMath(document.body);
+
+  // Copy code button in One Dark Pro Darker header
+  document.querySelectorAll('.copy-code-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy || '');
+        const old = btn.textContent;
+        btn.textContent = '✓ 已复制';
+        btn.style.color = '#98c379';
+        setTimeout(() => { btn.textContent = old; btn.style.color = ''; }, 1400);
+      } catch (_) {}
+    });
+  });
+
   // Scrollspy for sticky TOC
   const links = [...document.querySelectorAll('nav.toc ol a')];
   const secs = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
@@ -489,7 +708,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateProgressBanner(){
     const el = document.getElementById('day-prog-txt');
     if (!el) return;
-    const keys = ['m0','m1','m2','m3','m4','m5','m6'];
+    const keys = ['m0','m_math','m1','m2','m3','m4','m5','m6','m7'];
     const done = keys.filter(k => localStorage.getItem('t2i_1day_' + k) === '1').length;
     el.textContent = `今日通关进度：${done} / ${keys.length}`;
   }

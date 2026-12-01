@@ -4,13 +4,191 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>模块 4：工业级旗舰骨架——black-forest-labs/flux 核心源码解剖 · athebear</title>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
   <style>
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+}
+
+/* VS Code One Dark Pro Darker Code Walkthrough Card */
+.code-walk {
+  border: 1.5px solid #181a1f;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 4px 4px 0 var(--ink);
+  margin: 18px 0;
+  background: var(--paper);
+}
+.code-hdr {
+  background: #1e2227;
+  color: #9da5b4;
+  padding: 0 14px 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #181a1f;
+  font-family: "JetBrains Mono", var(--mono);
+  font-size: 12.2px;
+}
+.code-tab-left {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.mac-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 10px 14px;
+  background: #181a1f;
+  border-right: 1px solid #14161a;
+}
+.mac-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.mac-dots i:nth-child(1) { background: #ff5f56; }
+.mac-dots i:nth-child(2) { background: #ffbd2e; }
+.mac-dots i:nth-child(3) { background: #27c93f; }
+.vscode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 15px;
+  background: #23272e;
+  color: #dcdcdc;
+  border-top: 2px solid #528bff;
+  border-right: 1px solid #181a1f;
+  font-weight: 600;
+  word-break: break-all;
+}
+.vscode-tab .py-ico {
+  color: #61afef;
+  font-weight: 800;
+  font-size: 11px;
+  background: rgba(97, 175, 239, 0.14);
+  border: 1px solid rgba(97, 175, 239, 0.35);
+  border-radius: 4px;
+  padding: 0 5px;
+}
+.code-hdr-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  margin-left: auto;
+}
+.code-hdr .lines {
+  color: #7f848e;
+  font-size: 11.5px;
+}
+.copy-code-btn {
+  font-family: "JetBrains Mono", var(--mono);
+  font-size: 11.5px;
+  color: #abb2bf;
+  background: #2c313c;
+  border: 1px solid #3e4452;
+  border-radius: 6px;
+  padding: 2px 9px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.copy-code-btn:hover {
+  background: #3e4452;
+  color: #ffffff;
+}
+.code-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.code-split pre.od-editor {
+  margin: 0;
+  padding: 12px 0;
+  background: #23272e;
+  color: #abb2bf;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13.8px;
+  line-height: 1.68;
+  overflow-x: auto;
+  border-bottom: 1.5px solid var(--ink);
+  tab-size: 4;
+  -webkit-font-smoothing: antialiased;
+}
+.od-line {
+  display: flex;
+  padding: 0 18px 0 0;
+  min-width: max-content;
+}
+.od-line:hover {
+  background: #2c313c;
+}
+.od-line:hover .ln {
+  color: #abb2bf;
+}
+.ln {
+  color: #495162;
+  user-select: none;
+  display: inline-block;
+  width: 48px;
+  flex-shrink: 0;
+  text-align: right;
+  padding-right: 14px;
+  margin-right: 6px;
+  font-size: 12.2px;
+  border-right: 1px solid #2c313a;
+}
+.lc {
+  white-space: pre;
+}
+
+/* Exact One Dark Pro Darker Token Colors */
+.od-kw   { color: #c678dd; font-weight: 500; }          /* purple: def, class, return, if, for... */
+.od-fn   { color: #61afef; }                            /* blue: function & method names/calls */
+.od-cls  { color: #e5c07b; }                            /* warm gold: classes & type hints */
+.od-self { color: #e5c07b; font-style: italic; }        /* self / cls */
+.od-str  { color: #98c379; }                            /* green: strings */
+.od-num  { color: #d19a66; }                            /* orange: numbers, True/False/None */
+.od-arg  { color: #d19a66; font-style: italic; }        /* orange: keyword parameter names */
+.od-prop { color: #e06c75; }                            /* red: object attributes .weight / .scale_factor */
+.od-dec  { color: #61afef; font-style: italic; }        /* decorator @torch.no_grad */
+.od-op   { color: #56b6c2; }                            /* cyan: operators +, -, *, ->, == */
+.od-cm   { color: #7f848e; font-style: italic; }        /* slate grey italic: comments */
+.od-br1  { color: #d19a66; }                            /* rainbow bracket depth 1 */
+.od-br2  { color: #c678dd; }                            /* rainbow bracket depth 2 */
+.od-br3  { color: #56b6c2; }                            /* rainbow bracket depth 3 */
+
+.code-split .ann {
+  padding: 15px 20px;
+  font-size: 14.6px;
+  background: var(--paper);
+}
+.code-split .ann h4 {
+  margin: 0 0 9px;
+  font-size: 15.2px;
+}
+.code-split .ann ul {
+  margin: 0;
+  padding-left: 1.25em;
+}
+.code-split .ann li {
+  margin: 0.42em 0;
+}
+
 :root{
   --bg:#f2efe7; --paper:#fbf9f3; --ink:#231e16; --mute:#756d5f; --line:#ddd6c8;
   --mus:#f4b829; --tom:#ef6a4c; --mint:#93d3b0; --cob:#76a0e2; --blu:#f3a6bb;
-  --code-bg:#1e2220; --code-fg:#f3efe4;
+  --code-bg:#23272e; --code-fg:#abb2bf;
   --sans:"PingFang SC","Noto Sans SC","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,sans-serif;
-  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
@@ -75,23 +253,14 @@ h4{font-size:15.8px;margin:14px 0 6px}
 .note.mint{border-left-color:var(--mint);background:rgba(147,211,176,.22)}
 .note.warn{border-left-color:var(--tom);background:rgba(239,106,76,.13)}
 .note.cob{border-left-color:var(--cob);background:rgba(118,160,226,.15)}
-.eq{font-family:var(--mono);font-size:14.2px;background:#f5f1e4;border:1.5px dashed var(--ink);border-radius:9px;padding:11px 15px;margin:11px 0;overflow-x:auto;line-height:1.85}
+.eq{font-family:var(--sans);font-size:15px;background:#f8f4e8;border:1.5px solid var(--ink);border-left:5px solid var(--mus);border-radius:10px;padding:13px 18px;margin:12px 0;overflow-x:auto;line-height:1.9}
+.eq .katex-display{margin:.35em 0 !important}
+.katex{font-size:1.05em !important}
 .hl{background:linear-gradient(transparent 58%,rgba(244,184,41,.52) 58%);padding:0 2px}
 .muted{color:var(--mute)} .small{font-size:13.8px}
-
-/* Annotated Source Code Block */
-.code-walk{border:1.5px solid var(--ink);border-radius:12px;overflow:hidden;box-shadow:3px 3px 0 var(--ink);margin:16px 0;background:var(--paper)}
-.code-hdr{background:var(--ink);color:var(--bg);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:12.5px}
-.code-hdr .path{color:var(--mus);font-weight:700}
-.code-hdr .lines{color:#cfc8b8;font-size:11.8px}
-.code-split{display:grid;grid-template-columns:minmax(0,1fr)}
-.code-split pre{margin:0;padding:14px 18px;background:var(--code-bg);color:var(--code-fg);font:13px/1.66 var(--mono);overflow-x:auto;border-bottom:1.5px solid var(--ink)}
-.code-split .ann{padding:14px 18px;font-size:14.5px;background:var(--paper)}
-.code-split .ann h4{margin:0 0 8px;font-size:14.8px;font-family:var(--mono)}
-.code-split .ann ul{margin:0;padding-left:1.2em}
-.code-split .ann li{margin:.35em 0}
-.ln{color:#7c827d;user-select:none;display:inline-block;width:32px;text-align:right;margin-right:10px;font-size:11.5px}
-.kw{color:#ff9e7d;font-weight:600} .cm{color:#8fa194;font-style:italic} .fn{color:#8ad4ff} .st{color:#b5e8a4} .nu{color:#f7cb66}
+a.pill.special{background:#ef6a4c;color:#fff}
+a.pill.special:hover{background:#d95538;color:#fff}
+a.pill.special.active{background:var(--ink);color:var(--mus)}
 
 /* Tables */
 .tblwrap{border:1.5px solid var(--ink);border-radius:12px;overflow-x:auto;box-shadow:3px 3px 0 var(--ink);margin:14px 0;background:var(--paper)}
@@ -159,16 +328,18 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
     <div class="topbar-in">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <a class="pill" href="https://athebear.com/teaching/" style="background:#ebe5d6">← 教学主页</a>
-        <b>文生图一日速通 (Flow × MMDiT)</b>
+        <b>文生图一日速通 (Flow × MMDiT × 高倍VAE对齐)</b>
       </div>
       <div class="nav-pills">
         <a class='pill home' href='index.html'>总控台 &amp; 3D 机器</a>
+      <a class='pill' href='m0-math-foundations.html'>M0 必会数理地基</a>
       <a class='pill' href='m1-data-vae.html'>M1 数据·VAE·切块</a>
       <a class='pill' href='m2-ddpm-rf.html'>M2 流匹配·TimeShift</a>
       <a class='pill' href='m3-minrf.html'>M3 minRF 源码</a>
       <a class='pill active' href='m4-flux-mmdit.html'>M4 FLUX·MMDiT</a>
       <a class='pill' href='m5-cfg-distill-kontext.html'>M5 CFG·蒸馏·Kontext</a>
       <a class='pill' href='m6-frontier-2026.html'>M6 2026前沿·自测</a>
+      <a class='pill special' href='m7-vae-dit-special.html'>🔥 M7 高倍VAE·DiT对齐</a>
       </div>
     </div>
   </header>
@@ -182,14 +353,16 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
         <li><a href='#axial-rope'><span class='n'>4.3</span>空间几何底座</a></li>
       </ol>
       <div class="mod-box">
-        <div class="mt">全天模块切换</div>
+        <div class="mt">全站模块直达</div>
         <a class='' href='index.html'>• 总控台 &amp; 3D 机器</a>
+        <a class='' href='m0-math-foundations.html'>• M0 必会数理地基</a>
         <a class='' href='m1-data-vae.html'>• M1 数据·VAE·切块</a>
         <a class='' href='m2-ddpm-rf.html'>• M2 流匹配·TimeShift</a>
         <a class='' href='m3-minrf.html'>• M3 minRF 源码</a>
         <a class='cur' href='m4-flux-mmdit.html'>• M4 FLUX·MMDiT</a>
         <a class='' href='m5-cfg-distill-kontext.html'>• M5 CFG·蒸馏·Kontext</a>
         <a class='' href='m6-frontier-2026.html'>• M6 2026前沿·自测</a>
+        <a class='' href='m7-vae-dit-special.html'>• 🔥 M7 高倍VAE·DiT对齐</a>
       </div>
     </nav>
 
@@ -210,32 +383,59 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
       
 <div class="code-walk">
   <div class="code-hdr">
-    <span class="path">📄 black-forest-labs/flux · src/flux/model.py</span>
-    <span class="lines">Lines 34–120 (Flux 主模型完整定义与 forward 张量流) + util.py:L303–317 (FLUX.1-dev 12B 超参)</span>
+    <div class="code-tab-left">
+      <span class="mac-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="vscode-tab"><span class="py-ico">PY</span><span>black-forest-labs/flux · src/flux/model.py</span></span>
+    </div>
+    <div class="code-hdr-right">
+      <span class="lines">Lines 34–120 (Flux 主模型完整定义与 forward 张量流) + util.py:L303–317 (FLUX.1-dev 12B 超参)</span>
+      <button type="button" class="copy-code-btn" data-copy="def __init__(self, params: FluxParams):              # dev配置: hidden=3072, heads=24, head_dim=128
+    self.pe_embedder = EmbedND(dim=128, theta=10000, axes_dim=[16, 56, 56])
+    self.img_in = nn.Linear(64, 3072, bias=True)     # 2x2x16=64 -&gt; 3072
+    self.time_in = MLPEmbedder(in_dim=256, hidden_dim=3072)
+    self.vector_in = MLPEmbedder(768, 3072)          # CLIP-L 768 -&gt; 3072
+    self.guidance_in = MLPEmbedder(256, 3072) if params.guidance_embed else nn.Identity()
+    self.txt_in = nn.Linear(4096, 3072)              # T5-XXL 4096 -&gt; 3072
+    self.double_blocks = nn.ModuleList([DoubleStreamBlock(...) for _ in range(19)])
+    self.single_blocks = nn.ModuleList([SingleStreamBlock(...) for _ in range(38)])
+    self.final_layer = LastLayer(3072, 1, 64)
+    img = self.img_in(img)                           # [B, 4096, 3072]
+    vec = self.time_in(timestep_embedding(timesteps, 256))
+    vec = vec + self.guidance_in(timestep_embedding(guidance, 256))
+    vec = vec + self.vector_in(y)                    # 三合一全局调制向量 vec: [B, 3072]
+    txt = self.txt_in(txt)                           # [B, 512, 3072]
+    ids = torch.cat((txt_ids, img_ids), dim=1)       # [B, 4608, 3]
+    pe = self.pe_embedder(ids)                       # 预计算全网络复数旋转矩阵
+    for block in self.double_blocks: img, txt = block(img=img, txt=txt, vec=vec, pe=pe)
+    img = torch.cat((txt, img), 1)                   # 合流! [B, 4608, 3072]
+    for block in self.single_blocks: img = block(img, vec=vec, pe=pe)
+    img = img[:, txt.shape[1] :, ...]                # 切掉前 512 个文本词元 -&gt; [B, 4096, 3072]
+    return self.final_layer(img, vec)                # 投影回速度场 [B, 4096, 64]">复制代码</button>
+    </div>
   </div>
   <div class="code-split">
-    <pre><code><span class='ln'>39</span>def __init__(self, params: FluxParams):              # dev配置: hidden=3072, heads=24, head_dim=128
-<span class='ln'>54</span>    self.pe_embedder = EmbedND(dim=128, theta=10000, axes_dim=[16, 56, 56])
-<span class='ln'>55</span>    self.img_in = nn.Linear(64, 3072, bias=True)     # 2x2x16=64 -&gt; 3072
-<span class='ln'>56</span>    self.time_in = MLPEmbedder(in_dim=256, hidden_dim=3072)
-<span class='ln'>57</span>    self.vector_in = MLPEmbedder(768, 3072)          # CLIP-L 768 -&gt; 3072
-<span class='ln'>58</span>    self.guidance_in = MLPEmbedder(256, 3072) if params.guidance_embed else nn.Identity()
-<span class='ln'>61</span>    self.txt_in = nn.Linear(4096, 3072)              # T5-XXL 4096 -&gt; 3072
-<span class='ln'>63</span>    self.double_blocks = nn.ModuleList([DoubleStreamBlock(...) for _ in range(19)])
-<span class='ln'>75</span>    self.single_blocks = nn.ModuleList([SingleStreamBlock(...) for _ in range(38)])
-<span class='ln'>82</span>    self.final_layer = LastLayer(3072, 1, 64)
-<span class='ln'>98</span>    img = self.img_in(img)                           # [B, 4096, 3072]
-<span class='ln'>99</span>    vec = self.time_in(timestep_embedding(timesteps, 256))
-<span class='ln'>103</span>    vec = vec + self.guidance_in(timestep_embedding(guidance, 256))
-<span class='ln'>104</span>    vec = vec + self.vector_in(y)                    # 三合一全局调制向量 vec: [B, 3072]
-<span class='ln'>105</span>    txt = self.txt_in(txt)                           # [B, 512, 3072]
-<span class='ln'>107</span>    ids = torch.cat((txt_ids, img_ids), dim=1)       # [B, 4608, 3]
-<span class='ln'>108</span>    pe = self.pe_embedder(ids)                       # 预计算全网络复数旋转矩阵
-<span class='ln'>110</span>    for block in self.double_blocks: img, txt = block(img=img, txt=txt, vec=vec, pe=pe)
-<span class='ln'>113</span>    img = torch.cat((txt, img), 1)                   # 合流! [B, 4608, 3072]
-<span class='ln'>114</span>    for block in self.single_blocks: img = block(img, vec=vec, pe=pe)
-<span class='ln'>116</span>    img = img[:, txt.shape[1] :, ...]                # 切掉前 512 个文本词元 -&gt; [B, 4096, 3072]
-<span class='ln'>118</span>    return self.final_layer(img, vec)                # 投影回速度场 [B, 4096, 64]</code></pre>
+    <pre class="od-editor"><code><div class='od-line'><span class='ln'>39</span><span class='lc'><span class='od-kw'>def</span> <span class='od-fn'>__init__</span><span class='od-br1'>(</span><span class='od-self'>self</span>, params: <span class='od-cls'>FluxParams</span><span class='od-br1'>)</span>:              <span class='od-cm'># dev配置: hidden=3072, heads=24, head_dim=128</span></span></div>
+<div class='od-line'><span class='ln'>54</span><span class='lc'>    <span class='od-self'>self</span>.<span class='od-prop'>pe_embedder</span> <span class='od-op'>=</span> <span class='od-cls'>EmbedND</span><span class='od-br1'>(</span><span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-num'>128</span>, <span class='od-arg'>theta</span><span class='od-op'>=</span><span class='od-num'>10000</span>, <span class='od-arg'>axes_dim</span><span class='od-op'>=</span><span class='od-br2'>[</span><span class='od-num'>16</span>, <span class='od-num'>56</span>, <span class='od-num'>56</span><span class='od-br2'>]</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>55</span><span class='lc'>    <span class='od-self'>self</span>.<span class='od-prop'>img_in</span> <span class='od-op'>=</span> <span class='od-cls'>nn</span>.<span class='od-cls'>Linear</span><span class='od-br1'>(</span><span class='od-num'>64</span>, <span class='od-num'>3072</span>, <span class='od-arg'>bias</span><span class='od-op'>=</span><span class='od-num'>True</span><span class='od-br1'>)</span>     <span class='od-cm'># 2x2x16=64 -&gt; 3072</span></span></div>
+<div class='od-line'><span class='ln'>56</span><span class='lc'>    <span class='od-self'>self</span>.<span class='od-prop'>time_in</span> <span class='od-op'>=</span> <span class='od-cls'>MLPEmbedder</span><span class='od-br1'>(</span><span class='od-arg'>in_dim</span><span class='od-op'>=</span><span class='od-num'>256</span>, <span class='od-arg'>hidden_dim</span><span class='od-op'>=</span><span class='od-num'>3072</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>57</span><span class='lc'>    <span class='od-self'>self</span>.<span class='od-prop'>vector_in</span> <span class='od-op'>=</span> <span class='od-cls'>MLPEmbedder</span><span class='od-br1'>(</span><span class='od-num'>768</span>, <span class='od-num'>3072</span><span class='od-br1'>)</span>          <span class='od-cm'># CLIP-L 768 -&gt; 3072</span></span></div>
+<div class='od-line'><span class='ln'>58</span><span class='lc'>    <span class='od-self'>self</span>.<span class='od-prop'>guidance_in</span> <span class='od-op'>=</span> <span class='od-cls'>MLPEmbedder</span><span class='od-br1'>(</span><span class='od-num'>256</span>, <span class='od-num'>3072</span><span class='od-br1'>)</span> <span class='od-kw'>if</span> params.<span class='od-prop'>guidance_embed</span> <span class='od-kw'>else</span> <span class='od-cls'>nn</span>.<span class='od-cls'>Identity</span><span class='od-br1'>(</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>61</span><span class='lc'>    <span class='od-self'>self</span>.<span class='od-prop'>txt_in</span> <span class='od-op'>=</span> <span class='od-cls'>nn</span>.<span class='od-cls'>Linear</span><span class='od-br1'>(</span><span class='od-num'>4096</span>, <span class='od-num'>3072</span><span class='od-br1'>)</span>              <span class='od-cm'># T5-XXL 4096 -&gt; 3072</span></span></div>
+<div class='od-line'><span class='ln'>63</span><span class='lc'>    <span class='od-self'>self</span>.<span class='od-prop'>double_blocks</span> <span class='od-op'>=</span> <span class='od-cls'>nn</span>.<span class='od-cls'>ModuleList</span><span class='od-br1'>(</span><span class='od-br2'>[</span><span class='od-cls'>DoubleStreamBlock</span><span class='od-br3'>(</span>...<span class='od-br3'>)</span> <span class='od-kw'>for</span> _ <span class='od-kw'>in</span> <span class='od-fn'>range</span><span class='od-br3'>(</span><span class='od-num'>19</span><span class='od-br3'>)</span><span class='od-br2'>]</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>75</span><span class='lc'>    <span class='od-self'>self</span>.<span class='od-prop'>single_blocks</span> <span class='od-op'>=</span> <span class='od-cls'>nn</span>.<span class='od-cls'>ModuleList</span><span class='od-br1'>(</span><span class='od-br2'>[</span><span class='od-cls'>SingleStreamBlock</span><span class='od-br3'>(</span>...<span class='od-br3'>)</span> <span class='od-kw'>for</span> _ <span class='od-kw'>in</span> <span class='od-fn'>range</span><span class='od-br3'>(</span><span class='od-num'>38</span><span class='od-br3'>)</span><span class='od-br2'>]</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>82</span><span class='lc'>    <span class='od-self'>self</span>.<span class='od-prop'>final_layer</span> <span class='od-op'>=</span> <span class='od-cls'>LastLayer</span><span class='od-br1'>(</span><span class='od-num'>3072</span>, <span class='od-num'>1</span>, <span class='od-num'>64</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>98</span><span class='lc'>    img <span class='od-op'>=</span> <span class='od-self'>self</span>.<span class='od-fn'>img_in</span><span class='od-br1'>(</span>img<span class='od-br1'>)</span>                           <span class='od-cm'># [B, 4096, 3072]</span></span></div>
+<div class='od-line'><span class='ln'>99</span><span class='lc'>    vec <span class='od-op'>=</span> <span class='od-self'>self</span>.<span class='od-fn'>time_in</span><span class='od-br1'>(</span><span class='od-fn'>timestep_embedding</span><span class='od-br2'>(</span>timesteps, <span class='od-num'>256</span><span class='od-br2'>)</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>103</span><span class='lc'>    vec <span class='od-op'>=</span> vec <span class='od-op'>+</span> <span class='od-self'>self</span>.<span class='od-fn'>guidance_in</span><span class='od-br1'>(</span><span class='od-fn'>timestep_embedding</span><span class='od-br2'>(</span>guidance, <span class='od-num'>256</span><span class='od-br2'>)</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>104</span><span class='lc'>    vec <span class='od-op'>=</span> vec <span class='od-op'>+</span> <span class='od-self'>self</span>.<span class='od-fn'>vector_in</span><span class='od-br1'>(</span>y<span class='od-br1'>)</span>                    <span class='od-cm'># 三合一全局调制向量 vec: [B, 3072]</span></span></div>
+<div class='od-line'><span class='ln'>105</span><span class='lc'>    txt <span class='od-op'>=</span> <span class='od-self'>self</span>.<span class='od-fn'>txt_in</span><span class='od-br1'>(</span>txt<span class='od-br1'>)</span>                           <span class='od-cm'># [B, 512, 3072]</span></span></div>
+<div class='od-line'><span class='ln'>107</span><span class='lc'>    ids <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>cat</span><span class='od-br1'>(</span><span class='od-br2'>(</span>txt_ids, img_ids<span class='od-br2'>)</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-num'>1</span><span class='od-br1'>)</span>       <span class='od-cm'># [B, 4608, 3]</span></span></div>
+<div class='od-line'><span class='ln'>108</span><span class='lc'>    pe <span class='od-op'>=</span> <span class='od-self'>self</span>.<span class='od-fn'>pe_embedder</span><span class='od-br1'>(</span>ids<span class='od-br1'>)</span>                       <span class='od-cm'># 预计算全网络复数旋转矩阵</span></span></div>
+<div class='od-line'><span class='ln'>110</span><span class='lc'>    <span class='od-kw'>for</span> block <span class='od-kw'>in</span> <span class='od-self'>self</span>.<span class='od-prop'>double_blocks</span>: img, txt <span class='od-op'>=</span> <span class='od-fn'>block</span><span class='od-br1'>(</span><span class='od-arg'>img</span><span class='od-op'>=</span>img, <span class='od-arg'>txt</span><span class='od-op'>=</span>txt, <span class='od-arg'>vec</span><span class='od-op'>=</span>vec, <span class='od-arg'>pe</span><span class='od-op'>=</span>pe<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>113</span><span class='lc'>    img <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>cat</span><span class='od-br1'>(</span><span class='od-br2'>(</span>txt, img<span class='od-br2'>)</span>, <span class='od-num'>1</span><span class='od-br1'>)</span>                   <span class='od-cm'># 合流! [B, 4608, 3072]</span></span></div>
+<div class='od-line'><span class='ln'>114</span><span class='lc'>    <span class='od-kw'>for</span> block <span class='od-kw'>in</span> <span class='od-self'>self</span>.<span class='od-prop'>single_blocks</span>: img <span class='od-op'>=</span> <span class='od-fn'>block</span><span class='od-br1'>(</span>img, <span class='od-arg'>vec</span><span class='od-op'>=</span>vec, <span class='od-arg'>pe</span><span class='od-op'>=</span>pe<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>116</span><span class='lc'>    img <span class='od-op'>=</span> img<span class='od-br1'>[</span>:, txt.<span class='od-prop'>shape</span><span class='od-br2'>[</span><span class='od-num'>1</span><span class='od-br2'>]</span> :, ...<span class='od-br1'>]</span>                <span class='od-cm'># 切掉前 512 个文本词元 -&gt; [B, 4096, 3072]</span></span></div>
+<div class='od-line'><span class='ln'>118</span><span class='lc'>    <span class='od-kw'>return</span> <span class='od-self'>self</span>.<span class='od-fn'>final_layer</span><span class='od-br1'>(</span>img, vec<span class='od-br1'>)</span>                <span class='od-cm'># 投影回速度场 [B, 4096, 64]</span></span></div></code></pre>
     <div class="ann">
       <h4>🔍 120 亿参数巨兽的主干居然只有 22 行 forward！</h4>
       <ul><li><b>全局控制信号 <code>vec</code> 是哪三股力量加出来的？（第 99–104 行）：</b>① 当前噪声时间步 <code>timesteps</code> 正弦编码；② 蒸馏引导系数 <code>guidance</code> 正弦编码；③ CLIP-L 池化语义向量 <code>y</code>。这三者在 <code>3072</code> 维空间直接相加，化作贯穿全部 57 层的 <code>adaLN-Zero</code> 指挥棒！</li><li><b>为什么是「19 层双流 + 38 层单流」混合排布？</b> SD3 全程用双流块（每层两套独立 QKV+MLP，参数膨胀一倍）；FLUX 发现经过前 19 层双流交互后，文本和图像 Token 已经被拉进同一个语义子空间，后 38 层直接拼在一起共享一套单流权重，在相同显存预算下把网络深度推到了惊人的 <b>57 层</b>！</li></ul>
@@ -254,31 +454,57 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
 
 <div class="code-walk">
   <div class="code-hdr">
-    <span class="path">📄 black-forest-labs/flux · src/flux/modules/layers.py</span>
-    <span class="lines">Lines 158–191 (DoubleStreamBlock.forward) &amp; Lines 227–240 (SingleStreamBlock.forward)</span>
+    <div class="code-tab-left">
+      <span class="mac-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="vscode-tab"><span class="py-ico">PY</span><span>black-forest-labs/flux · src/flux/modules/layers.py</span></span>
+    </div>
+    <div class="code-hdr-right">
+      <span class="lines">Lines 158–191 (DoubleStreamBlock.forward) &amp; Lines 227–240 (SingleStreamBlock.forward)</span>
+      <button type="button" class="copy-code-btn" data-copy="# === DoubleStreamBlock.forward ===
+img_mod1, img_mod2 = self.img_mod(vec);  txt_mod1, txt_mod2 = self.txt_mod(vec)
+img_modulated = (1 + img_mod1.scale) * self.img_norm1(img) + img_mod1.shift
+img_q, img_k, img_v = rearrange(self.img_attn.qkv(img_modulated), &quot;B L (K H D) -&gt; K B H L D&quot;, K=3, H=24)
+img_q, img_k = self.img_attn.norm(img_q, img_k, img_v)       # RMSNorm QK-Norm!
+txt_modulated = (1 + txt_mod1.scale) * self.txt_norm1(txt) + txt_mod1.shift
+txt_q, txt_k, txt_v = rearrange(self.txt_attn.qkv(txt_modulated), &quot;B L (K H D) -&gt; K B H L D&quot;, K=3, H=24)
+txt_q, txt_k = self.txt_attn.norm(txt_q, txt_k, txt_v)
+q = torch.cat((txt_q, img_q), dim=2)                         # 序列维拼接: 512 + 4096 = 4608
+k = torch.cat((txt_k, img_k), dim=2);  v = torch.cat((txt_v, img_v), dim=2)
+attn = attention(q, k, v, pe=pe)                             # 统一施加 3D RoPE + FlashAttn
+txt_attn, img_attn = attn[:, : txt.shape[1]], attn[:, txt.shape[1] :]
+img = img + img_mod1.gate * self.img_attn.proj(img_attn)
+img = img + img_mod2.gate * self.img_mlp((1 + img_mod2.scale) * self.img_norm2(img) + img_mod2.shift)
+# === SingleStreamBlock.forward (PaLM 并行线性层) ===
+mod, _ = self.modulation(vec)
+x_mod = (1 + mod.scale) * self.pre_norm(x) + mod.shift
+qkv, mlp = torch.split(self.linear1(x_mod), [3 * 3072, 12288], dim=-1) # 一次 GEMM 算完 QKV 和 MLP!
+attn = attention(q, k, v, pe=pe)
+output = self.linear2(torch.cat((attn, self.mlp_act(mlp)), 2))
+return x + mod.gate * output">复制代码</button>
+    </div>
   </div>
   <div class="code-split">
-    <pre><code><span class='ln'>159</span># === DoubleStreamBlock.forward ===
-<span class='ln'>159</span>img_mod1, img_mod2 = self.img_mod(vec);  txt_mod1, txt_mod2 = self.txt_mod(vec)
-<span class='ln'>164</span>img_modulated = (1 + img_mod1.scale) * self.img_norm1(img) + img_mod1.shift
-<span class='ln'>166</span>img_q, img_k, img_v = rearrange(self.img_attn.qkv(img_modulated), &quot;B L (K H D) -&gt; K B H L D&quot;, K=3, H=24)
-<span class='ln'>167</span>img_q, img_k = self.img_attn.norm(img_q, img_k, img_v)       # RMSNorm QK-Norm!
-<span class='ln'>170</span>txt_modulated = (1 + txt_mod1.scale) * self.txt_norm1(txt) + txt_mod1.shift
-<span class='ln'>173</span>txt_q, txt_k, txt_v = rearrange(self.txt_attn.qkv(txt_modulated), &quot;B L (K H D) -&gt; K B H L D&quot;, K=3, H=24)
-<span class='ln'>174</span>txt_q, txt_k = self.txt_attn.norm(txt_q, txt_k, txt_v)
-<span class='ln'>177</span>q = torch.cat((txt_q, img_q), dim=2)                         # 序列维拼接: 512 + 4096 = 4608
-<span class='ln'>178</span>k = torch.cat((txt_k, img_k), dim=2);  v = torch.cat((txt_v, img_v), dim=2)
-<span class='ln'>181</span>attn = attention(q, k, v, pe=pe)                             # 统一施加 3D RoPE + FlashAttn
-<span class='ln'>182</span>txt_attn, img_attn = attn[:, : txt.shape[1]], attn[:, txt.shape[1] :]
-<span class='ln'>185</span>img = img + img_mod1.gate * self.img_attn.proj(img_attn)
-<span class='ln'>186</span>img = img + img_mod2.gate * self.img_mlp((1 + img_mod2.scale) * self.img_norm2(img) + img_mod2.shift)
-<span class='ln'>227</span># === SingleStreamBlock.forward (PaLM 并行线性层) ===
-<span class='ln'>228</span>mod, _ = self.modulation(vec)
-<span class='ln'>229</span>x_mod = (1 + mod.scale) * self.pre_norm(x) + mod.shift
-<span class='ln'>230</span>qkv, mlp = torch.split(self.linear1(x_mod), [3 * 3072, 12288], dim=-1) # 一次 GEMM 算完 QKV 和 MLP!
-<span class='ln'>236</span>attn = attention(q, k, v, pe=pe)
-<span class='ln'>238</span>output = self.linear2(torch.cat((attn, self.mlp_act(mlp)), 2))
-<span class='ln'>239</span>return x + mod.gate * output</code></pre>
+    <pre class="od-editor"><code><div class='od-line'><span class='ln'>159</span><span class='lc'><span class='od-cm'># === DoubleStreamBlock.forward ===</span></span></div>
+<div class='od-line'><span class='ln'>159</span><span class='lc'>img_mod1, img_mod2 <span class='od-op'>=</span> <span class='od-self'>self</span>.<span class='od-fn'>img_mod</span><span class='od-br1'>(</span>vec<span class='od-br1'>)</span>;  txt_mod1, txt_mod2 <span class='od-op'>=</span> <span class='od-self'>self</span>.<span class='od-fn'>txt_mod</span><span class='od-br1'>(</span>vec<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>164</span><span class='lc'>img_modulated <span class='od-op'>=</span> <span class='od-br1'>(</span><span class='od-num'>1</span> <span class='od-op'>+</span> img_mod1.<span class='od-prop'>scale</span><span class='od-br1'>)</span> <span class='od-op'>*</span> <span class='od-self'>self</span>.<span class='od-fn'>img_norm1</span><span class='od-br1'>(</span>img<span class='od-br1'>)</span> <span class='od-op'>+</span> img_mod1.<span class='od-prop'>shift</span></span></div>
+<div class='od-line'><span class='ln'>166</span><span class='lc'>img_q, img_k, img_v <span class='od-op'>=</span> <span class='od-fn'>rearrange</span><span class='od-br1'>(</span><span class='od-self'>self</span>.<span class='od-prop'>img_attn</span>.<span class='od-fn'>qkv</span><span class='od-br2'>(</span>img_modulated<span class='od-br2'>)</span>, <span class='od-str'>&quot;B L (K H D) -&gt; K B H L D&quot;</span>, <span class='od-arg'>K</span><span class='od-op'>=</span><span class='od-num'>3</span>, <span class='od-arg'>H</span><span class='od-op'>=</span><span class='od-num'>24</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>167</span><span class='lc'>img_q, img_k <span class='od-op'>=</span> <span class='od-self'>self</span>.<span class='od-prop'>img_attn</span>.<span class='od-fn'>norm</span><span class='od-br1'>(</span>img_q, img_k, img_v<span class='od-br1'>)</span>       <span class='od-cm'># RMSNorm QK-Norm!</span></span></div>
+<div class='od-line'><span class='ln'>170</span><span class='lc'>txt_modulated <span class='od-op'>=</span> <span class='od-br1'>(</span><span class='od-num'>1</span> <span class='od-op'>+</span> txt_mod1.<span class='od-prop'>scale</span><span class='od-br1'>)</span> <span class='od-op'>*</span> <span class='od-self'>self</span>.<span class='od-fn'>txt_norm1</span><span class='od-br1'>(</span>txt<span class='od-br1'>)</span> <span class='od-op'>+</span> txt_mod1.<span class='od-prop'>shift</span></span></div>
+<div class='od-line'><span class='ln'>173</span><span class='lc'>txt_q, txt_k, txt_v <span class='od-op'>=</span> <span class='od-fn'>rearrange</span><span class='od-br1'>(</span><span class='od-self'>self</span>.<span class='od-prop'>txt_attn</span>.<span class='od-fn'>qkv</span><span class='od-br2'>(</span>txt_modulated<span class='od-br2'>)</span>, <span class='od-str'>&quot;B L (K H D) -&gt; K B H L D&quot;</span>, <span class='od-arg'>K</span><span class='od-op'>=</span><span class='od-num'>3</span>, <span class='od-arg'>H</span><span class='od-op'>=</span><span class='od-num'>24</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>174</span><span class='lc'>txt_q, txt_k <span class='od-op'>=</span> <span class='od-self'>self</span>.<span class='od-prop'>txt_attn</span>.<span class='od-fn'>norm</span><span class='od-br1'>(</span>txt_q, txt_k, txt_v<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>177</span><span class='lc'>q <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>cat</span><span class='od-br1'>(</span><span class='od-br2'>(</span>txt_q, img_q<span class='od-br2'>)</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-num'>2</span><span class='od-br1'>)</span>                         <span class='od-cm'># 序列维拼接: 512 + 4096 = 4608</span></span></div>
+<div class='od-line'><span class='ln'>178</span><span class='lc'>k <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>cat</span><span class='od-br1'>(</span><span class='od-br2'>(</span>txt_k, img_k<span class='od-br2'>)</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-num'>2</span><span class='od-br1'>)</span>;  v <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>cat</span><span class='od-br1'>(</span><span class='od-br2'>(</span>txt_v, img_v<span class='od-br2'>)</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-num'>2</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>181</span><span class='lc'>attn <span class='od-op'>=</span> <span class='od-fn'>attention</span><span class='od-br1'>(</span>q, k, v, <span class='od-arg'>pe</span><span class='od-op'>=</span>pe<span class='od-br1'>)</span>                             <span class='od-cm'># 统一施加 3D RoPE + FlashAttn</span></span></div>
+<div class='od-line'><span class='ln'>182</span><span class='lc'>txt_attn, img_attn <span class='od-op'>=</span> attn<span class='od-br1'>[</span>:, : txt.<span class='od-prop'>shape</span><span class='od-br2'>[</span><span class='od-num'>1</span><span class='od-br2'>]</span><span class='od-br1'>]</span>, attn<span class='od-br1'>[</span>:, txt.<span class='od-prop'>shape</span><span class='od-br2'>[</span><span class='od-num'>1</span><span class='od-br2'>]</span> :<span class='od-br1'>]</span></span></div>
+<div class='od-line'><span class='ln'>185</span><span class='lc'>img <span class='od-op'>=</span> img <span class='od-op'>+</span> img_mod1.<span class='od-prop'>gate</span> <span class='od-op'>*</span> <span class='od-self'>self</span>.<span class='od-prop'>img_attn</span>.<span class='od-fn'>proj</span><span class='od-br1'>(</span>img_attn<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>186</span><span class='lc'>img <span class='od-op'>=</span> img <span class='od-op'>+</span> img_mod2.<span class='od-prop'>gate</span> <span class='od-op'>*</span> <span class='od-self'>self</span>.<span class='od-fn'>img_mlp</span><span class='od-br1'>(</span><span class='od-br2'>(</span><span class='od-num'>1</span> <span class='od-op'>+</span> img_mod2.<span class='od-prop'>scale</span><span class='od-br2'>)</span> <span class='od-op'>*</span> <span class='od-self'>self</span>.<span class='od-fn'>img_norm2</span><span class='od-br2'>(</span>img<span class='od-br2'>)</span> <span class='od-op'>+</span> img_mod2.<span class='od-prop'>shift</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>227</span><span class='lc'><span class='od-cm'># === SingleStreamBlock.forward (PaLM 并行线性层) ===</span></span></div>
+<div class='od-line'><span class='ln'>228</span><span class='lc'>mod, _ <span class='od-op'>=</span> <span class='od-self'>self</span>.<span class='od-fn'>modulation</span><span class='od-br1'>(</span>vec<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>229</span><span class='lc'>x_mod <span class='od-op'>=</span> <span class='od-br1'>(</span><span class='od-num'>1</span> <span class='od-op'>+</span> mod.<span class='od-prop'>scale</span><span class='od-br1'>)</span> <span class='od-op'>*</span> <span class='od-self'>self</span>.<span class='od-fn'>pre_norm</span><span class='od-br1'>(</span>x<span class='od-br1'>)</span> <span class='od-op'>+</span> mod.<span class='od-prop'>shift</span></span></div>
+<div class='od-line'><span class='ln'>230</span><span class='lc'>qkv, mlp <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>split</span><span class='od-br1'>(</span><span class='od-self'>self</span>.<span class='od-fn'>linear1</span><span class='od-br2'>(</span>x_mod<span class='od-br2'>)</span>, <span class='od-br2'>[</span><span class='od-num'>3</span> <span class='od-op'>*</span> <span class='od-num'>3072</span>, <span class='od-num'>12288</span><span class='od-br2'>]</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-op'>-</span><span class='od-num'>1</span><span class='od-br1'>)</span> <span class='od-cm'># 一次 GEMM 算完 QKV 和 MLP!</span></span></div>
+<div class='od-line'><span class='ln'>236</span><span class='lc'>attn <span class='od-op'>=</span> <span class='od-fn'>attention</span><span class='od-br1'>(</span>q, k, v, <span class='od-arg'>pe</span><span class='od-op'>=</span>pe<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>238</span><span class='lc'>output <span class='od-op'>=</span> <span class='od-self'>self</span>.<span class='od-fn'>linear2</span><span class='od-br1'>(</span><span class='od-cls'>torch</span>.<span class='od-fn'>cat</span><span class='od-br2'>(</span><span class='od-br3'>(</span>attn, <span class='od-self'>self</span>.<span class='od-fn'>mlp_act</span><span class='od-br1'>(</span>mlp<span class='od-br1'>)</span><span class='od-br3'>)</span>, <span class='od-num'>2</span><span class='od-br2'>)</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>239</span><span class='lc'><span class='od-kw'>return</span> x <span class='od-op'>+</span> mod.<span class='od-prop'>gate</span> <span class='od-op'>*</span> output</span></div></code></pre>
     <div class="ann">
       <h4>🔍 逐行对比 DoubleStreamBlock 与 SingleStreamBlock 的精妙差异</h4>
       <ul><li><b>看第 137 / 222 行的 <code>elementwise_affine=False</code>：</b>为什么所有的 LayerNorm 都关掉了自带的缩放偏置参数？因为紧接着下一行就会乘 <code>(1 + mod.scale)</code> 再加 <code>mod.shift</code>！自适应调制完全接管了仿射变换，省掉冗余参数。</li><li><b>看第 230–239 行的算子融合级设计：</b>传统 Transformer 是「先算 Attention 写回残差，再做一次 LayerNorm 算 MLP」（串行两次访存）；<code>SingleStreamBlock</code> 借鉴 ViT-22B / PaLM，把 <code>QKV (9216维)</code> 和 <code>MLP升维 (12288维)</code> 合并成一个 <code>3072 → 21504</code> 的超大矩阵乘 <code>self.linear1</code>，结尾再用 <code>self.linear2 (15360 → 3072)</code> 一次性合流乘 <code>mod.gate</code>，所以单流块参数仅需 <code>3</code> 组调制量（<code>multiplier=3</code>），双流块则需要 <code>6</code> 组！</li></ul>
@@ -385,24 +611,40 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
       
 <div class="code-walk">
   <div class="code-hdr">
-    <span class="path">📄 black-forest-labs/flux · src/flux/modules/layers.py &amp; src/flux/math.py</span>
-    <span class="lines">layers.py:L11–26 (EmbedND) + math.py:L15–30 (rope &amp; apply_rope)</span>
+    <div class="code-tab-left">
+      <span class="mac-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="vscode-tab"><span class="py-ico">PY</span><span>black-forest-labs/flux · src/flux/modules/layers.py &amp; src/flux/math.py</span></span>
+    </div>
+    <div class="code-hdr-right">
+      <span class="lines">layers.py:L11–26 (EmbedND) + math.py:L15–30 (rope &amp; apply_rope)</span>
+      <button type="button" class="copy-code-btn" data-copy="class EmbedND(nn.Module):  # axes_dim = [16, 56, 56], sum = 128 = head_dim
+    emb = torch.cat([rope(ids[..., i], self.axes_dim[i], self.theta) for i in range(3)], dim=-3)
+def rope(pos: Tensor, dim: int, theta: int) -&gt; Tensor:
+    scale = torch.arange(0, dim, 2, dtype=pos.dtype, device=pos.device) / dim
+    omega = 1.0 / (theta**scale)
+    out = torch.einsum(&quot;...n,d-&gt;...nd&quot;, pos, omega)
+    out = torch.stack([torch.cos(out), -torch.sin(out), torch.sin(out), torch.cos(out)], dim=-1)
+    return rearrange(out, &quot;b n d (i j) -&gt; b n d i j&quot;, i=2, j=2).float()
+def apply_rope(xq: Tensor, xk: Tensor, freqs_cis: Tensor):
+    xq_ = xq.float().reshape(*xq.shape[:-1], -1, 1, 2)  # 每两个相邻通道配成一个二维平面向量
+    xq_out = freqs_cis[..., 0] * xq_[..., 0] + freqs_cis[..., 1] * xq_[..., 1]">复制代码</button>
+    </div>
   </div>
   <div class="code-split">
-    <pre><code><span class='ln'>18</span>class EmbedND(nn.Module):  # axes_dim = [16, 56, 56], sum = 128 = head_dim
-<span class='ln'>20</span>    emb = torch.cat([rope(ids[..., i], self.axes_dim[i], self.theta) for i in range(3)], dim=-3)
-<span class='ln'>15</span>def rope(pos: Tensor, dim: int, theta: int) -&gt; Tensor:
-<span class='ln'>17</span>    scale = torch.arange(0, dim, 2, dtype=pos.dtype, device=pos.device) / dim
-<span class='ln'>18</span>    omega = 1.0 / (theta**scale)
-<span class='ln'>19</span>    out = torch.einsum(&quot;...n,d-&gt;...nd&quot;, pos, omega)
-<span class='ln'>20</span>    out = torch.stack([torch.cos(out), -torch.sin(out), torch.sin(out), torch.cos(out)], dim=-1)
-<span class='ln'>21</span>    return rearrange(out, &quot;b n d (i j) -&gt; b n d i j&quot;, i=2, j=2).float()
-<span class='ln'>25</span>def apply_rope(xq: Tensor, xk: Tensor, freqs_cis: Tensor):
-<span class='ln'>26</span>    xq_ = xq.float().reshape(*xq.shape[:-1], -1, 1, 2)  # 每两个相邻通道配成一个二维平面向量
-<span class='ln'>28</span>    xq_out = freqs_cis[..., 0] * xq_[..., 0] + freqs_cis[..., 1] * xq_[..., 1]</code></pre>
+    <pre class="od-editor"><code><div class='od-line'><span class='ln'>18</span><span class='lc'><span class='od-kw'>class</span> <span class='od-cls'>EmbedND</span><span class='od-br1'>(</span><span class='od-cls'>nn</span>.<span class='od-cls'>Module</span><span class='od-br1'>)</span>:  <span class='od-cm'># axes_dim = [16, 56, 56], sum = 128 = head_dim</span></span></div>
+<div class='od-line'><span class='ln'>20</span><span class='lc'>    emb <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>cat</span><span class='od-br1'>(</span><span class='od-br2'>[</span><span class='od-fn'>rope</span><span class='od-br3'>(</span>ids<span class='od-br1'>[</span>..., i<span class='od-br1'>]</span>, <span class='od-self'>self</span>.<span class='od-prop'>axes_dim</span><span class='od-br1'>[</span>i<span class='od-br1'>]</span>, <span class='od-self'>self</span>.<span class='od-prop'>theta</span><span class='od-br3'>)</span> <span class='od-kw'>for</span> i <span class='od-kw'>in</span> <span class='od-fn'>range</span><span class='od-br3'>(</span><span class='od-num'>3</span><span class='od-br3'>)</span><span class='od-br2'>]</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-op'>-</span><span class='od-num'>3</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>15</span><span class='lc'><span class='od-kw'>def</span> <span class='od-fn'>rope</span><span class='od-br1'>(</span>pos: <span class='od-cls'>Tensor</span>, dim: <span class='od-cls'>int</span>, theta: <span class='od-cls'>int</span><span class='od-br1'>)</span> <span class='od-op'>-&gt;</span> <span class='od-cls'>Tensor</span>:</span></div>
+<div class='od-line'><span class='ln'>17</span><span class='lc'>    scale <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>arange</span><span class='od-br1'>(</span><span class='od-num'>0</span>, dim, <span class='od-num'>2</span>, <span class='od-arg'>dtype</span><span class='od-op'>=</span>pos.<span class='od-prop'>dtype</span>, <span class='od-arg'>device</span><span class='od-op'>=</span>pos.<span class='od-prop'>device</span><span class='od-br1'>)</span> <span class='od-op'>/</span> dim</span></div>
+<div class='od-line'><span class='ln'>18</span><span class='lc'>    omega <span class='od-op'>=</span> <span class='od-num'>1.0</span> <span class='od-op'>/</span> <span class='od-br1'>(</span>theta<span class='od-op'>**</span>scale<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>19</span><span class='lc'>    out <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>einsum</span><span class='od-br1'>(</span><span class='od-str'>&quot;...n,d-&gt;...nd&quot;</span>, pos, omega<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>20</span><span class='lc'>    out <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>stack</span><span class='od-br1'>(</span><span class='od-br2'>[</span><span class='od-cls'>torch</span>.<span class='od-fn'>cos</span><span class='od-br3'>(</span>out<span class='od-br3'>)</span>, <span class='od-op'>-</span><span class='od-cls'>torch</span>.<span class='od-fn'>sin</span><span class='od-br3'>(</span>out<span class='od-br3'>)</span>, <span class='od-cls'>torch</span>.<span class='od-fn'>sin</span><span class='od-br3'>(</span>out<span class='od-br3'>)</span>, <span class='od-cls'>torch</span>.<span class='od-fn'>cos</span><span class='od-br3'>(</span>out<span class='od-br3'>)</span><span class='od-br2'>]</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-op'>-</span><span class='od-num'>1</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>21</span><span class='lc'>    <span class='od-kw'>return</span> <span class='od-fn'>rearrange</span><span class='od-br1'>(</span>out, <span class='od-str'>&quot;b n d (i j) -&gt; b n d i j&quot;</span>, <span class='od-arg'>i</span><span class='od-op'>=</span><span class='od-num'>2</span>, <span class='od-arg'>j</span><span class='od-op'>=</span><span class='od-num'>2</span><span class='od-br1'>)</span>.<span class='od-cls'>float</span><span class='od-br1'>(</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>25</span><span class='lc'><span class='od-kw'>def</span> <span class='od-fn'>apply_rope</span><span class='od-br1'>(</span>xq: <span class='od-cls'>Tensor</span>, xk: <span class='od-cls'>Tensor</span>, freqs_cis: <span class='od-cls'>Tensor</span><span class='od-br1'>)</span>:</span></div>
+<div class='od-line'><span class='ln'>26</span><span class='lc'>    xq_ <span class='od-op'>=</span> xq.<span class='od-cls'>float</span><span class='od-br1'>(</span><span class='od-br1'>)</span>.<span class='od-fn'>reshape</span><span class='od-br1'>(</span><span class='od-op'>*</span>xq.<span class='od-prop'>shape</span><span class='od-br2'>[</span>:<span class='od-op'>-</span><span class='od-num'>1</span><span class='od-br2'>]</span>, <span class='od-op'>-</span><span class='od-num'>1</span>, <span class='od-num'>1</span>, <span class='od-num'>2</span><span class='od-br1'>)</span>  <span class='od-cm'># 每两个相邻通道配成一个二维平面向量</span></span></div>
+<div class='od-line'><span class='ln'>28</span><span class='lc'>    xq_out <span class='od-op'>=</span> freqs_cis<span class='od-br1'>[</span>..., <span class='od-num'>0</span><span class='od-br1'>]</span> <span class='od-op'>*</span> xq_<span class='od-br1'>[</span>..., <span class='od-num'>0</span><span class='od-br1'>]</span> <span class='od-op'>+</span> freqs_cis<span class='od-br1'>[</span>..., <span class='od-num'>1</span><span class='od-br1'>]</span> <span class='od-op'>*</span> xq_<span class='od-br1'>[</span>..., <span class='od-num'>1</span><span class='od-br1'>]</span></span></div></code></pre>
     <div class="ann">
       <h4>🔍 为什么 3D 轴向 RoPE 是支持任意宽高比与视频/图编扩展的神来之笔？</h4>
-      <ul><li><b>告别绝对位置编码插值（对比 <code>minRF/advanced/mmdit.py:L404 extend_pe</code>）：</b>传统 ViT 学死一张 <code>[1, 1024, D]</code> 位置表，换个长宽比（如 16:9 竖屏）就得双线性插值，极易拉变形。FLUX 把每个注意力头的 <code>128</code> 维切成三段：<code>16 + 56 + 56 = 128</code>！</li><li><b>三段各司其职：</b>前 <code>16</code> 维编码<b>第 0 轴（时间帧 / 参考图序号 <code>t</code>）</b>，中间 <code>56</code> 维编码<b>高度行号 <code>h</code></b>，最后 <code>56</code> 维编码<b>宽度列号 <code>w</code></b>。每两维构成一个 <code>2×2</code> 旋转矩阵 <code>[[cosθ, -sinθ], [sinθ, cosθ]]</code>（必须转 <code>float32</code> 计算防相位精度丢失！）。</li><li><b>伏笔：</b>平时文生图第 0 轴全是 <code>0</code>，看似浪费了 16 维？翻到下一页模块 5 看 <code>FLUX.1 Kontext</code>——只把参考原图的第 0 轴改成 <code>1</code>，这 16 维瞬间把单图生成模型变成了世界顶级的上下文改图模型！</li></ul>
+      <ul><li><b>传统 ViT 绝对位置编码瓶颈：</b>传统 ViT 学死一张 $[1, 1024, D]$ 位置表，换个长宽比（如 16:9 竖屏）就得做二维插值。FLUX 把每个注意力头的 $d_{\mathrm{head}}=128$ 维切成三段：$16 + 56 + 56 = 128$！</li><li><b>三段二维正交旋转矩阵：</b>前 $16$ 维编码<b>第 0 轴（时间帧 / 参考图序号 $t$）</b>，中间 $56$ 维编码<b>高度行号 $h$</b>，最后 $56$ 维编码<b>宽度列号 $w$</b>。每两维乘二阶正交旋转矩阵 $R(\theta_{p,k}) = \begin{pmatrix}\cos\theta_{p,k} & -\sin\theta_{p,k}\\ \sin\theta_{p,k} & \cos\theta_{p,k}\end{pmatrix}$（必须转 <code>float32</code> 计算防相位精度丢失），点积满足 $(R(\theta_m)q)^\top (R(\theta_n)k) = q^\top R(\theta_{n-m}) k$！</li><li><b>伏笔：</b>平时文生图第 0 轴全是 $0$，看似浪费了 16 维？翻到下一页模块 5 看 <code>FLUX.1 Kontext</code>——只把参考原图的第 0 轴改成 $1$，这 16 维瞬间把单图生成模型变成了世界顶级的上下文改图模型！</li></ul>
     </div>
   </div>
 </div>
@@ -416,8 +658,37 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
     </main>
   </div>
 
+  <script src="assets/katex/katex.min.js"></script>
+  <script src="assets/katex/auto-render.min.js"></script>
   <script>
+window.typesetMath = (rootEl) => {
+  if (typeof window.renderMathInElement !== 'function') return;
+  window.renderMathInElement(rootEl || document.body, {
+    delimiters: [
+      { left: '$$', right: '$$', display: true },
+      { left: '$', right: '$', display: false }
+    ],
+    ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+    throwOnError: false
+  });
+};
+
 document.addEventListener('DOMContentLoaded', () => {
+  window.typesetMath(document.body);
+
+  // Copy code button in One Dark Pro Darker header
+  document.querySelectorAll('.copy-code-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy || '');
+        const old = btn.textContent;
+        btn.textContent = '✓ 已复制';
+        btn.style.color = '#98c379';
+        setTimeout(() => { btn.textContent = old; btn.style.color = ''; }, 1400);
+      } catch (_) {}
+    });
+  });
+
   // Scrollspy for sticky TOC
   const links = [...document.querySelectorAll('nav.toc ol a')];
   const secs = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
@@ -446,7 +717,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateProgressBanner(){
     const el = document.getElementById('day-prog-txt');
     if (!el) return;
-    const keys = ['m0','m1','m2','m3','m4','m5','m6'];
+    const keys = ['m0','m_math','m1','m2','m3','m4','m5','m6','m7'];
     const done = keys.filter(k => localStorage.getItem('t2i_1day_' + k) === '1').length;
     el.textContent = `今日通关进度：${done} / ${keys.length}`;
   }

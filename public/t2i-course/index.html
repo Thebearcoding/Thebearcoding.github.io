@@ -3,14 +3,192 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>现代文生图模型一日速通：Rectified Flow × MMDiT × 源码拆解与 2026 前沿报告 · athebear</title>
+  <title>现代文生图模型一日速通：数理地基 × Rectified Flow × MMDiT 源码 × 高压缩 VAE 对齐 · athebear</title>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
   <style>
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+}
+
+/* VS Code One Dark Pro Darker Code Walkthrough Card */
+.code-walk {
+  border: 1.5px solid #181a1f;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 4px 4px 0 var(--ink);
+  margin: 18px 0;
+  background: var(--paper);
+}
+.code-hdr {
+  background: #1e2227;
+  color: #9da5b4;
+  padding: 0 14px 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #181a1f;
+  font-family: "JetBrains Mono", var(--mono);
+  font-size: 12.2px;
+}
+.code-tab-left {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.mac-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 10px 14px;
+  background: #181a1f;
+  border-right: 1px solid #14161a;
+}
+.mac-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.mac-dots i:nth-child(1) { background: #ff5f56; }
+.mac-dots i:nth-child(2) { background: #ffbd2e; }
+.mac-dots i:nth-child(3) { background: #27c93f; }
+.vscode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 15px;
+  background: #23272e;
+  color: #dcdcdc;
+  border-top: 2px solid #528bff;
+  border-right: 1px solid #181a1f;
+  font-weight: 600;
+  word-break: break-all;
+}
+.vscode-tab .py-ico {
+  color: #61afef;
+  font-weight: 800;
+  font-size: 11px;
+  background: rgba(97, 175, 239, 0.14);
+  border: 1px solid rgba(97, 175, 239, 0.35);
+  border-radius: 4px;
+  padding: 0 5px;
+}
+.code-hdr-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  margin-left: auto;
+}
+.code-hdr .lines {
+  color: #7f848e;
+  font-size: 11.5px;
+}
+.copy-code-btn {
+  font-family: "JetBrains Mono", var(--mono);
+  font-size: 11.5px;
+  color: #abb2bf;
+  background: #2c313c;
+  border: 1px solid #3e4452;
+  border-radius: 6px;
+  padding: 2px 9px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.copy-code-btn:hover {
+  background: #3e4452;
+  color: #ffffff;
+}
+.code-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.code-split pre.od-editor {
+  margin: 0;
+  padding: 12px 0;
+  background: #23272e;
+  color: #abb2bf;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13.8px;
+  line-height: 1.68;
+  overflow-x: auto;
+  border-bottom: 1.5px solid var(--ink);
+  tab-size: 4;
+  -webkit-font-smoothing: antialiased;
+}
+.od-line {
+  display: flex;
+  padding: 0 18px 0 0;
+  min-width: max-content;
+}
+.od-line:hover {
+  background: #2c313c;
+}
+.od-line:hover .ln {
+  color: #abb2bf;
+}
+.ln {
+  color: #495162;
+  user-select: none;
+  display: inline-block;
+  width: 48px;
+  flex-shrink: 0;
+  text-align: right;
+  padding-right: 14px;
+  margin-right: 6px;
+  font-size: 12.2px;
+  border-right: 1px solid #2c313a;
+}
+.lc {
+  white-space: pre;
+}
+
+/* Exact One Dark Pro Darker Token Colors */
+.od-kw   { color: #c678dd; font-weight: 500; }          /* purple: def, class, return, if, for... */
+.od-fn   { color: #61afef; }                            /* blue: function & method names/calls */
+.od-cls  { color: #e5c07b; }                            /* warm gold: classes & type hints */
+.od-self { color: #e5c07b; font-style: italic; }        /* self / cls */
+.od-str  { color: #98c379; }                            /* green: strings */
+.od-num  { color: #d19a66; }                            /* orange: numbers, True/False/None */
+.od-arg  { color: #d19a66; font-style: italic; }        /* orange: keyword parameter names */
+.od-prop { color: #e06c75; }                            /* red: object attributes .weight / .scale_factor */
+.od-dec  { color: #61afef; font-style: italic; }        /* decorator @torch.no_grad */
+.od-op   { color: #56b6c2; }                            /* cyan: operators +, -, *, ->, == */
+.od-cm   { color: #7f848e; font-style: italic; }        /* slate grey italic: comments */
+.od-br1  { color: #d19a66; }                            /* rainbow bracket depth 1 */
+.od-br2  { color: #c678dd; }                            /* rainbow bracket depth 2 */
+.od-br3  { color: #56b6c2; }                            /* rainbow bracket depth 3 */
+
+.code-split .ann {
+  padding: 15px 20px;
+  font-size: 14.6px;
+  background: var(--paper);
+}
+.code-split .ann h4 {
+  margin: 0 0 9px;
+  font-size: 15.2px;
+}
+.code-split .ann ul {
+  margin: 0;
+  padding-left: 1.25em;
+}
+.code-split .ann li {
+  margin: 0.42em 0;
+}
+
 :root{
   --bg:#f2efe7; --paper:#fbf9f3; --ink:#231e16; --mute:#756d5f; --line:#ddd6c8;
   --mus:#f4b829; --tom:#ef6a4c; --mint:#93d3b0; --cob:#76a0e2; --blu:#f3a6bb;
-  --code-bg:#1e2220; --code-fg:#f3efe4;
+  --code-bg:#23272e; --code-fg:#abb2bf;
   --sans:"PingFang SC","Noto Sans SC","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,sans-serif;
-  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
@@ -75,23 +253,14 @@ h4{font-size:15.8px;margin:14px 0 6px}
 .note.mint{border-left-color:var(--mint);background:rgba(147,211,176,.22)}
 .note.warn{border-left-color:var(--tom);background:rgba(239,106,76,.13)}
 .note.cob{border-left-color:var(--cob);background:rgba(118,160,226,.15)}
-.eq{font-family:var(--mono);font-size:14.2px;background:#f5f1e4;border:1.5px dashed var(--ink);border-radius:9px;padding:11px 15px;margin:11px 0;overflow-x:auto;line-height:1.85}
+.eq{font-family:var(--sans);font-size:15px;background:#f8f4e8;border:1.5px solid var(--ink);border-left:5px solid var(--mus);border-radius:10px;padding:13px 18px;margin:12px 0;overflow-x:auto;line-height:1.9}
+.eq .katex-display{margin:.35em 0 !important}
+.katex{font-size:1.05em !important}
 .hl{background:linear-gradient(transparent 58%,rgba(244,184,41,.52) 58%);padding:0 2px}
 .muted{color:var(--mute)} .small{font-size:13.8px}
-
-/* Annotated Source Code Block */
-.code-walk{border:1.5px solid var(--ink);border-radius:12px;overflow:hidden;box-shadow:3px 3px 0 var(--ink);margin:16px 0;background:var(--paper)}
-.code-hdr{background:var(--ink);color:var(--bg);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:12.5px}
-.code-hdr .path{color:var(--mus);font-weight:700}
-.code-hdr .lines{color:#cfc8b8;font-size:11.8px}
-.code-split{display:grid;grid-template-columns:minmax(0,1fr)}
-.code-split pre{margin:0;padding:14px 18px;background:var(--code-bg);color:var(--code-fg);font:13px/1.66 var(--mono);overflow-x:auto;border-bottom:1.5px solid var(--ink)}
-.code-split .ann{padding:14px 18px;font-size:14.5px;background:var(--paper)}
-.code-split .ann h4{margin:0 0 8px;font-size:14.8px;font-family:var(--mono)}
-.code-split .ann ul{margin:0;padding-left:1.2em}
-.code-split .ann li{margin:.35em 0}
-.ln{color:#7c827d;user-select:none;display:inline-block;width:32px;text-align:right;margin-right:10px;font-size:11.5px}
-.kw{color:#ff9e7d;font-weight:600} .cm{color:#8fa194;font-style:italic} .fn{color:#8ad4ff} .st{color:#b5e8a4} .nu{color:#f7cb66}
+a.pill.special{background:#ef6a4c;color:#fff}
+a.pill.special:hover{background:#d95538;color:#fff}
+a.pill.special.active{background:var(--ink);color:var(--mus)}
 
 /* Tables */
 .tblwrap{border:1.5px solid var(--ink);border-radius:12px;overflow-x:auto;box-shadow:3px 3px 0 var(--ink);margin:14px 0;background:var(--paper)}
@@ -159,16 +328,18 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
     <div class="topbar-in">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <a class="pill" href="https://athebear.com/teaching/" style="background:#ebe5d6">← 教学主页</a>
-        <b>文生图一日速通 (Flow × MMDiT)</b>
+        <b>文生图一日速通 (Flow × MMDiT × 高倍VAE对齐)</b>
       </div>
       <div class="nav-pills">
         <a class='pill active' href='index.html'>总控台 &amp; 3D 机器</a>
+      <a class='pill' href='m0-math-foundations.html'>M0 必会数理地基</a>
       <a class='pill' href='m1-data-vae.html'>M1 数据·VAE·切块</a>
       <a class='pill' href='m2-ddpm-rf.html'>M2 流匹配·TimeShift</a>
       <a class='pill' href='m3-minrf.html'>M3 minRF 源码</a>
       <a class='pill' href='m4-flux-mmdit.html'>M4 FLUX·MMDiT</a>
       <a class='pill' href='m5-cfg-distill-kontext.html'>M5 CFG·蒸馏·Kontext</a>
       <a class='pill' href='m6-frontier-2026.html'>M6 2026前沿·自测</a>
+      <a class='pill special' href='m7-vae-dit-special.html'>🔥 M7 高倍VAE·DiT对齐</a>
       </div>
     </div>
   </header>
@@ -182,22 +353,24 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
         <li><a href='#schedule'><span class='n'>03</span>一日速通作战时刻表（8 小时高密度通关清单，勾选自动保存）</a></li>
       </ol>
       <div class="mod-box">
-        <div class="mt">全天模块切换</div>
+        <div class="mt">全站模块直达</div>
         <a class='cur' href='index.html'>• 总控台 &amp; 3D 机器</a>
+        <a class='' href='m0-math-foundations.html'>• M0 必会数理地基</a>
         <a class='' href='m1-data-vae.html'>• M1 数据·VAE·切块</a>
         <a class='' href='m2-ddpm-rf.html'>• M2 流匹配·TimeShift</a>
         <a class='' href='m3-minrf.html'>• M3 minRF 源码</a>
         <a class='' href='m4-flux-mmdit.html'>• M4 FLUX·MMDiT</a>
         <a class='' href='m5-cfg-distill-kontext.html'>• M5 CFG·蒸馏·Kontext</a>
         <a class='' href='m6-frontier-2026.html'>• M6 2026前沿·自测</a>
+        <a class='' href='m7-vae-dit-special.html'>• 🔥 M7 高倍VAE·DiT对齐</a>
       </div>
     </nav>
 
     <main>
       <div class="hero">
-        <div class="kicker"><span>1-DAY INTENSIVE COURSE · COLORFIGURES 3D × MINRF (280行) × FLUX (450行) × 2026 FRONTIER</span></div>
-        <h1>现代文生图模型一日速通：Rectified Flow × MMDiT × 源码拆解与 2026 前沿报告</h1>
-        <div class="lead-box">现代文生图早已跨过 2022 年「U-Net + DDPM 弯道预测噪声」的旧时代，全面收敛到 <b>「16/32 通道 VAE + 2×2 Patchify + Rectified Flow 直线流匹配 + MMDiT 多模态联合注意力 + VLM/RLHF 后训练」</b>。本教程用一台可 360° 旋转透视的 <b>3D 物理流匹配合成机</b>建立全局直觉，再带你逐行啃透 <code>cloneofsimo/minRF</code> 与 <code>black-forest-labs/flux</code> 两大黄金开源仓库、亲看真实数据集元图与潜空间演变，一天之内真正摸透文生图底层代码与最新技术报告。</div>
+        <div class="kicker"><span>1-DAY INTENSIVE COURSE · ONE DARK PRO DARKER × KATEX MATH × MINRF &amp; FLUX × 2026 VAE–DIT ALIGNMENT</span></div>
+        <h1>现代文生图模型一日速通：数理地基 × Rectified Flow × MMDiT 源码 × 高压缩 VAE 对齐</h1>
+        <div class="lead-box">现代文生图早已跨过 2022 年「U-Net + DDPM 弯道预测噪声」的旧时代，全面收敛到 <b>「高压缩语义对齐 VAE ($f16/f32/f64$) + Rectified Flow 直线流匹配 + MMDiT 多模态联合注意力 + VLM/GRPO 后训练」</b>。全站现已升级为你的 <b>VS Code One Dark Pro Darker + JetBrains Mono 语法高亮主题</b>与<b>全可视化 KaTeX 数学公式</b>，并特别新增了<b>「M0 最小必会数理地基」</b>与<b>「🔥 入职特辑：高压缩比 VAE 训练与 VAE–DiT 联合对齐全解」</b>！<div style='display:flex;gap:10px;flex-wrap:wrap;margin-top:12px'><a class='pill special' href='m7-vae-dit-special.html'>🔥 直达入职重点：高压缩比 VAE 训练 &amp; VAE–DiT 整体对齐 →</a><a class='pill home' href='m0-math-foundations.html'>📐 先补最小必会数理地基（7 大核心定理与公式）→</a></div></div>
       </div>
 
       
@@ -239,56 +412,56 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
       <tr>
         <td><b>PROMPT CARD &amp; CLIP+T5 ENC</b><br><span class="muted small">左侧双塔读卡座</span></td>
         <td>插入提示词卡片，分出两股信号：黄色全局调制管 + 蓝色序列排线</td>
-        <td>池化全局向量 <code>y∈R^768</code> + 稠密词元序列 <code>txt∈R^(512×4096)</code></td>
+        <td>池化全局向量 $y \in \mathbb{R}^{768}$ + 稠密词元序列 $\mathrm{txt} \in \mathbb{R}^{512 \times 4096}$</td>
         <td><code>dit.py:L47</code> <code>LabelEmbedder</code><br><code>main_t2i.py:L688</code> <code>t5_col</code></td>
         <td><code>modules/conditioner.py:L5</code> <code>HFEmbedder</code><br><code>sampling.py:L52-59</code> <code>t5() / clip()</code></td>
       </tr>
       <tr>
         <td><b>NOISE z1 N(0,I)</b><br><span class="muted small">机顶玻璃颗粒漏斗</span></td>
-        <td>在 <code>t=1.00</code> 向腔体注入标准高斯彩色噪点</td>
-        <td>采样源分布 <code>z_1 ~ N(0, I)</code>，形状 <code>[B, 16, H/8, W/8]</code></td>
+        <td>在 $t=1.00$ 向腔体注入标准高斯彩色噪点</td>
+        <td>采样源分布 $z_1 \sim \mathcal{N}(0, I)$，形状 $[B, 16, H/8, W/8]$</td>
         <td><code>rf.py:L20</code> <code>torch.randn_like(x)</code><br><code>rf.py:L137</code> <code>init_noise</code></td>
         <td><code>sampling.py:L17-33</code> <code>get_noise()</code></td>
       </tr>
       <tr>
         <td><b>2x2 PATCHIFY &amp; 3D RoPE</b><br><span class="muted small">黄色切块格与三枚黄铜环</span></td>
-        <td>把 <code>2×2</code> 相邻潜像素打包成 1 个 Token，套上 3 轴相位旋转环</td>
-        <td><code>[B,16,2h,2w] → [B,hw,64]</code>；轴向旋转编码 <code>axes=[16,56,56]</code></td>
+        <td>把 $2\times 2$ 相邻潜像素打包成 1 个 Token，套上 3 轴相位旋转环</td>
+        <td>$[B,16,2h,2w] \to [B,hw,64]$；轴向旋转编码 $\text{axes}=[16,56,56]$</td>
         <td><code>dit.py:L292</code> <code>patchify()</code><br><code>dit.py:L101</code> <code>apply_rotary_emb</code></td>
         <td><code>sampling.py:L41</code> <code>rearrange ph=2 pw=2</code><br><code>math.py:L15-30</code> <code>rope / apply_rope</code></td>
       </tr>
       <tr>
         <td><b>adaLN-ZERO x6</b><br><span class="muted small">顶部黄色汇流排与 6 根顶杆</span></td>
-        <td>把时间步 <code>t</code>、引导强度 <code>g</code>、CLIP <code>y</code> 压成 6 组平移/缩放/门控阀门</td>
-        <td><code>(1 + scale)·LN(x) + shift</code>，残差乘零初始化 <code>gate</code></td>
+        <td>把时间步 $t$、引导强度 $g$、CLIP $y$ 压成 6 组平移/缩放/门控阀门</td>
+        <td>$(1 + \gamma)\cdot\mathrm{LN}(x) + \beta$，残差乘零初始化 $\alpha_{\mathrm{gate}}$</td>
         <td><code>dit.py:L183-199</code> <code>adaLN_modulation.chunk(6)</code></td>
         <td><code>modules/layers.py:L113-126</code> <code>Modulation</code></td>
       </tr>
       <tr>
         <td><b>DOUBLE STREAM &amp; JOINT QKV</b><br><span class="muted small">蓝绿双平行轨 + 粉色合流棱镜</span></td>
         <td>文本与图像各走独立轨道防串味，唯独在粉色棱镜里拼成一体互看</td>
-        <td>独立 MLP/QKV 投影 + <code>cat([txt_q, img_q])</code> 四象限双向注意力</td>
+        <td>独立 MLP/QKV 投影 + $\mathrm{cat}([Q_{\mathrm{txt}}, Q_{\mathrm{img}}])$ 四象限双向注意力</td>
         <td><code>advanced/mmdit.py:L123-205</code> <code>DoubleAttention</code></td>
-        <td><code>modules/layers.py:L129-191</code> <code>DoubleStreamBlock</code> (×19层)</td>
+        <td><code>modules/layers.py:L129-191</code> <code>DoubleStreamBlock</code> ($\times 19$ 层)</td>
       </tr>
       <tr>
         <td><b>SINGLE STREAM</b><br><span class="muted small">中后段白色并联叠片</span></td>
         <td>双模态完成对齐后合轨，QKV 与 MLP 一次大矩阵并算提速</td>
-        <td><code>linear1</code> 同时算出 <code>3D + 4D</code>，注意力与激活并行相加</td>
+        <td><code>linear1</code> 同时算出 $3D + 4D$，注意力与激活并行相加</td>
         <td><code>advanced/mmdit.py:L268-299</code> <code>DiTBlock</code></td>
-        <td><code>modules/layers.py:L194-240</code> <code>SingleStreamBlock</code> (×38层)</td>
+        <td><code>modules/layers.py:L194-240</code> <code>SingleStreamBlock</code> ($\times 38$ 层)</td>
       </tr>
       <tr>
         <td><b>EULER z-dt*v</b><br><span class="muted small">底部黄铜丝杠与红色潜变量滑块</span></td>
-        <td>步进电机按预测速度场 <code>v_θ</code> 把滑块从 <code>t=1</code> 匀速直线推回 <code>t=0</code></td>
-        <td>常微分方程欧拉积分：<code>z_{t-dt} = z_t - dt · v_θ(z_t, t)</code></td>
+        <td>步进电机按预测速度场 $v_\theta$ 把滑块从 $t=1$ 匀速直线推回 $t=0$</td>
+        <td>常微分方程欧拉积分：$z_{t-\Delta t} = z_t - \Delta t \cdot v_\theta(z_t, t)$</td>
         <td><code>rf.py:L34-44</code> <code>z = z - dt * vc</code></td>
         <td><code>sampling.py:L327-352</code> <code>img = img + (t_prev - t_curr) * pred</code></td>
       </tr>
       <tr>
         <td><b>16CH VAE 8X &amp; PRINT</b><br><span class="muted small">右侧三级波纹镜头与木托盘</span></td>
-        <td>把 <code>t=0</code> 的干净潜变量三级放大 8 倍，还原成高清彩色相纸</td>
-        <td>逆缩放 <code>z / 0.3611 + 0.1159</code> 后经 ResNet+UpSample 解码为 RGB</td>
+        <td>把 $t=0$ 的干净潜变量三级放大 8 倍，还原成高清彩色相纸</td>
+        <td>逆仿射校准 $z / 0.3611 + 0.1159$ 后经 ResNet+UpSample 解码为 RGB</td>
         <td><code>main_t2i.py:L685</code> <code>* 0.13025</code> (SDXL VAE)</td>
         <td><code>modules/autoencoder.py:L313-315</code> <code>ae.decode(unpack(x))</code></td>
       </tr>
@@ -306,8 +479,20 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
       
 <div class="card" style="padding:8px 14px">
   <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 6px;border-bottom:1.5px solid var(--ink)">
-    <b>📅 一日学习路线（共 6 大模块 + 6 个交互沙盒）</b>
-    <span class="tag y" id="day-prog-txt">今日通关进度：0 / 7</span>
+    <b>📅 全景学习与入职突击路线（共 8 大模块 + 8 个交互沙盒）</b>
+    <span class="tag y" id="day-prog-txt">今日通关进度：0 / 9</span>
+  </div>
+  <div class="sched-item" style="background:rgba(239,106,76,.10)">
+    <input type="checkbox" data-check-id="m7">
+    <span class="mono small"><b>🔥 入职重点</b><br><span class="muted">师兄指定核心</span></span>
+    <div><b>特辑 M7：高压缩比 VAE 训练（$f16/f32/f64$）与 VAE–DiT 整体对齐全解</b><br><span class="small muted">吃透 PatchGAN 自适应梯度平衡、<code>DC-AE / DC-AE 1.5</code> 结构化高倍压缩、<code>VA-VAE</code>、<code>REPA-E</code> 端到端反传、<code>EQ-VAE</code> 与谢赛宁 <code>RAE</code> 及 14 篇必读书单！</span></div>
+    <a class="pill special" href="m7-vae-dit-special.html">立即精读 →</a>
+  </div>
+  <div class="sched-item" style="background:rgba(244,184,41,.12)">
+    <input type="checkbox" data-check-id="m_math">
+    <span class="mono small"><b>📐 数理地基</b><br><span class="muted">45 分钟打通公式</span></span>
+    <div><b>模块 0：生成模型最小必会数理统计基础（7 大不可约核心公式）</b><br><span class="small muted">重参数化、KL 闭式解与 ELBO、率失真—感知权衡、连续性方程与 CFM 等价定理、Tweedie 四元互换、高维高斯 $\sqrt{d}$ 薄球壳与 $1/\|\omega\|^\alpha$ 频谱。</span></div>
+    <a class="pill home" href="m0-math-foundations.html">进入模块 0 →</a>
   </div>
   <div class="sched-item">
     <input type="checkbox" data-check-id="m0">
@@ -317,37 +502,37 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
   </div>
   <div class="sched-item">
     <input type="checkbox" data-check-id="m1">
-    <span class="mono small"><b>09:00–10:15</b><br><span class="muted">75 分钟</span></span>
+    <span class="mono small"><b>09:00–10:00</b><br><span class="muted">60 分钟</span></span>
     <div><b>模块 1：数据集元图、VLM 重打标、16 通道 VAE 与 2×2 Patchify</b><br><span class="small muted">看真实开源数据集 SPRIGHT-COCO 元图与新旧 Caption 对比；拆解 <code>autoencoder.py</code> 与 <code>sampling.py:prepare</code> 张量打包。</span></div>
     <a class="pill" href="m1-data-vae.html">进入模块 1 →</a>
   </div>
   <div class="sched-item">
     <input type="checkbox" data-check-id="m2">
-    <span class="mono small"><b>10:15–11:45</b><br><span class="muted">90 分钟</span></span>
-    <div><b>模块 2：从 DDPM 弯道去噪到 Rectified Flow 直线流匹配 &amp; Time-Shift</b><br><span class="small muted">不跳步推通 <code>z_t = (1-t)x_0 + t·z_1</code> 与速度目标 <code>v = z_1 - x_0</code>；搞懂 Logit-Normal 与高分辨率动态时间偏移。</span></div>
+    <span class="mono small"><b>10:00–11:15</b><br><span class="muted">75 分钟</span></span>
+    <div><b>模块 2：从 DDPM 弯道去噪到 Rectified Flow 直线流匹配 &amp; Time-Shift</b><br><span class="small muted">不跳步推通 $z_t = (1-t)x_0 + t z_1$ 与速度目标 $v = z_1 - x_0$；搞懂 Logit-Normal 与高分辨率动态时间偏移。</span></div>
     <a class="pill" href="m2-ddpm-rf.html">进入模块 2 →</a>
   </div>
   <div class="sched-item">
     <input type="checkbox" data-check-id="m3">
-    <span class="mono small"><b>13:00–14:30</b><br><span class="muted">90 分钟</span></span>
+    <span class="mono small"><b>13:00–14:15</b><br><span class="muted">75 分钟</span></span>
     <div><b>模块 3：280 行手搓全闭环——<code>cloneofsimo/minRF</code> 源码逐行拆透</b><br><span class="small muted">逐行精读 <code>rf.py</code> (46行核心)、<code>dit.py</code> 与分布式文生图 <code>advanced/main_t2i.py</code>，在浏览器里真跑梯度下降！</span></div>
     <a class="pill" href="m3-minrf.html">进入模块 3 →</a>
   </div>
   <div class="sched-item">
     <input type="checkbox" data-check-id="m4">
-    <span class="mono small"><b>14:30–16:15</b><br><span class="muted">105 分钟</span></span>
-    <div><b>模块 4：工业级旗舰骨架——<code>black-forest-labs/flux</code> 源码解剖</b><br><span class="small muted">吃透 12B 参数 <code>Flux.forward</code>、<code>DoubleStreamBlock</code>、<code>SingleStreamBlock</code>、<code>QKNorm</code>、<code>adaLN-Zero</code> 与 3D RoPE 复数旋转矩阵。</span></div>
+    <span class="mono small"><b>14:15–15:45</b><br><span class="muted">90 分钟</span></span>
+    <div><b>模块 4：工业级旗舰骨架——<code>black-forest-labs/flux</code> 源码解剖</b><br><span class="small muted">吃透 12B 参数 <code>Flux.forward</code>、<code>DoubleStreamBlock</code>、<code>SingleStreamBlock</code>、<code>QKNorm</code>、<code>adaLN-Zero</code> 与 3D RoPE 旋转矩阵。</span></div>
     <a class="pill" href="m4-flux-mmdit.html">进入模块 4 →</a>
   </div>
   <div class="sched-item">
     <input type="checkbox" data-check-id="m5">
-    <span class="mono small"><b>16:15–17:30</b><br><span class="muted">75 分钟</span></span>
+    <span class="mono small"><b>15:45–16:45</b><br><span class="muted">60 分钟</span></span>
     <div><b>模块 5：CFG 几何学、Guidance 蒸馏、LoRA 与 <code>FLUX.1 Kontext</code> 上下文编辑</b><br><span class="small muted">看清为什么 CFG 过大会油腻过曝、FLUX-dev 如何省掉一半算力，以及 Kontext 如何仅改一行位置编码统一多轮改图。</span></div>
     <a class="pill" href="m5-cfg-distill-kontext.html">进入模块 5 →</a>
   </div>
   <div class="sched-item">
     <input type="checkbox" data-check-id="m6">
-    <span class="mono small"><b>19:00–20:30</b><br><span class="muted">90 分钟</span></span>
+    <span class="mono small"><b>16:45–17:45</b><br><span class="muted">60 分钟</span></span>
     <div><b>模块 6：2025–2026 前沿文生图技术报告全景横评 &amp; 通关 12 问自测</b><br><span class="small muted">系统横评 SD3.5、FLUX Kontext、SANA-1.5、Seedream 3.0/4.0、Qwen-Image-2.0-RL、BAGEL、HunyuanImage 3.0 四大演进方向。</span></div>
     <a class="pill" href="m6-frontier-2026.html">进入模块 6 →</a>
   </div>
@@ -357,13 +542,42 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
 
       <div class="pager">
         <span></span>
-        <a href='m1-data-vae.html' style='text-align:right'><span class='dir'>下一节 →</span>模块 1：数据集元图、16ch VAE 与 2×2 Patchify</a>
+        <a href='m0-math-foundations.html' style='text-align:right'><span class='dir'>下一节 →</span>模块 0：生成模型最小必会数理地基</a>
       </div>
     </main>
   </div>
 
+  <script src="assets/katex/katex.min.js"></script>
+  <script src="assets/katex/auto-render.min.js"></script>
   <script>
+window.typesetMath = (rootEl) => {
+  if (typeof window.renderMathInElement !== 'function') return;
+  window.renderMathInElement(rootEl || document.body, {
+    delimiters: [
+      { left: '$$', right: '$$', display: true },
+      { left: '$', right: '$', display: false }
+    ],
+    ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+    throwOnError: false
+  });
+};
+
 document.addEventListener('DOMContentLoaded', () => {
+  window.typesetMath(document.body);
+
+  // Copy code button in One Dark Pro Darker header
+  document.querySelectorAll('.copy-code-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy || '');
+        const old = btn.textContent;
+        btn.textContent = '✓ 已复制';
+        btn.style.color = '#98c379';
+        setTimeout(() => { btn.textContent = old; btn.style.color = ''; }, 1400);
+      } catch (_) {}
+    });
+  });
+
   // Scrollspy for sticky TOC
   const links = [...document.querySelectorAll('nav.toc ol a')];
   const secs = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
@@ -392,7 +606,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateProgressBanner(){
     const el = document.getElementById('day-prog-txt');
     if (!el) return;
-    const keys = ['m0','m1','m2','m3','m4','m5','m6'];
+    const keys = ['m0','m_math','m1','m2','m3','m4','m5','m6','m7'];
     const done = keys.filter(k => localStorage.getItem('t2i_1day_' + k) === '1').length;
     el.textContent = `今日通关进度：${done} / ${keys.length}`;
   }

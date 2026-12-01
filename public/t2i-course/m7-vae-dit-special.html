@@ -1,0 +1,1174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>入职特辑 M7：高压缩比 VAE 训练与 VAE–DiT 整体训练/对齐全解 · athebear</title>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
+  <style>
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+}
+
+/* VS Code One Dark Pro Darker Code Walkthrough Card */
+.code-walk {
+  border: 1.5px solid #181a1f;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 4px 4px 0 var(--ink);
+  margin: 18px 0;
+  background: var(--paper);
+}
+.code-hdr {
+  background: #1e2227;
+  color: #9da5b4;
+  padding: 0 14px 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #181a1f;
+  font-family: "JetBrains Mono", var(--mono);
+  font-size: 12.2px;
+}
+.code-tab-left {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.mac-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 10px 14px;
+  background: #181a1f;
+  border-right: 1px solid #14161a;
+}
+.mac-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.mac-dots i:nth-child(1) { background: #ff5f56; }
+.mac-dots i:nth-child(2) { background: #ffbd2e; }
+.mac-dots i:nth-child(3) { background: #27c93f; }
+.vscode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 15px;
+  background: #23272e;
+  color: #dcdcdc;
+  border-top: 2px solid #528bff;
+  border-right: 1px solid #181a1f;
+  font-weight: 600;
+  word-break: break-all;
+}
+.vscode-tab .py-ico {
+  color: #61afef;
+  font-weight: 800;
+  font-size: 11px;
+  background: rgba(97, 175, 239, 0.14);
+  border: 1px solid rgba(97, 175, 239, 0.35);
+  border-radius: 4px;
+  padding: 0 5px;
+}
+.code-hdr-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  margin-left: auto;
+}
+.code-hdr .lines {
+  color: #7f848e;
+  font-size: 11.5px;
+}
+.copy-code-btn {
+  font-family: "JetBrains Mono", var(--mono);
+  font-size: 11.5px;
+  color: #abb2bf;
+  background: #2c313c;
+  border: 1px solid #3e4452;
+  border-radius: 6px;
+  padding: 2px 9px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.copy-code-btn:hover {
+  background: #3e4452;
+  color: #ffffff;
+}
+.code-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.code-split pre.od-editor {
+  margin: 0;
+  padding: 12px 0;
+  background: #23272e;
+  color: #abb2bf;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13.8px;
+  line-height: 1.68;
+  overflow-x: auto;
+  border-bottom: 1.5px solid var(--ink);
+  tab-size: 4;
+  -webkit-font-smoothing: antialiased;
+}
+.od-line {
+  display: flex;
+  padding: 0 18px 0 0;
+  min-width: max-content;
+}
+.od-line:hover {
+  background: #2c313c;
+}
+.od-line:hover .ln {
+  color: #abb2bf;
+}
+.ln {
+  color: #495162;
+  user-select: none;
+  display: inline-block;
+  width: 48px;
+  flex-shrink: 0;
+  text-align: right;
+  padding-right: 14px;
+  margin-right: 6px;
+  font-size: 12.2px;
+  border-right: 1px solid #2c313a;
+}
+.lc {
+  white-space: pre;
+}
+
+/* Exact One Dark Pro Darker Token Colors */
+.od-kw   { color: #c678dd; font-weight: 500; }          /* purple: def, class, return, if, for... */
+.od-fn   { color: #61afef; }                            /* blue: function & method names/calls */
+.od-cls  { color: #e5c07b; }                            /* warm gold: classes & type hints */
+.od-self { color: #e5c07b; font-style: italic; }        /* self / cls */
+.od-str  { color: #98c379; }                            /* green: strings */
+.od-num  { color: #d19a66; }                            /* orange: numbers, True/False/None */
+.od-arg  { color: #d19a66; font-style: italic; }        /* orange: keyword parameter names */
+.od-prop { color: #e06c75; }                            /* red: object attributes .weight / .scale_factor */
+.od-dec  { color: #61afef; font-style: italic; }        /* decorator @torch.no_grad */
+.od-op   { color: #56b6c2; }                            /* cyan: operators +, -, *, ->, == */
+.od-cm   { color: #7f848e; font-style: italic; }        /* slate grey italic: comments */
+.od-br1  { color: #d19a66; }                            /* rainbow bracket depth 1 */
+.od-br2  { color: #c678dd; }                            /* rainbow bracket depth 2 */
+.od-br3  { color: #56b6c2; }                            /* rainbow bracket depth 3 */
+
+.code-split .ann {
+  padding: 15px 20px;
+  font-size: 14.6px;
+  background: var(--paper);
+}
+.code-split .ann h4 {
+  margin: 0 0 9px;
+  font-size: 15.2px;
+}
+.code-split .ann ul {
+  margin: 0;
+  padding-left: 1.25em;
+}
+.code-split .ann li {
+  margin: 0.42em 0;
+}
+
+:root{
+  --bg:#f2efe7; --paper:#fbf9f3; --ink:#231e16; --mute:#756d5f; --line:#ddd6c8;
+  --mus:#f4b829; --tom:#ef6a4c; --mint:#93d3b0; --cob:#76a0e2; --blu:#f3a6bb;
+  --code-bg:#23272e; --code-fg:#abb2bf;
+  --sans:"PingFang SC","Noto Sans SC","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.78 var(--sans);overflow-x:hidden;
+  background-image:radial-gradient(rgba(35,30,22,.045) 1px, transparent 0);background-size:20px 20px}
+a{color:var(--ink);text-decoration-color:var(--mus);text-decoration-thickness:2px;text-underline-offset:3px}
+a:hover{background:rgba(244,184,41,.22)}
+code,.mono{font-family:var(--mono);font-size:.87em;background:#ebe5d6;padding:1.5px 5.5px;border-radius:4px;border:1px solid #d9d1c0}
+pre code{background:none;border:none;padding:0;font-size:inherit;color:inherit}
+h1,h2,h3,h4{line-height:1.34;margin:0;letter-spacing:-.01em}
+p{margin:.6em 0}
+ul,ol{padding-left:1.35em;margin:.55em 0}
+li{margin:.28em 0}
+img.fig-img{width:100%;height:auto;display:block;border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);background:var(--paper);margin:12px 0}
+
+/* Top sticky bar */
+.topbar{border-bottom:1.5px solid var(--ink);background:#ebe6d8;padding:9px 22px;position:sticky;top:0;z-index:40}
+.topbar-in{max-width:1300px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px}
+.nav-pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+a.pill,button.pill{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--ink);background:var(--paper);border:1.5px solid var(--ink);border-radius:999px;padding:3.5px 11px;text-decoration:none;box-shadow:2px 2px 0 var(--ink);display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+a.pill:hover,button.pill:hover{background:var(--mus);transform:translate(-1px,-1px)}
+a.pill.active{background:var(--ink);color:var(--bg);box-shadow:none}
+a.pill.home{background:var(--mus)}
+
+/* Layout with sticky left TOC */
+.layout{display:grid;grid-template-columns:220px minmax(0,1000px);gap:38px;max-width:1300px;margin:0 auto;padding:0 26px 84px}
+nav.toc{position:sticky;top:60px;align-self:start;margin-top:30px;font-size:13.5px;max-height:calc(100vh - 80px);overflow-y:auto}
+nav.toc .toc-title{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+nav.toc ol{list-style:none;padding:0;margin:0;border-left:1.5px solid var(--line)}
+nav.toc li{margin:0}
+nav.toc a{display:block;padding:5px 0 5px 12px;margin-left:-1.5px;border-left:3px solid transparent;text-decoration:none;color:var(--mute);line-height:1.45}
+nav.toc a:hover{color:var(--ink);background:none}
+nav.toc a.on{color:var(--ink);border-left-color:var(--mus);font-weight:700}
+nav.toc .n{font-family:var(--mono);font-size:11px;margin-right:5px;opacity:.8}
+nav.toc .mod-box{margin-top:18px;padding:12px;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;box-shadow:2px 2px 0 var(--ink)}
+nav.toc .mod-box .mt{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--mute);margin-bottom:6px}
+nav.toc .mod-box a{border:none;padding:3px 0;margin:0;font-size:12.8px;color:var(--ink)}
+nav.toc .mod-box a.cur{font-weight:700;text-decoration:underline;text-decoration-color:var(--mus)}
+
+main{min-width:0}
+.hero{padding-top:32px}
+.kicker{font-family:var(--mono);font-size:12.5px;color:var(--mute);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hero h1{font-size:30px;margin:10px 0 12px}
+.hero .lead-box{font-size:16.2px;background:var(--paper);border:1.5px solid var(--ink);border-radius:12px;padding:14px 18px;box-shadow:3px 3px 0 var(--ink)}
+
+section{padding-top:42px;scroll-margin-top:64px}
+.sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.sec-no{font-family:var(--mono);font-size:12px;font-weight:700;background:var(--ink);color:var(--bg);border-radius:6px;padding:2px 8px}
+h2{font-size:23.5px}
+h3{font-size:18.5px;margin:22px 0 9px}
+h4{font-size:15.8px;margin:14px 0 6px}
+.lede{color:var(--mute);margin:2px 0 14px;font-size:14.8px}
+
+/* Cards, badges, callouts, formulas */
+.card{background:var(--paper);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);border-radius:12px;padding:18px 20px;margin:12px 0}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tag{display:inline-block;font-family:var(--mono);font-size:11.8px;font-weight:700;line-height:1.5;border:1.5px solid var(--ink);border-radius:999px;padding:1px 9px;background:var(--paper);white-space:nowrap}
+.tag.y{background:var(--mus)} .tag.t{background:var(--tom);color:#fff} .tag.m{background:var(--mint)} .tag.c{background:var(--cob);color:#fff} .tag.b{background:var(--blu)}
+.note{border-left:4px solid var(--mus);background:rgba(244,184,41,.14);padding:11px 15px;border-radius:0 9px 9px 0;margin:12px 0;font-size:14.8px}
+.note.mint{border-left-color:var(--mint);background:rgba(147,211,176,.22)}
+.note.warn{border-left-color:var(--tom);background:rgba(239,106,76,.13)}
+.note.cob{border-left-color:var(--cob);background:rgba(118,160,226,.15)}
+.eq{font-family:var(--sans);font-size:15px;background:#f8f4e8;border:1.5px solid var(--ink);border-left:5px solid var(--mus);border-radius:10px;padding:13px 18px;margin:12px 0;overflow-x:auto;line-height:1.9}
+.eq .katex-display{margin:.35em 0 !important}
+.katex{font-size:1.05em !important}
+.hl{background:linear-gradient(transparent 58%,rgba(244,184,41,.52) 58%);padding:0 2px}
+.muted{color:var(--mute)} .small{font-size:13.8px}
+a.pill.special{background:#ef6a4c;color:#fff}
+a.pill.special:hover{background:#d95538;color:#fff}
+a.pill.special.active{background:var(--ink);color:var(--mus)}
+
+/* Tables */
+.tblwrap{border:1.5px solid var(--ink);border-radius:12px;overflow-x:auto;box-shadow:3px 3px 0 var(--ink);margin:14px 0;background:var(--paper)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+.tbl th{background:var(--ink);color:var(--bg);font-weight:600;font-size:12.8px;font-family:var(--mono);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:none}
+
+/* Interactive Sandbox Box */
+.sbx{background:#f7f3e8;border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);padding:18px 20px;margin:18px 0}
+.sbx-hdr{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:9px;border-bottom:1.5px dashed var(--ink)}
+.sbx-title{font-weight:800;font-size:16.5px;display:flex;align-items:center;gap:8px}
+.sbx-ctrl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0;max-width:100%}
+.sbx-ctrl label{font-family:var(--mono);font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%}
+.sbx input[type=range]{accent-color:var(--ink);cursor:pointer;max-width:100%}
+.sbx select{font:600 12.5px var(--mono);background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);border-radius:8px;padding:4px 8px;max-width:100%}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:10px 0}
+.kpi{background:var(--paper);border:1.5px solid var(--ink);border-radius:9px;padding:8px 11px}
+.kpi .k{font-family:var(--mono);font-size:11px;color:var(--mute);text-transform:uppercase}
+.kpi .v{font-family:var(--mono);font-size:18px;font-weight:800;margin-top:2px}
+canvas.sbx-cv{width:100%;max-width:100%;height:auto;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;display:block}
+
+/* Embed iframe for 3D Figure */
+.fig-frame-wrap{background:#f2efe7;border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);overflow:hidden;margin:14px 0}
+.fig-frame-bar{background:var(--ink);color:var(--bg);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:12.5px;flex-wrap:wrap;gap:8px}
+.fig-frame-bar a{color:var(--mus);text-decoration:none;font-weight:700}
+iframe.synth-iframe{width:100%;height:780px;border:0;display:block;background:#f2efe7}
+
+/* Schedule checklist & Bottom Prev/Next Nav */
+.sched-item{display:grid;grid-template-columns:auto 125px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sched-item:last-child{border-bottom:none}
+.sched-item input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink);cursor:pointer}
+.sched-item.done{opacity:.68;background:rgba(147,211,176,.14)}
+.pager{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:44px;padding-top:20px;border-top:1.5px solid var(--ink)}
+.pager a{background:var(--paper);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);border-radius:11px;padding:11px 16px;text-decoration:none;font-weight:700;min-width:210px}
+.pager a:hover{background:var(--mus)}
+.pager .dir{display:block;font-family:var(--mono);font-size:11.5px;color:var(--mute);font-weight:600}
+
+/* Details Quiz Card */
+details.qa{background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:11px 15px;margin:10px 0;box-shadow:2px 2px 0 var(--ink)}
+details.qa summary{cursor:pointer;font-weight:700;font-size:15.2px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
+details.qa summary::-webkit-details-marker{display:none}
+details.qa summary::after{content:"展开解析 ▾";font-family:var(--mono);font-size:11.5px;background:var(--mus);border:1px solid var(--ink);border-radius:999px;padding:1px 8px;flex-shrink:0}
+details.qa[open] summary::after{content:"收起 ▴";background:var(--mint)}
+details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:14.6px}
+
+@media (max-width:960px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:12px;padding:0 14px 64px}
+  .topbar{padding:8px 14px}
+  .hero h1{font-size:23px}
+  h2{font-size:20px}
+  nav.toc{position:static;margin-top:14px;max-height:none;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:10px 12px}
+  nav.toc ol{display:flex;flex-wrap:wrap;gap:6px;border-left:none}
+  nav.toc a{border:1px solid var(--ink);border-radius:999px;padding:2px 9px;margin:0;font-size:12px;background:#f5f1e6}
+  nav.toc a.on{background:var(--mus);border-left-width:1px}
+  nav.toc .mod-box{display:none}
+  .g2,.g3{grid-template-columns:minmax(0,1fr)}
+  .sched-item{grid-template-columns:auto minmax(0,1fr);gap:8px}
+  iframe.synth-iframe{height:820px}
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-in">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <a class="pill" href="https://athebear.com/teaching/" style="background:#ebe5d6">← 教学主页</a>
+        <b>文生图一日速通 (Flow × MMDiT × 高倍VAE对齐)</b>
+      </div>
+      <div class="nav-pills">
+        <a class='pill home' href='index.html'>总控台 &amp; 3D 机器</a>
+      <a class='pill' href='m0-math-foundations.html'>M0 必会数理地基</a>
+      <a class='pill' href='m1-data-vae.html'>M1 数据·VAE·切块</a>
+      <a class='pill' href='m2-ddpm-rf.html'>M2 流匹配·TimeShift</a>
+      <a class='pill' href='m3-minrf.html'>M3 minRF 源码</a>
+      <a class='pill' href='m4-flux-mmdit.html'>M4 FLUX·MMDiT</a>
+      <a class='pill' href='m5-cfg-distill-kontext.html'>M5 CFG·蒸馏·Kontext</a>
+      <a class='pill' href='m6-frontier-2026.html'>M6 2026前沿·自测</a>
+      <a class='pill special active' href='m7-vae-dit-special.html'>🔥 M7 高倍VAE·DiT对齐</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="本页目录">
+      <div class="toc-title">本节目录</div>
+      <ol>
+        <li><a href='#vae-recipe'><span class='n'>7.1</span>基本功打牢</a></li>
+        <li><a href='#high-compression-vae'><span class='n'>7.2</span>核心攻坚一</a></li>
+        <li><a href='#diffusability-diagnosis'><span class='n'>7.3</span>核心攻坚二</a></li>
+        <li><a href='#four-alignment-paradigms'><span class='n'>7.4</span>四大主流技术流派全拆解</a></li>
+        <li><a href='#sandbox-vaedit'><span class='n'>7.5</span>动手做实验</a></li>
+        <li><a href='#reading-list'><span class='n'>7.6</span>师兄命题核心书单</a></li>
+        <li><a href='#onboarding-playbook'><span class='n'>7.7</span>明天入职第一天</a></li>
+      </ol>
+      <div class="mod-box">
+        <div class="mt">全站模块直达</div>
+        <a class='' href='index.html'>• 总控台 &amp; 3D 机器</a>
+        <a class='' href='m0-math-foundations.html'>• M0 必会数理地基</a>
+        <a class='' href='m1-data-vae.html'>• M1 数据·VAE·切块</a>
+        <a class='' href='m2-ddpm-rf.html'>• M2 流匹配·TimeShift</a>
+        <a class='' href='m3-minrf.html'>• M3 minRF 源码</a>
+        <a class='' href='m4-flux-mmdit.html'>• M4 FLUX·MMDiT</a>
+        <a class='' href='m5-cfg-distill-kontext.html'>• M5 CFG·蒸馏·Kontext</a>
+        <a class='' href='m6-frontier-2026.html'>• M6 2026前沿·自测</a>
+        <a class='cur' href='m7-vae-dit-special.html'>• 🔥 M7 高倍VAE·DiT对齐</a>
+      </div>
+    </nav>
+
+    <main>
+      <div class="hero">
+        <div class="kicker"><span>ONBOARDING DEEP DIVE · HIGH-COMPRESSION VAE (f16–f128) × DIFFUSABILITY × VFM/E2E ALIGNMENT</span></div>
+        <h1>入职特辑 M7：高压缩比 VAE 训练与 VAE–DiT 整体训练/对齐全解</h1>
+        <div class="lead-box"><b>这是2025–2026 工业界与顶会含金量最高、竞争最激烈的深水区！</b><br>过去大家默认「先冻结一个 $8\times$ 老 VAE，后面死磕 DiT 架构」；但近一年半学术界与大厂技术报告一致发现：<b>真正卡住 2K/4K 大图速度与生成上限的命门，恰恰在「高压缩比 VAE 怎么训不崩」以及「如何打破重建 rFID 与生成 gFID 的背离，让 VAE 与 DiT 整体协同对齐」！</b>本特辑把这一方向的训练配方、四大技术流派、核心代码与 14 篇必读报告一次性为你梳理通透。</div>
+      </div>
+
+      
+    <section id="vae-recipe">
+      <div class="sec-head">
+        <span class="sec-no">7.1</span>
+        <h2>基本功打牢：工业级连续 VAE 完整训练配方（两阶段 Warmup + 自适应梯度平衡 + 方差标定）</h2>
+      </div>
+      <p class="lede">在攻克高倍压缩之前，必须先把现代连续 VAE（SD3 / FLUX.1 f8c16 / FLUX.2 f16c32）的损失函数与训练流水线摸熟。</p>
+      
+<div class="card">
+  <h4>现代连续视觉自编码器（KL-AE）完整训练目标</h4>
+  <div class="eq">
+    $$\mathcal{L}_{\mathrm{VAE}}(E, D) = \underbrace{\|x - \hat{x}\|_1 + \lambda_{\mathrm{p}}\mathcal{L}_{\mathrm{LPIPS}}(x, \hat{x}) + \lambda_{\mathrm{freq}}\mathcal{L}_{\mathrm{FFT/DWT}}(x, \hat{x})}_{\mathcal{L}_{\mathrm{rec}}\;\text{（像素 + 感知 + 频域小字重建）}} + \beta_{\mathrm{KL}}\,D_{\mathrm{KL}}\!\big(q_E(z|x)\,\|\,\mathcal{N}(0,I)\big) + \mathbb{I}_{[s \ge s_{\mathrm{disc}}]}\,\lambda_{\mathrm{adv}}\mathcal{L}_{\mathrm{GAN}}^{\mathrm{hinge}}\!\big(D_{\psi}(\hat{x})\big)$$
+  </div>
+  <div class="grid g3" style="margin-top:12px">
+    <div class="note" style="margin:0">
+      <b>阶段一：纯重建热身</b><br>
+      前 $20\mathrm{k}\sim 50\mathrm{k}$ 步关闭 PatchGAN（$\mathbb{I}=0$），仅用 $L_1 + \text{LPIPS} + 10^{-6}\text{KL}$ 建立稳定低频拓扑与色彩映射。
+    </div>
+    <div class="note mint" style="margin:0">
+      <b>阶段二：对抗精修与高分微调</b><br>
+      开启 $70\times 70$ PatchGAN Hinge 判别器与最后一层自适应梯度权重 $\lambda_{\mathrm{adv}}$，并在多宽高比高分辨桶（含合成小字文档）上微调解码器。
+    </div>
+    <div class="note cob" style="margin:0">
+      <b>阶段三：潜分布仿射白化</b><br>
+      冻结权重，在大批干净图像上统计全局或逐通道 $(\mu_z, \sigma_z)$，固化 <code>shift_factor</code> 与 <code>scale_factor</code> 后再启动下游 DiT。
+    </div>
+  </div>
+</div>
+
+<div class="code-walk">
+  <div class="code-hdr">
+    <div class="code-tab-left">
+      <span class="mac-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="vscode-tab"><span class="py-ico">PY</span><span>industrial_vae_trainer.py · 现代连续 VAE 标准两阶段训练与方差标定全流程</span></span>
+    </div>
+    <div class="code-hdr-right">
+      <span class="lines">Lines 1–42 (LDM / SD3 / FLUX 16ch–32ch VAE 真实炼丹核心：自适应梯度平衡 + Warmup GAN + 标定)</span>
+      <button type="button" class="copy-code-btn" data-copy="def calculate_adaptive_weight(rec_loss: Tensor, gan_loss: Tensor, last_layer: Tensor) -&gt; Tensor:
+    # 核心秘籍: 在解码器最后一层卷积权重上测量梯度范数，动态平衡像素保真与对抗锐度!
+    rec_grads = torch.autograd.grad(rec_loss, last_layer, retain_graph=True)[0]
+    gan_grads = torch.autograd.grad(gan_loss, last_layer, retain_graph=True)[0]
+    d_weight = torch.norm(rec_grads) / (torch.norm(gan_grads) + 1e-4)
+    return torch.clamp(d_weight, 0.0, 1e4).detach()
+def vae_training_step(vae: AutoEncoder, disc: Module, x: Tensor, step: int, disc_start: int = 50000):
+    moments = vae.encoder(x)                        # [B, 2*C, H/f, W/f]
+    z, kl_loss = diagonal_gaussian_reparam_and_kl(moments)
+    x_hat = vae.decoder(z)
+    # 1) 像素 L1 + LPIPS 感知损失 + 多尺度频域/DWT 高频小字保护损失
+    rec_loss = F.l1_loss(x_hat, x) + 0.5 * lpips_fn(x_hat, x) + 0.1 * focal_freq_loss(x_hat, x)
+    # 2) 极弱 KL 权重 (1e-6): 只防潜变量发散到无穷大，绝不强压到 1 引发后验坍缩!
+    total_loss = rec_loss + 1e-6 * kl_loss
+    # 3) 跨过 Warmup 步数后，开启 PatchGAN 生成器对抗分支
+    if step &gt;= disc_start:
+        g_loss = -torch.mean(disc(x_hat))           # Hinge GAN Generator Loss
+        d_weight = calculate_adaptive_weight(rec_loss, g_loss, vae.decoder.conv_out.weight)
+        total_loss = total_loss + 0.5 * d_weight * g_loss
+    return total_loss, x_hat.detach()               # 随后用 hinge_d_loss(disc(x), disc(x_hat.detach())) 更判别器
+@torch.no_grad()
+def calibrate_shift_and_scale(vae: AutoEncoder, loader) -&gt; tuple[float, float]:
+    # VAE 定型冻结后、训 DiT 之前必跑! 统计数万张训练图的潜变量全局均值与标准差
+    zs = [vae.reg(vae.encoder(batch.cuda())) for batch in loader]
+    all_z = torch.cat(zs, dim=0)
+    shift = all_z.mean().item()                     # FLUX.1 实测值: 0.1159
+    scale = (1.0 / all_z.std()).item()              # FLUX.1 实测值: 0.3611 (= 1 / 2.769)
+    return shift, scale                             # 喂给 DiT 的目标: z_norm = scale * (z - shift)">复制代码</button>
+    </div>
+  </div>
+  <div class="code-split">
+    <pre class="od-editor"><code><div class='od-line'><span class='ln'>1</span><span class='lc'><span class='od-kw'>def</span> <span class='od-fn'>calculate_adaptive_weight</span><span class='od-br1'>(</span>rec_loss: <span class='od-cls'>Tensor</span>, gan_loss: <span class='od-cls'>Tensor</span>, last_layer: <span class='od-cls'>Tensor</span><span class='od-br1'>)</span> <span class='od-op'>-&gt;</span> <span class='od-cls'>Tensor</span>:</span></div>
+<div class='od-line'><span class='ln'>2</span><span class='lc'>    <span class='od-cm'># 核心秘籍: 在解码器最后一层卷积权重上测量梯度范数，动态平衡像素保真与对抗锐度!</span></span></div>
+<div class='od-line'><span class='ln'>3</span><span class='lc'>    rec_grads <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-prop'>autograd</span>.<span class='od-fn'>grad</span><span class='od-br1'>(</span>rec_loss, last_layer, <span class='od-arg'>retain_graph</span><span class='od-op'>=</span><span class='od-num'>True</span><span class='od-br1'>)</span><span class='od-br1'>[</span><span class='od-num'>0</span><span class='od-br1'>]</span></span></div>
+<div class='od-line'><span class='ln'>4</span><span class='lc'>    gan_grads <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-prop'>autograd</span>.<span class='od-fn'>grad</span><span class='od-br1'>(</span>gan_loss, last_layer, <span class='od-arg'>retain_graph</span><span class='od-op'>=</span><span class='od-num'>True</span><span class='od-br1'>)</span><span class='od-br1'>[</span><span class='od-num'>0</span><span class='od-br1'>]</span></span></div>
+<div class='od-line'><span class='ln'>5</span><span class='lc'>    d_weight <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>norm</span><span class='od-br1'>(</span>rec_grads<span class='od-br1'>)</span> <span class='od-op'>/</span> <span class='od-br1'>(</span><span class='od-cls'>torch</span>.<span class='od-fn'>norm</span><span class='od-br2'>(</span>gan_grads<span class='od-br2'>)</span> <span class='od-op'>+</span> <span class='od-num'>1e-4</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>6</span><span class='lc'>    <span class='od-kw'>return</span> <span class='od-cls'>torch</span>.<span class='od-fn'>clamp</span><span class='od-br1'>(</span>d_weight, <span class='od-num'>0.0</span>, <span class='od-num'>1e4</span><span class='od-br1'>)</span>.<span class='od-fn'>detach</span><span class='od-br1'>(</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>8</span><span class='lc'><span class='od-kw'>def</span> <span class='od-fn'>vae_training_step</span><span class='od-br1'>(</span>vae: <span class='od-cls'>AutoEncoder</span>, disc: <span class='od-cls'>Module</span>, x: <span class='od-cls'>Tensor</span>, step: <span class='od-cls'>int</span>, disc_start: <span class='od-cls'>int</span> <span class='od-op'>=</span> <span class='od-num'>50000</span><span class='od-br1'>)</span>:</span></div>
+<div class='od-line'><span class='ln'>9</span><span class='lc'>    moments <span class='od-op'>=</span> vae.<span class='od-fn'>encoder</span><span class='od-br1'>(</span>x<span class='od-br1'>)</span>                        <span class='od-cm'># [B, 2*C, H/f, W/f]</span></span></div>
+<div class='od-line'><span class='ln'>10</span><span class='lc'>    z, kl_loss <span class='od-op'>=</span> <span class='od-fn'>diagonal_gaussian_reparam_and_kl</span><span class='od-br1'>(</span>moments<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>11</span><span class='lc'>    x_hat <span class='od-op'>=</span> vae.<span class='od-fn'>decoder</span><span class='od-br1'>(</span>z<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>12</span><span class='lc'>    <span class='od-cm'># 1) 像素 L1 + LPIPS 感知损失 + 多尺度频域/DWT 高频小字保护损失</span></span></div>
+<div class='od-line'><span class='ln'>13</span><span class='lc'>    rec_loss <span class='od-op'>=</span> <span class='od-cls'>F</span>.<span class='od-fn'>l1_loss</span><span class='od-br1'>(</span>x_hat, x<span class='od-br1'>)</span> <span class='od-op'>+</span> <span class='od-num'>0.5</span> <span class='od-op'>*</span> <span class='od-fn'>lpips_fn</span><span class='od-br1'>(</span>x_hat, x<span class='od-br1'>)</span> <span class='od-op'>+</span> <span class='od-num'>0.1</span> <span class='od-op'>*</span> <span class='od-fn'>focal_freq_loss</span><span class='od-br1'>(</span>x_hat, x<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>14</span><span class='lc'>    <span class='od-cm'># 2) 极弱 KL 权重 (1e-6): 只防潜变量发散到无穷大，绝不强压到 1 引发后验坍缩!</span></span></div>
+<div class='od-line'><span class='ln'>15</span><span class='lc'>    total_loss <span class='od-op'>=</span> rec_loss <span class='od-op'>+</span> <span class='od-num'>1e-6</span> <span class='od-op'>*</span> kl_loss</span></div>
+<div class='od-line'><span class='ln'>16</span><span class='lc'>    <span class='od-cm'># 3) 跨过 Warmup 步数后，开启 PatchGAN 生成器对抗分支</span></span></div>
+<div class='od-line'><span class='ln'>17</span><span class='lc'>    <span class='od-kw'>if</span> step <span class='od-op'>&gt;=</span> disc_start:</span></div>
+<div class='od-line'><span class='ln'>18</span><span class='lc'>        g_loss <span class='od-op'>=</span> <span class='od-op'>-</span><span class='od-cls'>torch</span>.<span class='od-fn'>mean</span><span class='od-br1'>(</span><span class='od-fn'>disc</span><span class='od-br2'>(</span>x_hat<span class='od-br2'>)</span><span class='od-br1'>)</span>           <span class='od-cm'># Hinge GAN Generator Loss</span></span></div>
+<div class='od-line'><span class='ln'>19</span><span class='lc'>        d_weight <span class='od-op'>=</span> <span class='od-fn'>calculate_adaptive_weight</span><span class='od-br1'>(</span>rec_loss, g_loss, vae.<span class='od-prop'>decoder</span>.<span class='od-prop'>conv_out</span>.<span class='od-prop'>weight</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>20</span><span class='lc'>        total_loss <span class='od-op'>=</span> total_loss <span class='od-op'>+</span> <span class='od-num'>0.5</span> <span class='od-op'>*</span> d_weight <span class='od-op'>*</span> g_loss</span></div>
+<div class='od-line'><span class='ln'>21</span><span class='lc'>    <span class='od-kw'>return</span> total_loss, x_hat.<span class='od-fn'>detach</span><span class='od-br1'>(</span><span class='od-br1'>)</span>               <span class='od-cm'># 随后用 hinge_d_loss(disc(x), disc(x_hat.detach())) 更判别器</span></span></div>
+<div class='od-line'><span class='ln'>23</span><span class='lc'><span class='od-dec'>@torch.no_grad</span><span class='od-br1'>(</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>24</span><span class='lc'><span class='od-kw'>def</span> <span class='od-fn'>calibrate_shift_and_scale</span><span class='od-br1'>(</span>vae: <span class='od-cls'>AutoEncoder</span>, loader<span class='od-br1'>)</span> <span class='od-op'>-&gt;</span> <span class='od-cls'>tuple</span><span class='od-br1'>[</span><span class='od-cls'>float</span>, <span class='od-cls'>float</span><span class='od-br1'>]</span>:</span></div>
+<div class='od-line'><span class='ln'>25</span><span class='lc'>    <span class='od-cm'># VAE 定型冻结后、训 DiT 之前必跑! 统计数万张训练图的潜变量全局均值与标准差</span></span></div>
+<div class='od-line'><span class='ln'>26</span><span class='lc'>    zs <span class='od-op'>=</span> <span class='od-br1'>[</span>vae.<span class='od-fn'>reg</span><span class='od-br2'>(</span>vae.<span class='od-fn'>encoder</span><span class='od-br3'>(</span>batch.<span class='od-fn'>cuda</span><span class='od-br1'>(</span><span class='od-br1'>)</span><span class='od-br3'>)</span><span class='od-br2'>)</span> <span class='od-kw'>for</span> batch <span class='od-kw'>in</span> loader<span class='od-br1'>]</span></span></div>
+<div class='od-line'><span class='ln'>27</span><span class='lc'>    all_z <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>cat</span><span class='od-br1'>(</span>zs, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-num'>0</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>28</span><span class='lc'>    shift <span class='od-op'>=</span> all_z.<span class='od-fn'>mean</span><span class='od-br1'>(</span><span class='od-br1'>)</span>.<span class='od-fn'>item</span><span class='od-br1'>(</span><span class='od-br1'>)</span>                     <span class='od-cm'># FLUX.1 实测值: 0.1159</span></span></div>
+<div class='od-line'><span class='ln'>29</span><span class='lc'>    scale <span class='od-op'>=</span> <span class='od-br1'>(</span><span class='od-num'>1.0</span> <span class='od-op'>/</span> all_z.<span class='od-fn'>std</span><span class='od-br2'>(</span><span class='od-br2'>)</span><span class='od-br1'>)</span>.<span class='od-fn'>item</span><span class='od-br1'>(</span><span class='od-br1'>)</span>              <span class='od-cm'># FLUX.1 实测值: 0.3611 (= 1 / 2.769)</span></span></div>
+<div class='od-line'><span class='ln'>30</span><span class='lc'>    <span class='od-kw'>return</span> shift, scale                             <span class='od-cm'># 喂给 DiT 的目标: z_norm = scale * (z - shift)</span></span></div></code></pre>
+    <div class="ann">
+      <h4>🔍 入职看组内 VAE 训练仓库，先核对这 4 个生死超参！</h4>
+      <ul><li><b>1. 为什么 <code>disc_start</code> 必须等 20k～50k 步再开？</b> 训练初期解码器还在输出色块，如果第 0 步就放 PatchGAN 判别器进来，判别器一秒识破假图，剧烈的对抗梯度会把解码器逼出满屏<b>高频棋盘格伪影（Checkerboard Artifacts）</b>再也救不回来！</li><li><b>2. 为什么 <code>kl_weight</code> 取 $10^{-6}$ 这么小？</b> 在生图任务里我们不需要直接从 VAE 先验采样生图（那是 DiT 的活！）。如果设 $\beta_{\mathrm{KL}} = 10^{-2}$，编码器为了省 KL 罚分直接放弃高频细节；设 $10^{-6}$ 只起到软边界正则作用，多出来的方差漂移最后交给第 24–30 行的 <code>shift / scale</code> 仿射白化无损校准！</li><li><b>3. 为什么第 3–5 行的 <code>last_layer</code> 自适应权重不可替代？</b> 在平坦天空区域重建梯度小而 GAN 梯度大，在文字锐利边缘重建梯度大；实时用 $\frac{\|\nabla_{W_L}\mathcal{L}_{\mathrm{rec}}\|}{\|\nabla_{W_L}\mathcal{L}_{\mathrm{GAN}}\|}$ 归一化，才能保证全局既锐利又不长幻觉纹理。</li></ul>
+    </div>
+  </div>
+</div>
+
+    </section>
+    <section id="high-compression-vae">
+      <div class="sec-head">
+        <span class="sec-no">7.2</span>
+        <h2>核心攻坚一：高压缩比 VAE（f16 / f32 / f64 / f128）怎么训？从 DC-AE 到 DC-AE 1.5 与 Qwen-VAE-2.0</h2>
+      </div>
+      <p class="lede">师兄点名的重中之重：为什么传统 VAE 一到 f16/f32 就糊穿地心？为什么通道扩到 64/128 后重建变好了、DiT 反而训不动了？</p>
+      
+<div class="tblwrap">
+  <table class="tbl">
+    <thead>
+      <tr><th>代际与代表作</th><th>空间倍数 $f$</th><th>潜通道 $c$</th><th>数值压缩率 $\mathcal{R}=\frac{3f^2}{c}$</th><th>DiT 切块 $p$</th><th>$1024^2$ 图 Token 数 $N$</th><th>核心工程特征与优劣</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>SD1.5 / SDXL VAE</b></td><td>$8\times$</td><td>$4$</td><td>$48:1$</td><td>$2$</td><td>$4096$</td>
+        <td>信息瓶颈过窄（rFID $\approx 0.9$），小字乱码、手指粘连，且 DiT 仍需二次切块</td>
+      </tr>
+      <tr>
+        <td><b>SD3.5 / FLUX.1 AE</b></td><td>$8\times$</td><td>$16$</td><td>$12:1$</td><td>$2$</td><td>$4096$</td>
+        <td>重建极锐利（rFID $\approx 0.26$），但 $f=8$ 序列长，2K/4K 大图注意力显存爆炸</td>
+      </tr>
+      <tr>
+        <td><b>VA-VAE / FLUX.2 / Qwen-VAE-2.0</b></td><td>$16\times$</td><td>$32$</td><td>$24:1$</td><td>$1$ 或 $2$</td><td>$4096$ / $1024$</td>
+        <td><b>2025–2026 主流黄金甜点！</b>兼顾小字海报精度与 4× 序列缩短，通常配 DINOv2 对齐</td>
+      </tr>
+      <tr>
+        <td><b>SANA / DC-AE-f32c32</b></td><td>$32\times$</td><td>$32$</td><td>$96:1$</td><td>$1$ (免切块!)</td><td>$\mathbf{1024}$</td>
+        <td>直接消灭 <code>2×2 Patchify</code>，Token 砍至 $1/4$、自注意力省 $16\times$，支撑亚秒级 4K 生图</td>
+      </tr>
+      <tr>
+        <td><b>DC-AE 1.5-f64c128</b></td><td>$64\times$</td><td>$128$</td><td>$96:1$</td><td>$1$ (免切块!)</td><td>$\mathbf{256}$</td>
+        <td>单张 1K 大图仅 256 个 Token！靠<b>前缀通道掩码结构化潜空间</b>攻克高通道收敛难题，快 $18\times$</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="grid g2">
+  <div class="card" style="margin:0">
+    <span class="tag y">突破 1 · DC-AE (MIT Han Lab, ICLR 2025)</span>
+    <h4>攻克高空间压缩比的「重建退化墙」</h4>
+    <p class="small">作者做受控对照发现：把 <code>f8c4</code> 每次空间降采样翻倍同时通道翻四倍（保持总潜维数恒定不变！）推到 <code>f64c256</code>，理论上信息容量一分没少，但普通 ResNet VAE 的 rFID 却从 $0.5$ 崩到 $20+$！</p>
+    <ul class="small">
+      <li><b>病根：</b>深层链式步长卷积无法在随机初始化下学会高维「空间像素 $\leftrightarrow$ 通道向量」的无损搬运。</li>
+      <li><b>药方 A（Residual Autoencoding）：</b>在每个降/升采样阶段硬连一条非参数化的 <code>PixelUnshuffle / PixelShuffle</code> 分组恒等捷径，让卷积层只学高频残差！</li>
+      <li><b>药方 B（三阶段解耦高分适配）：</b>① 多分辨率纯 $L_1+\text{LPIPS}$ 预训；② <b>冻结编码器与潜空间主干，单独训高分辨率局部 PatchGAN 头</b>（防止 GAN 梯度打碎高压缩潜编码！）；③ 极小学习率联调。</li>
+    </ul>
+  </div>
+  <div class="card" style="margin:0">
+    <span class="tag t">突破 2 · DC-AE 1.5 (ICCV 2025) &amp; Qwen-VAE-2.0 (2026)</span>
+    <h4>攻克高通道容量下的「潜通道悖论」与密集小字</h4>
+    <p class="small">解决了重建崩塌后，第二个大坑浮出水面：<b>潜通道 $c$ 从 $16 \to 64 \to 128$ 时，VAE 重建 rFID 单调变好，但下游 DiT 生成 gFID 却大幅恶化！</b></p>
+    <ul class="small">
+      <li><b>DC-AE 1.5（结构化通道排序）：</b>训练时随机采样 $k$ 将第 $k\dots c$ 通道掩码归零：$$\mathcal{L}_{\mathrm{struct}} = \mathbb{E}_{k \sim \mathcal{U}(\mathcal{K})}\Big[\mathcal{L}_{\mathrm{rec}}\!\big(x,\, D(z \odot \mathbf{1}_{[:k]})\big)\Big]$$ 强制前排通道充当低频全局骨架、后排通道充当细节残差，DiT 先抓骨架再填肉，收敛快 $4\times$！</li>
+      <li><b>Qwen-Image-VAE-2.0 (<code>arXiv:2605.13565</code>)：</b>在 $f16/f32$ 下砍掉昂贵的空间自注意力，采用<b>非对称骨干 + 全局跳跃连接引导 + DINOv2 语义对齐</b>，并用专门的 <code>OmniDoc-TokenBench</code>（归一化编辑距离 NED）盯紧密集汉字重建。</li>
+    </ul>
+  </div>
+</div>
+
+<div class="code-walk">
+  <div class="code-hdr">
+    <div class="code-tab-left">
+      <span class="mac-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="vscode-tab"><span class="py-ico">PY</span><span>dcae_high_compression.py · DC-AE (ICLR&#x27;25) 空间转通道残差捷径 + DC-AE 1.5 (ICCV&#x27;25) 前缀通道掩码</span></span>
+    </div>
+    <div class="code-hdr-right">
+      <span class="lines">Lines 1–38 (把空间压缩比推到 f32 / f64 / f128 且不拖慢 DiT 收敛的两大核心代码)</span>
+      <button type="button" class="copy-code-btn" data-copy="class ResidualSpaceToChannelDown(nn.Module):
+    # DC-AE 核心破局 1: 普通 stride-2 卷积连乘 5~6 次 (f32/f64) 必陷梯度消失!
+    # 并联一条零参数 PixelUnshuffle + 通道分组平均恒等捷径，卷积支路只需学残差
+    def __init__(self, in_ch: int, out_ch: int):    # 例: 下采样 2x 同时通道扩 2x (out_ch = 2 * in_ch)
+        super().__init__()
+        self.conv_branch = nn.Sequential(
+            nn.Conv2d(in_ch, out_ch, kernel_size=3, stride=2, padding=1),
+            nn.SiLU(),
+            nn.Conv2d(out_ch, out_ch, kernel_size=3, stride=1, padding=1),
+        )
+        self.group_size = (in_ch * 4) // out_ch     # 2x2 折叠后通道变为 4*in_ch，按组平均对齐 out_ch
+    def forward(self, x: Tensor) -&gt; Tensor:
+        shortcut = F.pixel_unshuffle(x, downscale_factor=2)              # [B, 4*in_ch, H/2, W/2]
+        shortcut = shortcut.unflatten(1, (shortcut.size(1) // self.group_size, self.group_size)).mean(dim=2)
+        return shortcut + self.conv_branch(x)       # 第 0 步就能无损把高频空间像素搬进深层通道!
+class StructuredPrefixChannelMask(nn.Module):
+    # DC-AE 1.5 核心破局 2: 破解高通道悖论 (c=64/128 重建好但 DiT 收敛极慢)
+    def __init__(self, candidate_dims: tuple = (16, 32, 64, 96, 128)):
+        super().__init__()
+        self.candidate_dims = candidate_dims
+    def forward(self, z: Tensor) -&gt; Tensor:         # z: [B, 128, H/64, W/64]
+        if not self.training:
+            return z
+        B, C, H, W = z.shape
+        mask = torch.zeros((B, C, 1, 1), device=z.device, dtype=z.dtype)
+        for b in range(B):
+            k = self.candidate_dims[torch.randint(0, len(self.candidate_dims), (1,)).item()]
+            mask[b, :k] = 1.0                       # 仅保留前 k 个通道，后 C-k 个通道硬置零!
+        return z * mask                             # 逼迫前排通道学全局物体结构，后排通道学高频纹理残差">复制代码</button>
+    </div>
+  </div>
+  <div class="code-split">
+    <pre class="od-editor"><code><div class='od-line'><span class='ln'>1</span><span class='lc'><span class='od-kw'>class</span> <span class='od-cls'>ResidualSpaceToChannelDown</span><span class='od-br1'>(</span><span class='od-cls'>nn</span>.<span class='od-cls'>Module</span><span class='od-br1'>)</span>:</span></div>
+<div class='od-line'><span class='ln'>2</span><span class='lc'>    <span class='od-cm'># DC-AE 核心破局 1: 普通 stride-2 卷积连乘 5~6 次 (f32/f64) 必陷梯度消失!</span></span></div>
+<div class='od-line'><span class='ln'>3</span><span class='lc'>    <span class='od-cm'># 并联一条零参数 PixelUnshuffle + 通道分组平均恒等捷径，卷积支路只需学残差</span></span></div>
+<div class='od-line'><span class='ln'>4</span><span class='lc'>    <span class='od-kw'>def</span> <span class='od-fn'>__init__</span><span class='od-br1'>(</span><span class='od-self'>self</span>, in_ch: <span class='od-cls'>int</span>, out_ch: <span class='od-cls'>int</span><span class='od-br1'>)</span>:    <span class='od-cm'># 例: 下采样 2x 同时通道扩 2x (out_ch = 2 * in_ch)</span></span></div>
+<div class='od-line'><span class='ln'>5</span><span class='lc'>        <span class='od-fn'>super</span><span class='od-br1'>(</span><span class='od-br1'>)</span>.<span class='od-fn'>__init__</span><span class='od-br1'>(</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>6</span><span class='lc'>        <span class='od-self'>self</span>.<span class='od-prop'>conv_branch</span> <span class='od-op'>=</span> <span class='od-cls'>nn</span>.<span class='od-cls'>Sequential</span><span class='od-br1'>(</span></span></div>
+<div class='od-line'><span class='ln'>7</span><span class='lc'>            <span class='od-cls'>nn</span>.<span class='od-cls'>Conv2d</span><span class='od-br2'>(</span>in_ch, out_ch, <span class='od-arg'>kernel_size</span><span class='od-op'>=</span><span class='od-num'>3</span>, <span class='od-arg'>stride</span><span class='od-op'>=</span><span class='od-num'>2</span>, <span class='od-arg'>padding</span><span class='od-op'>=</span><span class='od-num'>1</span><span class='od-br2'>)</span>,</span></div>
+<div class='od-line'><span class='ln'>8</span><span class='lc'>            <span class='od-cls'>nn</span>.<span class='od-cls'>SiLU</span><span class='od-br2'>(</span><span class='od-br2'>)</span>,</span></div>
+<div class='od-line'><span class='ln'>9</span><span class='lc'>            <span class='od-cls'>nn</span>.<span class='od-cls'>Conv2d</span><span class='od-br2'>(</span>out_ch, out_ch, <span class='od-arg'>kernel_size</span><span class='od-op'>=</span><span class='od-num'>3</span>, <span class='od-arg'>stride</span><span class='od-op'>=</span><span class='od-num'>1</span>, <span class='od-arg'>padding</span><span class='od-op'>=</span><span class='od-num'>1</span><span class='od-br2'>)</span>,</span></div>
+<div class='od-line'><span class='ln'>10</span><span class='lc'>        <span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>11</span><span class='lc'>        <span class='od-self'>self</span>.<span class='od-prop'>group_size</span> <span class='od-op'>=</span> <span class='od-br1'>(</span>in_ch <span class='od-op'>*</span> <span class='od-num'>4</span><span class='od-br1'>)</span> <span class='od-op'>//</span> out_ch     <span class='od-cm'># 2x2 折叠后通道变为 4*in_ch，按组平均对齐 out_ch</span></span></div>
+<div class='od-line'><span class='ln'>13</span><span class='lc'>    <span class='od-kw'>def</span> <span class='od-fn'>forward</span><span class='od-br1'>(</span><span class='od-self'>self</span>, x: <span class='od-cls'>Tensor</span><span class='od-br1'>)</span> <span class='od-op'>-&gt;</span> <span class='od-cls'>Tensor</span>:</span></div>
+<div class='od-line'><span class='ln'>14</span><span class='lc'>        shortcut <span class='od-op'>=</span> <span class='od-cls'>F</span>.<span class='od-fn'>pixel_unshuffle</span><span class='od-br1'>(</span>x, <span class='od-arg'>downscale_factor</span><span class='od-op'>=</span><span class='od-num'>2</span><span class='od-br1'>)</span>              <span class='od-cm'># [B, 4*in_ch, H/2, W/2]</span></span></div>
+<div class='od-line'><span class='ln'>15</span><span class='lc'>        shortcut <span class='od-op'>=</span> shortcut.<span class='od-fn'>unflatten</span><span class='od-br1'>(</span><span class='od-num'>1</span>, <span class='od-br2'>(</span>shortcut.<span class='od-fn'>size</span><span class='od-br3'>(</span><span class='od-num'>1</span><span class='od-br3'>)</span> <span class='od-op'>//</span> <span class='od-self'>self</span>.<span class='od-prop'>group_size</span>, <span class='od-self'>self</span>.<span class='od-prop'>group_size</span><span class='od-br2'>)</span><span class='od-br1'>)</span>.<span class='od-fn'>mean</span><span class='od-br1'>(</span><span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-num'>2</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>16</span><span class='lc'>        <span class='od-kw'>return</span> shortcut <span class='od-op'>+</span> <span class='od-self'>self</span>.<span class='od-fn'>conv_branch</span><span class='od-br1'>(</span>x<span class='od-br1'>)</span>       <span class='od-cm'># 第 0 步就能无损把高频空间像素搬进深层通道!</span></span></div>
+<div class='od-line'><span class='ln'>18</span><span class='lc'><span class='od-kw'>class</span> <span class='od-cls'>StructuredPrefixChannelMask</span><span class='od-br1'>(</span><span class='od-cls'>nn</span>.<span class='od-cls'>Module</span><span class='od-br1'>)</span>:</span></div>
+<div class='od-line'><span class='ln'>19</span><span class='lc'>    <span class='od-cm'># DC-AE 1.5 核心破局 2: 破解高通道悖论 (c=64/128 重建好但 DiT 收敛极慢)</span></span></div>
+<div class='od-line'><span class='ln'>20</span><span class='lc'>    <span class='od-kw'>def</span> <span class='od-fn'>__init__</span><span class='od-br1'>(</span><span class='od-self'>self</span>, candidate_dims: <span class='od-cls'>tuple</span> <span class='od-op'>=</span> <span class='od-br2'>(</span><span class='od-num'>16</span>, <span class='od-num'>32</span>, <span class='od-num'>64</span>, <span class='od-num'>96</span>, <span class='od-num'>128</span><span class='od-br2'>)</span><span class='od-br1'>)</span>:</span></div>
+<div class='od-line'><span class='ln'>21</span><span class='lc'>        <span class='od-fn'>super</span><span class='od-br1'>(</span><span class='od-br1'>)</span>.<span class='od-fn'>__init__</span><span class='od-br1'>(</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>22</span><span class='lc'>        <span class='od-self'>self</span>.<span class='od-prop'>candidate_dims</span> <span class='od-op'>=</span> candidate_dims</span></div>
+<div class='od-line'><span class='ln'>24</span><span class='lc'>    <span class='od-kw'>def</span> <span class='od-fn'>forward</span><span class='od-br1'>(</span><span class='od-self'>self</span>, z: <span class='od-cls'>Tensor</span><span class='od-br1'>)</span> <span class='od-op'>-&gt;</span> <span class='od-cls'>Tensor</span>:         <span class='od-cm'># z: [B, 128, H/64, W/64]</span></span></div>
+<div class='od-line'><span class='ln'>25</span><span class='lc'>        <span class='od-kw'>if</span> <span class='od-kw'>not</span> <span class='od-self'>self</span>.<span class='od-prop'>training</span>:</span></div>
+<div class='od-line'><span class='ln'>26</span><span class='lc'>            <span class='od-kw'>return</span> z</span></div>
+<div class='od-line'><span class='ln'>27</span><span class='lc'>        B, C, H, W <span class='od-op'>=</span> z.<span class='od-prop'>shape</span></span></div>
+<div class='od-line'><span class='ln'>28</span><span class='lc'>        mask <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>zeros</span><span class='od-br1'>(</span><span class='od-br2'>(</span>B, C, <span class='od-num'>1</span>, <span class='od-num'>1</span><span class='od-br2'>)</span>, <span class='od-arg'>device</span><span class='od-op'>=</span>z.<span class='od-prop'>device</span>, <span class='od-arg'>dtype</span><span class='od-op'>=</span>z.<span class='od-prop'>dtype</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>29</span><span class='lc'>        <span class='od-kw'>for</span> b <span class='od-kw'>in</span> <span class='od-fn'>range</span><span class='od-br1'>(</span>B<span class='od-br1'>)</span>:</span></div>
+<div class='od-line'><span class='ln'>30</span><span class='lc'>            k <span class='od-op'>=</span> <span class='od-self'>self</span>.<span class='od-prop'>candidate_dims</span><span class='od-br1'>[</span><span class='od-cls'>torch</span>.<span class='od-fn'>randint</span><span class='od-br2'>(</span><span class='od-num'>0</span>, <span class='od-fn'>len</span><span class='od-br3'>(</span><span class='od-self'>self</span>.<span class='od-prop'>candidate_dims</span><span class='od-br3'>)</span>, <span class='od-br3'>(</span><span class='od-num'>1</span>,<span class='od-br3'>)</span><span class='od-br2'>)</span>.<span class='od-fn'>item</span><span class='od-br2'>(</span><span class='od-br2'>)</span><span class='od-br1'>]</span></span></div>
+<div class='od-line'><span class='ln'>31</span><span class='lc'>            mask<span class='od-br1'>[</span>b, :k<span class='od-br1'>]</span> <span class='od-op'>=</span> <span class='od-num'>1.0</span>                       <span class='od-cm'># 仅保留前 k 个通道，后 C-k 个通道硬置零!</span></span></div>
+<div class='od-line'><span class='ln'>32</span><span class='lc'>        <span class='od-kw'>return</span> z <span class='od-op'>*</span> mask                             <span class='od-cm'># 逼迫前排通道学全局物体结构，后排通道学高频纹理残差</span></span></div></code></pre>
+    <div class="ann">
+      <h4>🔍 为什么这两段不到 35 行的结构改动统治了 2025–2026 高倍压缩 VAE？</h4>
+      <ul><li><b>看第 14–16 行（DC-AE 为什么能训活 $f64/f128$）：</b>传统编码器每降采样 $2\times$ 全靠随机权重卷积硬学“怎么把 $2\times 2$ 空间块塞进通道”，深达 6 级时有效秩坍缩。加上 <code>F.pixel_unshuffle</code> 无参旁路后，空间排列直接被零损耗折叠进通道维（解码器对称用 <code>F.pixel_shuffle</code> 展开），从 $f8 \to f64$ 重建 rFID 不再断崖崩塌！</li><li><b>看第 28–32 行（DC-AE 1.5 为什么能治好高通道 DiT 难训）：</b>当 $c=128$ 不加约束时，全局轮廓信息散落在全部 128 个通道的微弱线性组合里，DiT 在高噪期像大海捞针。加入<b>前缀随机截断（Matryoshka / Nested Dropout 思想）</b>后，哪怕只留前 16 个通道解码器也得拼出完整物体轮廓！再配合 DiT 训练期对前 $c_{\text{struct}}=32$ 通道额外加权损失，收敛直接快 <b>4×</b>！</li></ul>
+    </div>
+  </div>
+</div>
+
+    </section>
+    <section id="diffusability-diagnosis">
+      <div class="sec-head">
+        <span class="sec-no">7.3</span>
+        <h2>核心攻坚二：为什么“VAE 重建越好，DiT 生成反而越差”？（可扩散性 Diffusability 三大病灶）</h2>
+      </div>
+      <p class="lede">明天和师兄聊「VAE–DiT 整体对齐」时，先亮出这三个已经被顶会实证锁死的物理根因，瞬间切中要害。</p>
+      
+<div class="grid g3">
+  <div class="card" style="margin:0">
+    <span class="tag t">病灶 1 · 高维语义纠缠</span>
+    <h4>VA-VAE (CVPR 2025) 诊断</h4>
+    <p class="small">没有语义约束的纯重建高维潜空间（$c \ge 32$），编码器为了压榨每一比特 PSNR，会把同一个语义部件切碎塞进正交高频角落，导致潜空间线性探针分类率暴跌、不同类别流形犬牙交错，DiT 很难学出平滑速度场。</p>
+  </div>
+  <div class="card" style="margin:0">
+    <span class="tag y">病灶 2 · 病态高频谱鼓包</span>
+    <h4>Diffusability (ICML 2025) 诊断</h4>
+    <p class="small">Snap/CMU 团队对 FLUX-VAE 与 CogVideoX-VAE 做二维傅里叶功率谱审计发现：编码器在潜空间中引入了反常的高频能量峰（Alias Bump），破坏了扩散模型「高噪期先定低频轮廓、低噪期再修高频纹理」的自然频率解耦。</p>
+  </div>
+  <div class="card" style="margin:0">
+    <span class="tag c">病灶 3 · 联训尺度坍缩捷径</span>
+    <h4>REPA-E (2025) 诊断</h4>
+    <p class="small">若天真地把流匹配损失 $\|(z_1 - E_\phi(x)) - v_\theta(z_t, t)\|_2^2$ 直接反传进 VAE 编码器 $E_\phi$，编码器只需令 $E_\phi(x) \to 0$ 即可把回归目标变成纯白噪声 $z_1$，诱发灾难性的<b>潜空间坍缩（Latent Collapse）</b>！</p>
+  </div>
+</div>
+
+    </section>
+    <section id="four-alignment-paradigms">
+      <div class="sec-head">
+        <span class="sec-no">7.4</span>
+        <h2>四大主流技术流派全拆解：如何把 VAE 与 DiT 拧成一股绳？（公式 + 源码对位）</h2>
+      </div>
+      <p class="lede">2025–2026 所有关于「VAE–DiT 对齐与整体训练」的论文和技术报告，全部可以精准归入以下四条技术路线：</p>
+      
+<div class="grid g2">
+  <div class="card" style="margin:0;border-left:5px solid var(--mus)">
+    <span class="tag y">流派 A · VAE 训练期外挂 VFM 对齐</span>
+    <h4>代表作：VA-VAE &amp; LightningDiT (CVPR 2025)</h4>
+    <div class="eq">
+      $$\mathcal{L}_{\mathrm{VF}} = \mathbb{E}_i\big[\max(0, 1 - m_1 - \cos(Wz_i, f_i))\big] + \mathbb{E}_{i,j}\big[\max(0, |\Delta S_{ij}| - m_2)\big]$$
+    </div>
+    <p class="small"><b>核心巧思：</b>训 <code>f16c32</code> VAE 时直接对齐冻结 DINOv2，但<b>绝不强求余弦等于 1</b>！留出裕度 $m_1, m_2 > 0$：只要大体语义方向和成对拓扑关系对齐了就停止惩罚，把剩余通道自由度留给高频像素重建。下游 <code>LightningDiT</code> 仅 <b>64 epochs</b> 追平传统 DiT 1400 epochs（<b>21.8× 加速</b>，gFID <b>1.35</b>）！</p>
+  </div>
+
+  <div class="card" style="margin:0;border-left:5px solid var(--tom)">
+    <span class="tag t">流派 B · 解锁 VAE + DiT 端到端联合训练</span>
+    <h4>代表作：REPA (ICLR'25 Oral) $\to$ REPA-E (2025)</h4>
+    <div class="eq">
+      $$\theta_{\mathrm{DiT}} \leftarrow \nabla_\theta\big(\mathcal{L}_{\mathrm{RF}}(\operatorname{sg}[z_0]) + \lambda_1\mathcal{L}_{\mathrm{REPA}}\big), \quad \phi_{\mathrm{VAE}} \leftarrow \nabla_\phi\big(\mathcal{L}_{\mathrm{VAE}} + \lambda_2\mathcal{L}_{\mathrm{REPA}}(z_0)\big)$$
+    </div>
+    <p class="small"><b>核心巧思：</b>用 <code>stop_grad(z0)</code> + 无参 <code>BatchNorm</code> 彻底封死尺度坍缩漏洞，同时把带噪潜变量喂入冻结参数的 EMA-DiT，将第 8 层的 DINOv2 表示对齐梯度<b>反向穿透回 VAE</b>！实现 <b>45× 训练提速</b>与 <b>gFID 1.12</b>，训出的 <code>E2E-FLUX-VAE</code> 可直接热插拔造福新 DiT！</p>
+  </div>
+
+  <div class="card" style="margin:0;border-left:5px solid var(--mint)">
+    <span class="tag m">流派 C · 免外部 VFM 的等变与频谱自正则</span>
+    <h4>代表作：EQ-VAE (2025) &amp; Scale-Equivariance (ICML'25)</h4>
+    <div class="eq">
+      $$\mathcal{L}_{\mathrm{EQ}} = \big\| E(T_\gamma x) - T_\gamma E(x) \big\|_2^2 + \big\| D(T_\gamma z) - T_\gamma x \big\|_1$$
+    </div>
+    <p class="small"><b>核心巧思：</b>不引任何外部大模型，仅要求潜空间对随机缩放/旋转变换 $T_\gamma$ 保持几何等变（缩放潜变量经解码等于缩放原图）。短短 20k 步微调即可抚平潜空间高频混叠鼓包，DiT 提速 <b>7×</b>，视频 FVD 暴降 <b>44%</b>！</p>
+  </div>
+
+  <div class="card" style="margin:0;border-left:5px solid var(--cob)">
+    <span class="tag c">流派 D · 干掉传统 VAE，直接用语义编码器当潜空间</span>
+    <h4>代表作：MAETok (2025) &amp; 谢赛宁团队 RAE (ICLR 2026)</h4>
+    <div class="eq">
+      $$z_0 = \underbrace{\mathrm{Frozen\_DINOv2 / SigLIP2}(x)}_{d = 768 \sim 1152}, \qquad \hat{x} = D_{\mathrm{ViT}}\big(z_0 + \sigma_{\mathrm{aug}}\epsilon\big)$$
+    </div>
+    <p class="small"><b>三大铁律（RAE <code>arXiv:2510.11690</code>）：</b>① <b>宽度定律：</b>DiT 隐藏层或尾部宽解码头（<code>DDT Head</code>）宽度必须 $\ge$ Token 维度 $d$，否则产生线性秩瓶颈；② <b>$\sqrt{d}$ 维度感知噪声偏移：</b>按 $\sqrt{d}$ 大幅推高 Time-Shift；③ <b>加噪鲁棒解码器：</b>训解码器时给 $z_0$ 撒微噪，弥合生成流形间隙，免 REPA 拿 <b>gFID 1.13</b>！</p>
+  </div>
+</div>
+
+<div class="code-walk">
+  <div class="code-hdr">
+    <div class="code-tab-left">
+      <span class="mac-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="vscode-tab"><span class="py-ico">PY</span><span>vae_dit_alignment.py · VA-VAE 边际对齐损失 (CVPR&#x27;25) &amp; REPA-E 端到端联合微调 (arXiv:2504.10483)</span></span>
+    </div>
+    <div class="code-hdr-right">
+      <span class="lines">Lines 1–41 (师兄布置的「VAE 与 DiT 整体训练/对齐」最硬核的两套标准源码实现)</span>
+      <button type="button" class="copy-code-btn" data-copy="# === 范式 A: VA-VAE 训练期向冻结 DINOv2 带松弛裕度对齐 (Yao et al., CVPR 2025) ===
+def vavae_marginal_vf_loss(z_proj: Tensor, f_dino: Tensor, m1: float = 0.5, m2: float = 0.25) -&gt; Tensor:
+    # z_proj, f_dino: L2 归一化后的块序列特征 [B, N, D_vfm]
+    z_n = F.normalize(z_proj, dim=-1);  f_n = F.normalize(f_dino, dim=-1)
+    # 1) 逐位置方向对齐 (留松弛裕度 m1，给 VAE 保留编码亚像素高频纹理的自由度!)
+    cos_pos = (z_n * f_n).sum(dim=-1)
+    loss_mcos = F.relu(1.0 - m1 - cos_pos).mean()
+    # 2) 两两块间几何关系矩阵对齐 (Marginal Distance Matrix Similarity)
+    sim_z = torch.bmm(z_n, z_n.transpose(1, 2))     # [B, N, N]
+    sim_f = torch.bmm(f_n, f_n.transpose(1, 2))     # [B, N, N]
+    loss_mdms = F.relu((sim_z - sim_f).abs() - m2).mean()
+    return loss_mcos + loss_mdms
+# === 范式 B: REPA-E 解锁 VAE + DiT 真·端到端联合训练 (Leng, Xie et al., 2025) ===
+def repa_e_joint_step(vae, bn_lat, dit, dit_ema, dino, x, cond, opt_dit, opt_vae):
+    # Step 1: VAE 编码并经无仿射 BatchNorm 锁死通道零均值单位方差 (封死缩尺度作弊!)
+    z_raw, kl_loss = vae.encode_with_kl(x)
+    z0 = bn_lat(z_raw)                              # affine=False, 强制 Var(z0) ≡ 1
+    t = torch.sigmoid(torch.randn((x.size(0), 1, 1, 1), device=x.device))
+    eps = torch.randn_like(z0)
+    with torch.no_grad():
+        f_dino = F.normalize(dino(x), dim=-1)       # 冻结视觉基础模型语义锚点
+    # Step 2: 更新 DiT —— 关键! 对进入扩散损失的 z0 必须 detach() 截断向 VAE 的梯度!
+    zt_detached = (1.0 - t) * z0.detach() + t * eps
+    v_pred, h_mid = dit(zt_detached, t.squeeze(), cond, return_layer=8)
+    loss_rf = F.mse_loss(v_pred, eps - z0.detach())
+    loss_repa_dit = -(F.normalize(dit.proj(h_mid), dim=-1) * f_dino).sum(dim=-1).mean()
+    opt_dit.zero_grad(); (loss_rf + 0.5 * loss_repa_dit).backward(); opt_dit.step()
+    # Step 3: 端到端更新 VAE —— 让带梯度的 z0 穿过冻结参数的 dit_ema 反传 REPA 对齐梯度!
+    zt_live = (1.0 - t) * z0 + t * eps              # 注意: 此处 z0 保留完整计算图!
+    _, h_ema = dit_ema.forward_frozen_params(zt_live, t.squeeze(), cond, return_layer=8)
+    loss_repa_vae = -(F.normalize(dit_ema.proj(h_ema), dim=-1) * f_dino).sum(dim=-1).mean()
+    loss_vae_rec = compute_rec_kl_gan_loss(vae, x, z_raw, kl_loss)
+    opt_vae.zero_grad(); (loss_vae_rec + 1.5 * loss_repa_vae).backward(); opt_vae.step()">复制代码</button>
+    </div>
+  </div>
+  <div class="code-split">
+    <pre class="od-editor"><code><div class='od-line'><span class='ln'>1</span><span class='lc'><span class='od-cm'># === 范式 A: VA-VAE 训练期向冻结 DINOv2 带松弛裕度对齐 (Yao et al., CVPR 2025) ===</span></span></div>
+<div class='od-line'><span class='ln'>2</span><span class='lc'><span class='od-kw'>def</span> <span class='od-fn'>vavae_marginal_vf_loss</span><span class='od-br1'>(</span>z_proj: <span class='od-cls'>Tensor</span>, f_dino: <span class='od-cls'>Tensor</span>, m1: <span class='od-cls'>float</span> <span class='od-op'>=</span> <span class='od-num'>0.5</span>, m2: <span class='od-cls'>float</span> <span class='od-op'>=</span> <span class='od-num'>0.25</span><span class='od-br1'>)</span> <span class='od-op'>-&gt;</span> <span class='od-cls'>Tensor</span>:</span></div>
+<div class='od-line'><span class='ln'>3</span><span class='lc'>    <span class='od-cm'># z_proj, f_dino: L2 归一化后的块序列特征 [B, N, D_vfm]</span></span></div>
+<div class='od-line'><span class='ln'>4</span><span class='lc'>    z_n <span class='od-op'>=</span> <span class='od-cls'>F</span>.<span class='od-fn'>normalize</span><span class='od-br1'>(</span>z_proj, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-op'>-</span><span class='od-num'>1</span><span class='od-br1'>)</span>;  f_n <span class='od-op'>=</span> <span class='od-cls'>F</span>.<span class='od-fn'>normalize</span><span class='od-br1'>(</span>f_dino, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-op'>-</span><span class='od-num'>1</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>5</span><span class='lc'>    <span class='od-cm'># 1) 逐位置方向对齐 (留松弛裕度 m1，给 VAE 保留编码亚像素高频纹理的自由度!)</span></span></div>
+<div class='od-line'><span class='ln'>6</span><span class='lc'>    cos_pos <span class='od-op'>=</span> <span class='od-br1'>(</span>z_n <span class='od-op'>*</span> f_n<span class='od-br1'>)</span>.<span class='od-fn'>sum</span><span class='od-br1'>(</span><span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-op'>-</span><span class='od-num'>1</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>7</span><span class='lc'>    loss_mcos <span class='od-op'>=</span> <span class='od-cls'>F</span>.<span class='od-fn'>relu</span><span class='od-br1'>(</span><span class='od-num'>1.0</span> <span class='od-op'>-</span> m1 <span class='od-op'>-</span> cos_pos<span class='od-br1'>)</span>.<span class='od-fn'>mean</span><span class='od-br1'>(</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>8</span><span class='lc'>    <span class='od-cm'># 2) 两两块间几何关系矩阵对齐 (Marginal Distance Matrix Similarity)</span></span></div>
+<div class='od-line'><span class='ln'>9</span><span class='lc'>    sim_z <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>bmm</span><span class='od-br1'>(</span>z_n, z_n.<span class='od-fn'>transpose</span><span class='od-br2'>(</span><span class='od-num'>1</span>, <span class='od-num'>2</span><span class='od-br2'>)</span><span class='od-br1'>)</span>     <span class='od-cm'># [B, N, N]</span></span></div>
+<div class='od-line'><span class='ln'>10</span><span class='lc'>    sim_f <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>bmm</span><span class='od-br1'>(</span>f_n, f_n.<span class='od-fn'>transpose</span><span class='od-br2'>(</span><span class='od-num'>1</span>, <span class='od-num'>2</span><span class='od-br2'>)</span><span class='od-br1'>)</span>     <span class='od-cm'># [B, N, N]</span></span></div>
+<div class='od-line'><span class='ln'>11</span><span class='lc'>    loss_mdms <span class='od-op'>=</span> <span class='od-cls'>F</span>.<span class='od-fn'>relu</span><span class='od-br1'>(</span><span class='od-br2'>(</span>sim_z <span class='od-op'>-</span> sim_f<span class='od-br2'>)</span>.<span class='od-fn'>abs</span><span class='od-br2'>(</span><span class='od-br2'>)</span> <span class='od-op'>-</span> m2<span class='od-br1'>)</span>.<span class='od-fn'>mean</span><span class='od-br1'>(</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>12</span><span class='lc'>    <span class='od-kw'>return</span> loss_mcos <span class='od-op'>+</span> loss_mdms</span></div>
+<div class='od-line'><span class='ln'>14</span><span class='lc'><span class='od-cm'># === 范式 B: REPA-E 解锁 VAE + DiT 真·端到端联合训练 (Leng, Xie et al., 2025) ===</span></span></div>
+<div class='od-line'><span class='ln'>15</span><span class='lc'><span class='od-kw'>def</span> <span class='od-fn'>repa_e_joint_step</span><span class='od-br1'>(</span>vae, bn_lat, dit, dit_ema, dino, x, cond, opt_dit, opt_vae<span class='od-br1'>)</span>:</span></div>
+<div class='od-line'><span class='ln'>16</span><span class='lc'>    <span class='od-cm'># Step 1: VAE 编码并经无仿射 BatchNorm 锁死通道零均值单位方差 (封死缩尺度作弊!)</span></span></div>
+<div class='od-line'><span class='ln'>17</span><span class='lc'>    z_raw, kl_loss <span class='od-op'>=</span> vae.<span class='od-fn'>encode_with_kl</span><span class='od-br1'>(</span>x<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>18</span><span class='lc'>    z0 <span class='od-op'>=</span> <span class='od-fn'>bn_lat</span><span class='od-br1'>(</span>z_raw<span class='od-br1'>)</span>                              <span class='od-cm'># affine=False, 强制 Var(z0) ≡ 1</span></span></div>
+<div class='od-line'><span class='ln'>19</span><span class='lc'>    t <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>sigmoid</span><span class='od-br1'>(</span><span class='od-cls'>torch</span>.<span class='od-fn'>randn</span><span class='od-br2'>(</span><span class='od-br3'>(</span>x.<span class='od-fn'>size</span><span class='od-br1'>(</span><span class='od-num'>0</span><span class='od-br1'>)</span>, <span class='od-num'>1</span>, <span class='od-num'>1</span>, <span class='od-num'>1</span><span class='od-br3'>)</span>, <span class='od-arg'>device</span><span class='od-op'>=</span>x.<span class='od-prop'>device</span><span class='od-br2'>)</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>20</span><span class='lc'>    eps <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>randn_like</span><span class='od-br1'>(</span>z0<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>21</span><span class='lc'>    <span class='od-kw'>with</span> <span class='od-cls'>torch</span>.<span class='od-fn'>no_grad</span><span class='od-br1'>(</span><span class='od-br1'>)</span>:</span></div>
+<div class='od-line'><span class='ln'>22</span><span class='lc'>        f_dino <span class='od-op'>=</span> <span class='od-cls'>F</span>.<span class='od-fn'>normalize</span><span class='od-br1'>(</span><span class='od-fn'>dino</span><span class='od-br2'>(</span>x<span class='od-br2'>)</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-op'>-</span><span class='od-num'>1</span><span class='od-br1'>)</span>       <span class='od-cm'># 冻结视觉基础模型语义锚点</span></span></div>
+<div class='od-line'><span class='ln'>24</span><span class='lc'>    <span class='od-cm'># Step 2: 更新 DiT —— 关键! 对进入扩散损失的 z0 必须 detach() 截断向 VAE 的梯度!</span></span></div>
+<div class='od-line'><span class='ln'>25</span><span class='lc'>    zt_detached <span class='od-op'>=</span> <span class='od-br1'>(</span><span class='od-num'>1.0</span> <span class='od-op'>-</span> t<span class='od-br1'>)</span> <span class='od-op'>*</span> z0.<span class='od-fn'>detach</span><span class='od-br1'>(</span><span class='od-br1'>)</span> <span class='od-op'>+</span> t <span class='od-op'>*</span> eps</span></div>
+<div class='od-line'><span class='ln'>26</span><span class='lc'>    v_pred, h_mid <span class='od-op'>=</span> <span class='od-fn'>dit</span><span class='od-br1'>(</span>zt_detached, t.<span class='od-fn'>squeeze</span><span class='od-br2'>(</span><span class='od-br2'>)</span>, cond, <span class='od-arg'>return_layer</span><span class='od-op'>=</span><span class='od-num'>8</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>27</span><span class='lc'>    loss_rf <span class='od-op'>=</span> <span class='od-cls'>F</span>.<span class='od-fn'>mse_loss</span><span class='od-br1'>(</span>v_pred, eps <span class='od-op'>-</span> z0.<span class='od-fn'>detach</span><span class='od-br2'>(</span><span class='od-br2'>)</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>28</span><span class='lc'>    loss_repa_dit <span class='od-op'>=</span> <span class='od-op'>-</span><span class='od-br1'>(</span><span class='od-cls'>F</span>.<span class='od-fn'>normalize</span><span class='od-br2'>(</span>dit.<span class='od-fn'>proj</span><span class='od-br3'>(</span>h_mid<span class='od-br3'>)</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-op'>-</span><span class='od-num'>1</span><span class='od-br2'>)</span> <span class='od-op'>*</span> f_dino<span class='od-br1'>)</span>.<span class='od-fn'>sum</span><span class='od-br1'>(</span><span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-op'>-</span><span class='od-num'>1</span><span class='od-br1'>)</span>.<span class='od-fn'>mean</span><span class='od-br1'>(</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>29</span><span class='lc'>    opt_dit.<span class='od-fn'>zero_grad</span><span class='od-br1'>(</span><span class='od-br1'>)</span>; <span class='od-br1'>(</span>loss_rf <span class='od-op'>+</span> <span class='od-num'>0.5</span> <span class='od-op'>*</span> loss_repa_dit<span class='od-br1'>)</span>.<span class='od-fn'>backward</span><span class='od-br1'>(</span><span class='od-br1'>)</span>; opt_dit.<span class='od-fn'>step</span><span class='od-br1'>(</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>31</span><span class='lc'>    <span class='od-cm'># Step 3: 端到端更新 VAE —— 让带梯度的 z0 穿过冻结参数的 dit_ema 反传 REPA 对齐梯度!</span></span></div>
+<div class='od-line'><span class='ln'>32</span><span class='lc'>    zt_live <span class='od-op'>=</span> <span class='od-br1'>(</span><span class='od-num'>1.0</span> <span class='od-op'>-</span> t<span class='od-br1'>)</span> <span class='od-op'>*</span> z0 <span class='od-op'>+</span> t <span class='od-op'>*</span> eps              <span class='od-cm'># 注意: 此处 z0 保留完整计算图!</span></span></div>
+<div class='od-line'><span class='ln'>33</span><span class='lc'>    _, h_ema <span class='od-op'>=</span> dit_ema.<span class='od-fn'>forward_frozen_params</span><span class='od-br1'>(</span>zt_live, t.<span class='od-fn'>squeeze</span><span class='od-br2'>(</span><span class='od-br2'>)</span>, cond, <span class='od-arg'>return_layer</span><span class='od-op'>=</span><span class='od-num'>8</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>34</span><span class='lc'>    loss_repa_vae <span class='od-op'>=</span> <span class='od-op'>-</span><span class='od-br1'>(</span><span class='od-cls'>F</span>.<span class='od-fn'>normalize</span><span class='od-br2'>(</span>dit_ema.<span class='od-fn'>proj</span><span class='od-br3'>(</span>h_ema<span class='od-br3'>)</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-op'>-</span><span class='od-num'>1</span><span class='od-br2'>)</span> <span class='od-op'>*</span> f_dino<span class='od-br1'>)</span>.<span class='od-fn'>sum</span><span class='od-br1'>(</span><span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-op'>-</span><span class='od-num'>1</span><span class='od-br1'>)</span>.<span class='od-fn'>mean</span><span class='od-br1'>(</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>35</span><span class='lc'>    loss_vae_rec <span class='od-op'>=</span> <span class='od-fn'>compute_rec_kl_gan_loss</span><span class='od-br1'>(</span>vae, x, z_raw, kl_loss<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>36</span><span class='lc'>    opt_vae.<span class='od-fn'>zero_grad</span><span class='od-br1'>(</span><span class='od-br1'>)</span>; <span class='od-br1'>(</span>loss_vae_rec <span class='od-op'>+</span> <span class='od-num'>1.5</span> <span class='od-op'>*</span> loss_repa_vae<span class='od-br1'>)</span>.<span class='od-fn'>backward</span><span class='od-br1'>(</span><span class='od-br1'>)</span>; opt_vae.<span class='od-fn'>step</span><span class='od-br1'>(</span><span class='od-br1'>)</span></span></div></code></pre>
+    <div class="ann">
+      <h4>🔍 读懂第 18、25、32 行，你就彻底拿捏了 VAE–DiT 联合训练的最高机密！</h4>
+      <ul><li><b>为什么第 25 行不写 <code>.detach()</code> 整个模型必崩？</b> 假设把 <code>loss_rf = ||(eps - z0) - v_pred||²</code> 的梯度放进 VAE，编码器只要令 $z_0 \to 0$，目标瞬间退化成纯高斯噪声 $\epsilon$，DiT 只要输出恒等函数 $v(z_t, t) = z_t / t$ 就能把扩散 Loss 刷成 $0$，潜空间信息量归零！</li><li><b>为什么第 32–34 行反传 <code>loss_repa_vae</code> 反而大获成功？</b> <code>loss_repa_vae</code> 问 VAE 一个本质问题：<b>“我把你的潜变量 $z_0$ 掺进高斯噪声 $z_t$ 后喂给 DiT，DiT 第 8 层还能不能认出原图的 DINOv2 语义？”</b> 如果 VAE 把信息藏在脆弱的高频伪影里，一加噪全淹没了；为了降低 <code>loss_repa_vae</code>，VAE 被迫把核心语义编码进抗噪性最强的低频主分量里——<b>自动进化出了最利于 DiT 去噪的潜空间（Diffusable Latent）</b>！</li></ul>
+    </div>
+  </div>
+</div>
+
+    </section>
+    <section id="sandbox-vaedit">
+      <div class="sec-head">
+        <span class="sec-no">7.5</span>
+        <h2>动手做实验：切换不同压缩比与四大对齐方案，直观对比频谱净化与收敛加速</h2>
+      </div>
+      <p class="lede">试试选 f64c128 + 朴素卷积 KL-VAE 看它怎么崩，再切到 DC-AE 1.5 或 REPA-E 看左图高频红峰如何消失、右图收敛曲线如何陡降！</p>
+      
+<div class="sbx" id="sbx-vaedit">
+  <div class="sbx-hdr">
+    <div class="sbx-title"><span class="tag t">交互沙盒 07</span> 高压缩比 VAE × 潜通道悖论 × VAE–DiT 对齐策略全景仿真器</div>
+    <span class="small muted">切换压缩比与对齐范式：观察左图<b>潜空间功率谱 $P(\omega)$</b>与右图<b>下游 DiT 收敛曲线 gFID</b>的联动！</span>
+  </div>
+  <div class="sbx-ctrl">
+    <label>VAE 压缩规格 $(f, c)$：
+      <select id="vd-spec">
+        <option value="f8c4">SDXL 经典规格 (f=8, c=4, R=48:1)</option>
+        <option value="f8c16">FLUX.1 / SD3.5 (f=8, c=16, R=12:1)</option>
+        <option value="f16c32">VA-VAE / FLUX.2 / Qwen (f=16, c=32, R=24:1)</option>
+        <option value="f32c32" selected>SANA / DC-AE 高压缩 (f=32, c=32, R=96:1)</option>
+        <option value="f64c128">DC-AE 1.5 超高压缩 (f=64, c=128, R=96:1)</option>
+        <option value="raef14">谢赛宁 RAE 冻结语义塔 (f=14, c=768)</option>
+      </select>
+    </label>
+    <label>训练与对齐方案：
+      <select id="vd-alg">
+        <option value="vanilla">朴素卷积 KL-VAE (无结构约束 / 无对齐)</option>
+        <option value="dcae">DC-AE (PixelUnshuffle 残差捷径 + 三阶段高分适配)</option>
+        <option value="dcae15" selected>DC-AE 1.5 (前缀通道掩码结构化 + 结构增强扩散)</option>
+        <option value="vavae">VA-VAE (带松弛裕度 m 的 DINOv2 余弦+关系矩阵对齐)</option>
+        <option value="repae">REPA-E (StopGrad 分流 + BN 锁尺度 + 端到端反传 REPA)</option>
+        <option value="eqvae">EQ-VAE / Scale-Equivariance (尺度等变正则压高频混叠)</option>
+      </select>
+    </label>
+  </div>
+  <canvas id="vd-cv" class="sbx-cv" width="920" height="295"></canvas>
+  <div class="kpi-row">
+    <div class="kpi"><div class="k">1024px 下 DiT 序列长 $N$</div><div class="v" id="vd-k-tok">-</div></div>
+    <div class="kpi"><div class="k">重建质量 rFID (↓越清晰)</div><div class="v" id="vd-k-rfid">-</div></div>
+    <div class="kpi"><div class="k">80 Epoch 生成 gFID (↓越好)</div><div class="v" id="vd-k-gfid">-</div></div>
+    <div class="kpi"><div class="k">端到端综合收敛加速比</div><div class="v" id="vd-k-spd">-</div></div>
+  </div>
+  <div id="vd-diag" class="eq" style="margin-bottom:0"></div>
+</div>
+<script>
+(() => {
+  const cv = document.getElementById('vd-cv'), ctx = cv.getContext('2d');
+  const elS = document.getElementById('vd-spec'), elA = document.getElementById('vd-alg');
+  const SPECS = {
+    f8c4:    { f:8,  c:4,   p:2, baseRfid:0.92, baseGfid:9.8,  hfAlias:0.15, tokSpeed:1.0,  lbl:'f8c4 (p=2 -> 4096 tok)' },
+    f8c16:   { f:8,  c:16,  p:2, baseRfid:0.26, baseGfid:12.4, hfAlias:0.42, tokSpeed:1.0,  lbl:'f8c16 (p=2 -> 4096 tok)' },
+    f16c32:  { f:16, c:32,  p:1, baseRfid:0.28, baseGfid:14.8, hfAlias:0.58, tokSpeed:1.2,  lbl:'f16c32 (p=1 -> 4096 tok; p=2 -> 1024 tok)' },
+    f32c32:  { f:32, c:32,  p:1, baseRfid:0.68, baseGfid:15.6, hfAlias:0.62, tokSpeed:4.8,  lbl:'f32c32 (p=1 -> 1024 tok)' },
+    f64c128: { f:64, c:128, p:1, baseRfid:0.85, baseGfid:22.5, hfAlias:0.88, tokSpeed:18.0, lbl:'f64c128 (p=1 -> 256 tok)' },
+    raef14:  { f:14, c:768, p:1, baseRfid:0.52, baseGfid:18.0, hfAlias:0.25, tokSpeed:1.4,  lbl:'RAE f14c768 (冻结 DINOv2-B -> 5329 tok @1022px)' }
+  };
+  const ALGS = {
+    vanilla: { rfidMul: 1.0,  gfidGain: 0.0,  hfSuppress: 0.0,  convBoost: 1.0,  note: '⚠️ <b>未对齐高维/高倍瓶颈：</b>当 $f\\ge 32$ 时普通步长卷积重建崩塌；当 $c\\ge 32$ 时潜空间混入大量无序高频混叠（左图红峰），DiT 陷入高通道悖论，gFID 收敛极慢！' },
+    dcae:    { rfidMul: 0.42, gfidGain: 4.2,  hfSuppress: 0.25, convBoost: 2.2,  note: '✅ <b>DC-AE 残差自编码：</b>通过无参 <code>PixelUnshuffle</code> 捷径彻底解决 $f32/f64$ 重建崩塌（rFID 大降），但在 $c=128$ 超宽通道下仍需配合通道结构化解决 DiT 收敛变慢。' },
+    dcae15:  { rfidMul: 0.40, gfidGain: 9.8,  hfSuppress: 0.72, convBoost: 7.5,  note: '🔥 <b>DC-AE 1.5 前缀通道掩码：</b>随机置零后排通道强迫前排通道学低频全局语义、后排通道学高频细节，配结构增强扩散损失，打破高通道悖论（$f64c128$ 比 $f32c32$ 快 4× 且更清晰）！' },
+    vavae:   { rfidMul: 0.88, gfidGain: 10.6, hfSuppress: 0.78, convBoost: 21.8, note: '🔥 <b>VA-VAE 视觉基座边际对齐：</b>在 VAE 训练期用带裕度 $m$ 的 $\\mathcal{L}_{\\mathrm{mcos}}+\\mathcal{L}_{\\mathrm{mdms}}$ 对齐冻结 DINOv2，既保住 0.28 级极低 rFID，又让下游 LightningDiT 收敛提速 <b>21.8×</b>！' },
+    repae:   { rfidMul: 0.82, gfidGain: 11.4, hfSuppress: 0.85, convBoost: 45.0, note: '🚀 <b>REPA-E 端到端联合微调：</b>对 $\\mathcal{L}_{\\mathrm{RF}}$ 设 Stop-Grad + BN 锁尺度防坍缩，将 DiT 第 8 层 $\\mathcal{L}_{\\mathrm{REPA}}$ 梯度反向穿透进 VAE 编码器，自动净化病态高频谱，提速达 <b>45×</b>（ImageNet gFID 1.12）！' },
+    eqvae:   { rfidMul: 0.94, gfidGain: 8.2,  hfSuppress: 0.82, convBoost: 7.0,  note: '✨ <b>EQ-VAE / 尺度等变正则：</b>无需外部 DINOv2，仅对潜变量施加旋转/降采样等变约束微调 20k 步，直接抹平左图高频混叠鼓包，图像 FID 降低 19%、视频 FVD 降低 44%！' }
+  };
+
+  function draw(){
+    const sp = SPECS[elS.value], al = ALGS[elA.value];
+    const nTok = Math.round((1024 / sp.f / sp.p) ** 2);
+    // Vanilla f32/f64 fails badly without DC-AE residual shortcut
+    const vanillaCollapse = (elA.value === 'vanilla' && sp.f >= 32) ? (sp.f === 64 ? 14.5 : 4.2) : 1.0;
+    const rfid = Math.max(0.18, sp.baseRfid * al.rfidMul * vanillaCollapse);
+    const hfBump = sp.hfAlias * (1 - al.hfSuppress);
+    const gfid80 = Math.max(1.35, (sp.baseGfid - al.gfidGain) * (vanillaCollapse > 1 ? 1.8 : 1.0) + hfBump * 4.5);
+    const totalSpd = (sp.tokSpeed * al.convBoost) / (vanillaCollapse > 1 ? 4.0 : 1.0);
+
+    document.getElementById('vd-k-tok').textContent = nTok.toLocaleString() + ' tokens';
+    document.getElementById('vd-k-rfid').textContent = rfid.toFixed(2);
+    document.getElementById('vd-k-gfid').textContent = gfid80.toFixed(2);
+    document.getElementById('vd-k-gfid').style.color = gfid80 < 4.5 ? '#1f4034' : (gfid80 > 12 ? '#cf5038' : '#231e16');
+    document.getElementById('vd-k-spd').textContent = totalSpd.toFixed(1) + '×';
+
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    const ly = 16, lh = 262;
+    // Left chart: Log Power Spectrum log P(ω) vs Spatial Frequency ω
+    const lx = 20, lw = 425, axY = ly + lh - 34, lx0 = lx + 36, lwP = lw - 56;
+    ctx.strokeStyle = '#ddd6c8'; ctx.strokeRect(lx, ly, lw, lh);
+    ctx.fillStyle = '#231e16'; ctx.font = 'bold 12.2px "JetBrains Mono", monospace';
+    ctx.fillText('左图: 潜空间二维功率谱 log P(ω) (高频鼓包=破坏去噪!)', lx + 12, ly + 22);
+    ctx.strokeStyle = '#231e16'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(lx0, axY); ctx.lineTo(lx0 + lwP, axY); ctx.stroke();
+
+    // Ideal natural 1/ω^2 dashed reference
+    ctx.beginPath();
+    for (let k = 0; k <= 120; k++){
+      const u = k / 120;
+      const yNat = 1.0 - 0.78 * Math.pow(u, 0.75);
+      const px = lx0 + u * lwP, py = axY - yNat * 175;
+      k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = '#2a8c5a'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+
+    // Actual latent spectrum with potential high-freq aliasing bump
+    ctx.beginPath();
+    for (let k = 0; k <= 120; k++){
+      const u = k / 120;
+      const yBase = 1.0 - 0.78 * Math.pow(u, 0.75);
+      const alias = hfBump * 0.58 * Math.exp(-Math.pow((u - 0.82) / 0.18, 2));
+      const px = lx0 + u * lwP, py = axY - Math.min(1.08, yBase + alias) * 175;
+      k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = hfBump > 0.35 ? '#ef6a4c' : '#4a74b8'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#231e16'; ctx.font = '11px "JetBrains Mono", monospace';
+    ctx.fillText('低频 ω→0 (全局语义轮廓)', lx0, axY + 18);
+    ctx.fillText('高频 ω→π (微纹理/混叠)', lx0 + lwP - 148, axY + 18);
+    ctx.fillStyle = '#2a8c5a'; ctx.fillText('--- 理想自然 1/ω² 衰减谱', lx0 + 180, ly + 46);
+
+    // Right chart: DiT Convergence gFID vs Training Epochs (10..400)
+    const rx = 468, rw = 432, rx0 = rx + 38, rwP = rw - 58;
+    ctx.strokeStyle = '#ddd6c8'; ctx.strokeRect(rx, ly, rw, lh);
+    ctx.fillStyle = '#231e16'; ctx.font = 'bold 12.2px "JetBrains Mono", monospace';
+    ctx.fillText('右图: 下游 DiT 训练收敛曲线 gFID vs Epochs', rx + 14, ly + 22);
+    ctx.strokeStyle = '#231e16'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(rx0, axY); ctx.lineTo(rx0 + rwP, axY); ctx.stroke();
+
+    // Baseline vanilla DiT curve (faint grey)
+    ctx.beginPath();
+    for (let k = 0; k <= 120; k++){
+      const u = k / 120;
+      const g = 3.5 + 24 * Math.exp(-2.1 * u);
+      const px = rx0 + u * rwP, py = axY - Math.min(1.0, g / 30) * 175;
+      k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = '#8d8577'; ctx.lineWidth = 1.8; ctx.stroke(); ctx.setLineDash([]);
+
+    // Selected config convergence curve
+    ctx.beginPath();
+    const rate = 2.1 * Math.pow(al.convBoost, 0.42);
+    const floorG = Math.max(1.15, gfid80 * 0.62);
+    for (let k = 0; k <= 120; k++){
+      const u = k / 120;
+      const g = floorG + (26 * (vanillaCollapse > 1 ? 1.15 : 0.85)) * Math.exp(-rate * u);
+      const px = rx0 + u * rwP, py = axY - Math.min(1.05, g / 30) * 175;
+      k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = '#d49c1f'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#231e16'; ctx.font = '11px "JetBrains Mono", monospace';
+    ctx.fillText('16 ep', rx0, axY + 18);
+    ctx.fillText('80 ep (常规评测点)', rx0 + 0.36 * rwP, axY + 18);
+    ctx.fillText('400 ep', rx0 + rwP - 42, axY + 18);
+    ctx.fillStyle = '#8d8577'; ctx.fillText('--- 传统未对齐基线', rx0 + 220, ly + 46);
+
+    const diag = document.getElementById('vd-diag');
+    diag.innerHTML = al.note;
+    if (window.typesetMath) window.typesetMath(diag);
+  }
+  [elS, elA].forEach(e => e.addEventListener('input', draw));
+  draw();
+})();
+</script>
+
+    </section>
+    <section id="reading-list">
+      <div class="sec-head">
+        <span class="sec-no">7.6</span>
+        <h2>师兄命题核心书单：14 篇必读论文与工业技术报告分级作战地图</h2>
+      </div>
+      <p class="lede">时间紧任务重！按「今晚入职前必扫 Top 5 → 首周精读 5 篇 → 工业工程报告 4 篇」排好优先级，点击 arXiv 编号即可直达原文。</p>
+      
+<div class="tblwrap">
+  <table class="tbl">
+    <thead>
+      <tr><th>优先级</th><th>论文 / 报告简称</th><th>团队与发表</th><th>核心解决痛点与一句话贡献</th><th>原文链接 / 代码</th></tr>
+    </thead>
+    <tbody>
+      <tr style="background:rgba(239,106,76,.09)">
+        <td><span class="tag t">今晚必看 #1</span></td>
+        <td><b>DC-AE</b></td>
+        <td>MIT Han Lab · ICLR 2025</td>
+        <td>揪出 $f32\sim f128$ 高压缩崩塌根因；提出 <code>PixelUnshuffle</code> <b>残差自编码</b> + <b>三阶段解耦高分适配</b>，DiT 提速 $18\times$</td>
+        <td><a href="https://arxiv.org/abs/2410.10733" target="_blank" rel="noopener">arXiv:2410.10733</a><br><span class="small muted">efficientvit</span></td>
+      </tr>
+      <tr style="background:rgba(239,106,76,.09)">
+        <td><span class="tag t">今晚必看 #2</span></td>
+        <td><b>DC-AE 1.5</b></td>
+        <td>MIT Han Lab · ICCV 2025</td>
+        <td>命名<b>潜通道悖论</b>（$c\uparrow \implies \text{rFID}\downarrow, \text{gFID}\uparrow$）；用<b>前缀通道随机掩码</b>构造由粗到细结构化潜空间</td>
+        <td><a href="https://arxiv.org/abs/2508.00413" target="_blank" rel="noopener">arXiv:2508.00413</a></td>
+      </tr>
+      <tr style="background:rgba(239,106,76,.09)">
+        <td><span class="tag t">今晚必看 #3</span></td>
+        <td><b>VA-VAE &amp; LightningDiT</b></td>
+        <td>HUST / Maple · CVPR 2025</td>
+        <td>破解重建与生成两难；训 <code>f16c32</code> VAE 时用<b>带裕度余弦+关系矩阵损失（VF Loss）</b>对齐 DINOv2，收敛快 $21.8\times$</td>
+        <td><a href="https://arxiv.org/abs/2501.01423" target="_blank" rel="noopener">arXiv:2501.01423</a><br><span class="small muted">LightningDiT</span></td>
+      </tr>
+      <tr style="background:rgba(239,106,76,.09)">
+        <td><span class="tag t">今晚必看 #4</span></td>
+        <td><b>REPA-E</b></td>
+        <td>ANU / NYU (谢赛宁) · 2025</td>
+        <td>首次打通 <b>VAE + DiT 端到端联合训练</b>！用 <code>Stop-Grad</code> + <code>BN</code> 防尺度坍缩，将 REPA 梯度反传重塑 VAE，快 $45\times$（gFID 1.12）</td>
+        <td><a href="https://arxiv.org/abs/2504.10483" target="_blank" rel="noopener">arXiv:2504.10483</a><br><span class="small muted">End2End-Diffusion</span></td>
+      </tr>
+      <tr style="background:rgba(239,106,76,.09)">
+        <td><span class="tag t">今晚必看 #5</span></td>
+        <td><b>RAE (Representation AE)</b></td>
+        <td>NYU 谢赛宁组 · ICLR 2026</td>
+        <td>直接冻结 DINOv2/SigLIP2 当编码器 + 轻量解码器；提出<b>DiT 宽度定律（Wide DDT Head）</b>与 $\sqrt{d}$ 噪声偏移（gFID 1.13）</td>
+        <td><a href="https://arxiv.org/abs/2510.11690" target="_blank" rel="noopener">arXiv:2510.11690</a><br><span class="small muted">rae-dit.github.io</span></td>
+      </tr>
+      <tr>
+        <td><span class="tag y">首周精读 #6</span></td>
+        <td><b>Qwen-Image-VAE-2.0</b></td>
+        <td>Alibaba Qwen · 2026.05</td>
+        <td>工业级 $f16/f32$ 高压缩技术报告：无自注意力非对称骨干 + 全局跳跃引导 + DINOv2 对齐 + <code>OmniDoc-TokenBench</code> 文字基准</td>
+        <td><a href="https://arxiv.org/abs/2605.13565" target="_blank" rel="noopener">arXiv:2605.13565</a></td>
+      </tr>
+      <tr>
+        <td><span class="tag y">首周精读 #7</span></td>
+        <td><b>Diffusability (Scale-Eq)</b></td>
+        <td>Snap / CMU · ICML 2025</td>
+        <td>从频域揭示现代大通道 VAE 的病态高频混叠鼓包；提出<b>解码器尺度等变正则</b>，20k 步微调降 19% FID / 44% FVD</td>
+        <td><a href="https://arxiv.org/abs/2502.14831" target="_blank" rel="noopener">ICML 2025</a><br><span class="small muted">snap-research/diffusability</span></td>
+      </tr>
+      <tr>
+        <td><span class="tag y">首周精读 #8</span></td>
+        <td><b>EQ-VAE</b></td>
+        <td>NTUA / 2025.02</td>
+        <td>对潜变量施加空间缩放与旋转等变性约束平滑潜流形，免外部 VFM 使 DiT-XL/2 提速 $7\times$</td>
+        <td><a href="https://arxiv.org/abs/2502.09509" target="_blank" rel="noopener">arXiv:2502.09509</a></td>
+      </tr>
+      <tr>
+        <td><span class="tag y">首周精读 #9</span></td>
+        <td><b>REPA</b></td>
+        <td>KAIST / NYU · ICLR 2025 Oral</td>
+        <td>冻结 VAE 前提下，将 DiT 中间层（第 8 层）经 MLP 对齐干净原图的 DINOv2 块特征，提速 $17.5\times$（现代 DiT 标配损失项）</td>
+        <td><a href="https://arxiv.org/abs/2410.06940" target="_blank" rel="noopener">arXiv:2410.06940</a></td>
+      </tr>
+      <tr>
+        <td><span class="tag y">首周精读 #10</span></td>
+        <td><b>MAETok</b></td>
+        <td>2025</td>
+        <td>证明无需变分高斯约束，利用掩码自编码（MAE）目标即可训出模态高度紧凑、极易扩散的 128-Token 连续表示</td>
+        <td><a href="https://arxiv.org/abs/2502.03444" target="_blank" rel="noopener">arXiv:2502.03444</a></td>
+      </tr>
+      <tr>
+        <td><span class="tag c">工业工程 #11</span></td>
+        <td><b>SANA &amp; SANA-1.5</b></td>
+        <td>NVIDIA / MIT · ICLR 2025</td>
+        <td>实战验证 <code>DC-AE-f32c32</code> + <code>p=1</code> 免分块线性注意力 DiT 在 1024px–4096px 文生图上的端到端训练与推理缩放</td>
+        <td><a href="https://arxiv.org/abs/2410.10629" target="_blank" rel="noopener">arXiv:2410.10629</a><br><a href="https://arxiv.org/abs/2501.18427" target="_blank" rel="noopener">arXiv:2501.18427</a></td>
+      </tr>
+      <tr>
+        <td><span class="tag c">工业工程 #12</span></td>
+        <td><b>Cosmos Tokenizer</b></td>
+        <td>NVIDIA · 2025</td>
+        <td>3D Haar 小波变换前处理 + 因果时空残差结构，覆盖图像 $f8/f16$ 与视频最高 $8\times 16\times 16 = 2048\times$ 连续/离散双轨压缩</td>
+        <td><a href="https://github.com/NVIDIA/Cosmos-Tokenizer" target="_blank" rel="noopener">Cosmos-Tokenizer</a></td>
+      </tr>
+      <tr>
+        <td><span class="tag c">工业工程 #13</span></td>
+        <td><b>Seedream 3.0 &amp; 4.0</b></td>
+        <td>ByteDance Seed · 2025</td>
+        <td>4.0 重点引入高压缩比高效 VAE 联合原生多分辨率 MMDiT 与跨时间步表示对齐，实现 2K/4K 生图与改图 $10\times$ 加速</td>
+        <td><a href="https://arxiv.org/abs/2504.11346" target="_blank" rel="noopener">arXiv:2504.11346</a><br><a href="https://arxiv.org/abs/2509.20427" target="_blank" rel="noopener">arXiv:2509.20427</a></td>
+      </tr>
+      <tr>
+        <td><span class="tag c">工业工程 #14</span></td>
+        <td><b>LDM &amp; SD3 (16ch AE)</b></td>
+        <td>CompVis / Stability · 2022–2024</td>
+        <td>连续 KL-VAE + PatchGAN 自适应梯度权重开山鼻祖（LDM），以及 $4\text{ch}\to 16\text{ch}$ 扩容消融与 Logit-Normal 标杆（SD3）</td>
+        <td><a href="https://arxiv.org/abs/2112.10752" target="_blank" rel="noopener">arXiv:2112.10752</a><br><a href="https://arxiv.org/abs/2403.03206" target="_blank" rel="noopener">arXiv:2403.03206</a></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+    </section>
+    <section id="onboarding-playbook">
+      <div class="sec-head">
+        <span class="sec-no">7.7</span>
+        <h2>明天入职第一天：和师兄对齐方案时的 6 个「内行实战对答锦囊」</h2>
+      </div>
+      <p class="lede">不需要背长篇大论，把握住下面这 6 个工程锚点，一开口就能和师兄同频讨论实验设计！</p>
+      
+<details class="qa" open>
+  <summary><span>1. 师兄聊起「我们要训 f16 或 f32 的高压缩 VAE」时，先关注哪三个架构点？</span></summary>
+  <div class="ans">
+    ① <b>下/上采样是否有非参数空间—通道残差捷径</b>（<code>DC-AE</code> 的 <code>PixelUnshuffle</code> 分组均值 + <code>PixelShuffle</code> 通道复制，否则 $f32$ 以上收敛极慢且掉细节）；<br>
+    ② <b>是否去除了编码器/解码器中段的 $O(N^2)$ 全局自注意力</b>（如 <code>Qwen-Image-VAE-2.0</code> 的无自注意力非对称骨干或分块局部注意力，否则训 2K 原图必爆显存，推理还要另蒸馏小解码器）；<br>
+    ③ <b>小字与高频评估基准</b>：除了常规 ImageNet/COCO rFID 和 PSNR，工业文生图最怕 $f16/f32$ 把小号汉字和人脸瞳孔糊掉，通常会混入合成文档数据并加多尺度频域/小波损失或 OCR 感知损失。
+  </div>
+</details>
+<details class="qa">
+  <summary><span>2. 师兄问「你知道为什么把 VAE 通道从 16 扩到 64/128 后，重建指标更好但 DiT 生成变差吗？」</span></summary>
+  <div class="ans">
+    直接点出两个互补视角：① <b>几何语义视角（<code>VA-VAE</code> / <code>DC-AE 1.5</code> 潜通道悖论）</b>：无约束大通道把全局语义打碎摊平到所有通道里，线性可分性下降；② <b>频谱视角（<code>ICML'25 Diffusability</code>）</b>：大瓶颈编码器为刷 PSNR 塞入了大量高频混叠能量，破坏了流匹配高噪定低频、低噪修高频的次序。解法要么走<b>外部 VFM 语义对齐（<code>VA-VAE</code> 带裕度损失）</b>，要么走<b>内部结构化正则（<code>DC-AE 1.5</code> 前缀通道随机置零 / <code>EQ-VAE</code> 尺度等变）</b>。
+  </div>
+</details>
+<details class="qa">
+  <summary><span>3. 师兄问「如果我们想把 VAE 和 DiT 联训（End-to-End）或者互相对齐，有什么坑？」</span></summary>
+  <div class="ans">
+    头号大坑是<b>直接把流匹配 MSE 损失 $\|(z_1-z_0)-v_\theta\|_2^2$ 反传给 VAE 会触发尺度坍缩（$z_0\to 0$ 作弊捷径）</b>！正确姿势参考 **<code>REPA-E</code>**：① 在 VAE 潜输出挂无仿射参数 <code>BatchNorm</code> 锁死逐通道单位方差；② 对进入 $\mathcal{L}_{\mathrm{RF}}$ 的 $z_0$ 执行 <code>.detach()</code> 只更 DiT；③ 只把穿过带噪潜变量 $z_t$、在冻结参数 EMA-DiT 中层算出的<b>表示对齐损失 $\mathcal{L}_{\mathrm{REPA}}$</b> 联合重建损失反传给 VAE！
+  </div>
+</details>
+<details class="qa">
+  <summary><span>4. 换用更高维潜空间（如 c=64/128 或 RAE 的 d=768）训 DiT 时，超参必须跟着改哪两处？</span></summary>
+  <div class="ans">
+    参考谢赛宁团队 **<code>RAE</code>（ICLR 2026）** 的严格消融：① <b>噪声时间偏移 $\mu$ 必须随单 Token 维度 $\sqrt{d}$ 同步增大</b>（因为 $d$ 维标准高斯模长集中在 $\sqrt{d}$，不加 Shift 会导致有效信噪比严重错位）；② <b>DiT 隐藏层或输出解码头宽度绝不能小于潜空间维度 $d$</b>（否则线性投影形成秩瓶颈，可挂宽而浅的 <code>DDT Head</code>）。
+  </div>
+</details>
+<details class="qa">
+  <summary><span>5. 怎么在不花几千卡时完整训完一个大 DiT 的情况下，快速预测一个新 VAE 的「可扩散性（Diffusability）」好不好？</span></summary>
+  <div class="ans">
+    工业界常用三个<b>低成本代理指标（Proxy Metrics）</b>做快速筛查：① 潜空间二维傅里叶径向功率谱斜率（检查高频段有无异常翘尾鼓包）；② 潜特征在 ImageNet 上的线性探针 / k-NN 分类准确率与参与比有效秩 $r_{\mathrm{eff}}$（测语义聚类度）；③ 固定一个小规模 <code>LightningDiT-B</code> 跑短周期（如 20～40 epochs ImageNet-256）看早期 gFID 收敛斜率（与大图最终排序高度正相关）。
+  </div>
+</details>
+<details class="qa">
+  <summary><span>6. 高倍 VAE（如 f32c32）配合 DiT 时，为什么大家都把 patch_size 设成 p=1？</span></summary>
+  <div class="ans">
+    早期 <code>f8</code> VAE 输出分辨率太高（$128\times 128$），被迫在 DiT 入口加一层粗暴的无重叠 <code>2×2 Patchify</code>，不仅容易在输出端产生 $2\times 2$ 棋盘块边界伪影，还把空间压缩任务割裂成了两半。用 <code>f32</code> VAE 直接一步在连续卷积+残差捷径里压到 $32\times 32$ 后，DiT 直接取 <code>patch_size=1</code>（每个潜空间网格点就是一个独立 Token），既没有分块接缝，又让相同 Token 预算下的信息分配全部由可学习的自编码器统筹！
+  </div>
+</details>
+
+    </section>
+
+      <div class="pager">
+        <a href='m6-frontier-2026.html'><span class='dir'>← 上一节</span>模块 6：2025–2026 前沿文生图技术报告全景横评</a>
+        <a href='index.html' style='text-align:right'><span class='dir'>下一节 →</span>回到总控台：勾选通关进度 &amp; 总览作战地图</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="assets/katex/katex.min.js"></script>
+  <script src="assets/katex/auto-render.min.js"></script>
+  <script>
+window.typesetMath = (rootEl) => {
+  if (typeof window.renderMathInElement !== 'function') return;
+  window.renderMathInElement(rootEl || document.body, {
+    delimiters: [
+      { left: '$$', right: '$$', display: true },
+      { left: '$', right: '$', display: false }
+    ],
+    ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+    throwOnError: false
+  });
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  window.typesetMath(document.body);
+
+  // Copy code button in One Dark Pro Darker header
+  document.querySelectorAll('.copy-code-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy || '');
+        const old = btn.textContent;
+        btn.textContent = '✓ 已复制';
+        btn.style.color = '#98c379';
+        setTimeout(() => { btn.textContent = old; btn.style.color = ''; }, 1400);
+      } catch (_) {}
+    });
+  });
+
+  // Scrollspy for sticky TOC
+  const links = [...document.querySelectorAll('nav.toc ol a')];
+  const secs = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  if (secs.length) {
+    const onScroll = () => {
+      let cur = 0;
+      for (let i = 0; i < secs.length; i++) {
+        if (secs[i].getBoundingClientRect().top <= 115) cur = i;
+      }
+      links.forEach((a, i) => a.classList.toggle('on', i === cur));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+  // Persist 1-day checklist checkboxes in localStorage
+  document.querySelectorAll('input[data-check-id]').forEach(cb => {
+    const key = 't2i_1day_' + cb.dataset.checkId;
+    cb.checked = localStorage.getItem(key) === '1';
+    if (cb.closest('.sched-item')) cb.closest('.sched-item').classList.toggle('done', cb.checked);
+    cb.addEventListener('change', () => {
+      localStorage.setItem(key, cb.checked ? '1' : '0');
+      if (cb.closest('.sched-item')) cb.closest('.sched-item').classList.toggle('done', cb.checked);
+      updateProgressBanner();
+    });
+  });
+  function updateProgressBanner(){
+    const el = document.getElementById('day-prog-txt');
+    if (!el) return;
+    const keys = ['m0','m_math','m1','m2','m3','m4','m5','m6','m7'];
+    const done = keys.filter(k => localStorage.getItem('t2i_1day_' + k) === '1').length;
+    el.textContent = `今日通关进度：${done} / ${keys.length}`;
+  }
+  updateProgressBanner();
+});
+</script>
+</body>
+</html>

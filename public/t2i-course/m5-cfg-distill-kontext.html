@@ -4,13 +4,191 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>模块 5：CFG 几何学、Guidance 蒸馏、LoRA 与 FLUX.1 Kontext 上下文编辑 · athebear</title>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
   <style>
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+}
+
+/* VS Code One Dark Pro Darker Code Walkthrough Card */
+.code-walk {
+  border: 1.5px solid #181a1f;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 4px 4px 0 var(--ink);
+  margin: 18px 0;
+  background: var(--paper);
+}
+.code-hdr {
+  background: #1e2227;
+  color: #9da5b4;
+  padding: 0 14px 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #181a1f;
+  font-family: "JetBrains Mono", var(--mono);
+  font-size: 12.2px;
+}
+.code-tab-left {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.mac-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 10px 14px;
+  background: #181a1f;
+  border-right: 1px solid #14161a;
+}
+.mac-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.mac-dots i:nth-child(1) { background: #ff5f56; }
+.mac-dots i:nth-child(2) { background: #ffbd2e; }
+.mac-dots i:nth-child(3) { background: #27c93f; }
+.vscode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 15px;
+  background: #23272e;
+  color: #dcdcdc;
+  border-top: 2px solid #528bff;
+  border-right: 1px solid #181a1f;
+  font-weight: 600;
+  word-break: break-all;
+}
+.vscode-tab .py-ico {
+  color: #61afef;
+  font-weight: 800;
+  font-size: 11px;
+  background: rgba(97, 175, 239, 0.14);
+  border: 1px solid rgba(97, 175, 239, 0.35);
+  border-radius: 4px;
+  padding: 0 5px;
+}
+.code-hdr-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  margin-left: auto;
+}
+.code-hdr .lines {
+  color: #7f848e;
+  font-size: 11.5px;
+}
+.copy-code-btn {
+  font-family: "JetBrains Mono", var(--mono);
+  font-size: 11.5px;
+  color: #abb2bf;
+  background: #2c313c;
+  border: 1px solid #3e4452;
+  border-radius: 6px;
+  padding: 2px 9px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.copy-code-btn:hover {
+  background: #3e4452;
+  color: #ffffff;
+}
+.code-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.code-split pre.od-editor {
+  margin: 0;
+  padding: 12px 0;
+  background: #23272e;
+  color: #abb2bf;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13.8px;
+  line-height: 1.68;
+  overflow-x: auto;
+  border-bottom: 1.5px solid var(--ink);
+  tab-size: 4;
+  -webkit-font-smoothing: antialiased;
+}
+.od-line {
+  display: flex;
+  padding: 0 18px 0 0;
+  min-width: max-content;
+}
+.od-line:hover {
+  background: #2c313c;
+}
+.od-line:hover .ln {
+  color: #abb2bf;
+}
+.ln {
+  color: #495162;
+  user-select: none;
+  display: inline-block;
+  width: 48px;
+  flex-shrink: 0;
+  text-align: right;
+  padding-right: 14px;
+  margin-right: 6px;
+  font-size: 12.2px;
+  border-right: 1px solid #2c313a;
+}
+.lc {
+  white-space: pre;
+}
+
+/* Exact One Dark Pro Darker Token Colors */
+.od-kw   { color: #c678dd; font-weight: 500; }          /* purple: def, class, return, if, for... */
+.od-fn   { color: #61afef; }                            /* blue: function & method names/calls */
+.od-cls  { color: #e5c07b; }                            /* warm gold: classes & type hints */
+.od-self { color: #e5c07b; font-style: italic; }        /* self / cls */
+.od-str  { color: #98c379; }                            /* green: strings */
+.od-num  { color: #d19a66; }                            /* orange: numbers, True/False/None */
+.od-arg  { color: #d19a66; font-style: italic; }        /* orange: keyword parameter names */
+.od-prop { color: #e06c75; }                            /* red: object attributes .weight / .scale_factor */
+.od-dec  { color: #61afef; font-style: italic; }        /* decorator @torch.no_grad */
+.od-op   { color: #56b6c2; }                            /* cyan: operators +, -, *, ->, == */
+.od-cm   { color: #7f848e; font-style: italic; }        /* slate grey italic: comments */
+.od-br1  { color: #d19a66; }                            /* rainbow bracket depth 1 */
+.od-br2  { color: #c678dd; }                            /* rainbow bracket depth 2 */
+.od-br3  { color: #56b6c2; }                            /* rainbow bracket depth 3 */
+
+.code-split .ann {
+  padding: 15px 20px;
+  font-size: 14.6px;
+  background: var(--paper);
+}
+.code-split .ann h4 {
+  margin: 0 0 9px;
+  font-size: 15.2px;
+}
+.code-split .ann ul {
+  margin: 0;
+  padding-left: 1.25em;
+}
+.code-split .ann li {
+  margin: 0.42em 0;
+}
+
 :root{
   --bg:#f2efe7; --paper:#fbf9f3; --ink:#231e16; --mute:#756d5f; --line:#ddd6c8;
   --mus:#f4b829; --tom:#ef6a4c; --mint:#93d3b0; --cob:#76a0e2; --blu:#f3a6bb;
-  --code-bg:#1e2220; --code-fg:#f3efe4;
+  --code-bg:#23272e; --code-fg:#abb2bf;
   --sans:"PingFang SC","Noto Sans SC","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,sans-serif;
-  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
@@ -75,23 +253,14 @@ h4{font-size:15.8px;margin:14px 0 6px}
 .note.mint{border-left-color:var(--mint);background:rgba(147,211,176,.22)}
 .note.warn{border-left-color:var(--tom);background:rgba(239,106,76,.13)}
 .note.cob{border-left-color:var(--cob);background:rgba(118,160,226,.15)}
-.eq{font-family:var(--mono);font-size:14.2px;background:#f5f1e4;border:1.5px dashed var(--ink);border-radius:9px;padding:11px 15px;margin:11px 0;overflow-x:auto;line-height:1.85}
+.eq{font-family:var(--sans);font-size:15px;background:#f8f4e8;border:1.5px solid var(--ink);border-left:5px solid var(--mus);border-radius:10px;padding:13px 18px;margin:12px 0;overflow-x:auto;line-height:1.9}
+.eq .katex-display{margin:.35em 0 !important}
+.katex{font-size:1.05em !important}
 .hl{background:linear-gradient(transparent 58%,rgba(244,184,41,.52) 58%);padding:0 2px}
 .muted{color:var(--mute)} .small{font-size:13.8px}
-
-/* Annotated Source Code Block */
-.code-walk{border:1.5px solid var(--ink);border-radius:12px;overflow:hidden;box-shadow:3px 3px 0 var(--ink);margin:16px 0;background:var(--paper)}
-.code-hdr{background:var(--ink);color:var(--bg);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:12.5px}
-.code-hdr .path{color:var(--mus);font-weight:700}
-.code-hdr .lines{color:#cfc8b8;font-size:11.8px}
-.code-split{display:grid;grid-template-columns:minmax(0,1fr)}
-.code-split pre{margin:0;padding:14px 18px;background:var(--code-bg);color:var(--code-fg);font:13px/1.66 var(--mono);overflow-x:auto;border-bottom:1.5px solid var(--ink)}
-.code-split .ann{padding:14px 18px;font-size:14.5px;background:var(--paper)}
-.code-split .ann h4{margin:0 0 8px;font-size:14.8px;font-family:var(--mono)}
-.code-split .ann ul{margin:0;padding-left:1.2em}
-.code-split .ann li{margin:.35em 0}
-.ln{color:#7c827d;user-select:none;display:inline-block;width:32px;text-align:right;margin-right:10px;font-size:11.5px}
-.kw{color:#ff9e7d;font-weight:600} .cm{color:#8fa194;font-style:italic} .fn{color:#8ad4ff} .st{color:#b5e8a4} .nu{color:#f7cb66}
+a.pill.special{background:#ef6a4c;color:#fff}
+a.pill.special:hover{background:#d95538;color:#fff}
+a.pill.special.active{background:var(--ink);color:var(--mus)}
 
 /* Tables */
 .tblwrap{border:1.5px solid var(--ink);border-radius:12px;overflow-x:auto;box-shadow:3px 3px 0 var(--ink);margin:14px 0;background:var(--paper)}
@@ -159,16 +328,18 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
     <div class="topbar-in">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <a class="pill" href="https://athebear.com/teaching/" style="background:#ebe5d6">← 教学主页</a>
-        <b>文生图一日速通 (Flow × MMDiT)</b>
+        <b>文生图一日速通 (Flow × MMDiT × 高倍VAE对齐)</b>
       </div>
       <div class="nav-pills">
         <a class='pill home' href='index.html'>总控台 &amp; 3D 机器</a>
+      <a class='pill' href='m0-math-foundations.html'>M0 必会数理地基</a>
       <a class='pill' href='m1-data-vae.html'>M1 数据·VAE·切块</a>
       <a class='pill' href='m2-ddpm-rf.html'>M2 流匹配·TimeShift</a>
       <a class='pill' href='m3-minrf.html'>M3 minRF 源码</a>
       <a class='pill' href='m4-flux-mmdit.html'>M4 FLUX·MMDiT</a>
       <a class='pill active' href='m5-cfg-distill-kontext.html'>M5 CFG·蒸馏·Kontext</a>
       <a class='pill' href='m6-frontier-2026.html'>M6 2026前沿·自测</a>
+      <a class='pill special' href='m7-vae-dit-special.html'>🔥 M7 高倍VAE·DiT对齐</a>
       </div>
     </div>
   </header>
@@ -182,14 +353,16 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
         <li><a href='#sandbox-cfg'><span class='n'>5.3</span>交互模拟</a></li>
       </ol>
       <div class="mod-box">
-        <div class="mt">全天模块切换</div>
+        <div class="mt">全站模块直达</div>
         <a class='' href='index.html'>• 总控台 &amp; 3D 机器</a>
+        <a class='' href='m0-math-foundations.html'>• M0 必会数理地基</a>
         <a class='' href='m1-data-vae.html'>• M1 数据·VAE·切块</a>
         <a class='' href='m2-ddpm-rf.html'>• M2 流匹配·TimeShift</a>
         <a class='' href='m3-minrf.html'>• M3 minRF 源码</a>
         <a class='' href='m4-flux-mmdit.html'>• M4 FLUX·MMDiT</a>
         <a class='cur' href='m5-cfg-distill-kontext.html'>• M5 CFG·蒸馏·Kontext</a>
         <a class='' href='m6-frontier-2026.html'>• M6 2026前沿·自测</a>
+        <a class='' href='m7-vae-dit-special.html'>• 🔥 M7 高倍VAE·DiT对齐</a>
       </div>
     </nav>
 
@@ -209,14 +382,14 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
       <p class="lede">为什么单靠条件模型 p(x|c) 画出来的图总是温吞水？因为训练数据里一句话对应成千上万种构图，MSE 损失天然鼓励模型输出所有可能性的模糊加权平均。</p>
       
 <div class="card">
-  <p>根据贝叶斯公式 <code>log p(c|z_t) = log p(z_t|c) - log p(z_t) + const</code>，对潜变量求梯度后，<b>「有条件预测减去无条件预测」<code>(v_c - v_u)</code> 恰好指向最能把当前提示词 <code>c</code> 与普通背景区分开的判别方向！</b></p>
+  <p>根据贝叶斯公式 $\log p(c \mid z_t) = \log p(z_t \mid c) - \log p(z_t) + \mathrm{const}$，对潜变量 $z_t$ 求空间梯度可得隐式分类器梯度 $\nabla_{z_t}\log p(c\mid z_t) = \nabla_{z_t}\log p(z_t\mid c) - \nabla_{z_t}\log p(z_t)$。代入速度场线性关系后，<b>「有条件预测减去无条件预测」$(v_\theta(z_t,t,c) - v_\theta(z_t,t,\varnothing))$ 恰好指向最能把当前提示词 $c$ 与普通背景区分开的判别方向！</b></p>
   <div class="eq">
-    v_cfg = v_u + w · (v_c - v_u) = w · v_c + (1 - w) · v_u
+    $$v_{\mathrm{CFG}}(z_t, t, c) = v_\theta(z_t, t, \varnothing) + w \cdot \Big(v_\theta(z_t, t, c) - v_\theta(z_t, t, \varnothing)\Big) = w\,v_c + (1 - w)\,v_u$$
   </div>
   <ul>
-    <li>当 <code>w = 1.0</code>：退化为纯条件速度 <code>v_c</code>，构图松散、小属性易漏。</li>
-    <li>当 <code>w ∈ [3.0, 5.0]</code>：向判别方向适度外推，主体突出、文字清晰。</li>
-    <li>当 <code>w ≥ 10.0</code>：外推步长过大，积分终点直接冲出训练数据的 <code>[-1, 1]</code> 超立方体边界，最后在 <code>util.py:L257 x.clamp(-1, 1)</code> 被一刀切平，造成高光死白、暗部死黑、边缘锐化光晕！</li>
+    <li>当 $w = 1.0$：退化为纯条件速度 $v_c$，构图松散、小属性易漏。</li>
+    <li>当 $w \in [3.0, 5.0]$：向隐式分类器高概率密度方向适度外推（采样近似正比于 $p(z_t)\,p(c\mid z_t)^w$），主体突出、文字清晰。</li>
+    <li>当 $w \ge 10.0$：外推向量范数突破高维高斯薄球壳半径 $\sqrt{d}$，积分终点直接冲出训练数据的 $[-1, 1]$ 超立方体边界，最后在 <code>util.py:L257 x.clamp(-1, 1)</code> 被一刀切平，造成高光死白、暗部死黑、边缘锐化光晕！</li>
   </ul>
 </div>
 <img class="fig-img" src="assets/data_samples/cfg_scale_strip.webp" alt="CFG Scale 1.0 vs 3.5 vs 12.0 Comparison">
@@ -249,26 +422,47 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
 
 <div class="code-walk">
   <div class="code-hdr">
-    <span class="path">📄 black-forest-labs/flux · src/flux/sampling.py</span>
-    <span class="lines">Lines 70–104 (prepare_control), 160–207 (prepare_redux) &amp; 210–353 (prepare_kontext &amp; denoise)</span>
+    <div class="code-tab-left">
+      <span class="mac-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="vscode-tab"><span class="py-ico">PY</span><span>black-forest-labs/flux · src/flux/sampling.py</span></span>
+    </div>
+    <div class="code-hdr-right">
+      <span class="lines">Lines 70–104 (prepare_control), 160–207 (prepare_redux) &amp; 210–353 (prepare_kontext &amp; denoise)</span>
+      <button type="button" class="copy-code-btn" data-copy="# 方案 A — ControlNet/Fill 通道拼接 (dim=-1): in_channels 从 64 扩到 128
+if img_cond is not None: img_input = torch.cat((img, img_cond), dim=-1)
+# 方案 B — Redux 语义变体拼接: SigLIP 视觉特征拼在 T5 文本序列尾部
+txt = torch.cat((txt, img_cond.to(txt)), dim=-2)
+# 方案 C — FLUX.1 Kontext 上下文编辑 (序列拼接 dim=1 + 3D RoPE 第0轴置1):
+img_cond = ae.encode(img_cond.to(device))            # 原图经同一个 16ch VAE 编码
+img_cond = rearrange(img_cond, &quot;b c (h ph) (w pw) -&gt; b (h w) (c ph pw)&quot;, ph=2, pw=2)
+img_cond_ids = torch.zeros(height // 2, width // 2, 3)
+img_cond_ids[..., 0] = 1                             # 关键一行! 第 0 轴设为 1 区分参考图与待生图
+img_cond_ids[..., 1] += torch.arange(height // 2)[:, None]
+img_cond_ids[..., 2] += torch.arange(width // 2)[None, :]
+img_input = torch.cat((img_input, img_cond_seq), dim=1)       # 沿 Token 序列维拼入干净参考图
+img_input_ids = torch.cat((img_input_ids, img_cond_seq_ids), dim=1)
+pred = model(img=img_input, img_ids=img_input_ids, txt=txt, ...)
+pred = pred[:, : img.shape[1]]                       # 只取前半段待生成图的速度场做欧拉更新!
+img = img + (t_prev - t_curr) * pred">复制代码</button>
+    </div>
   </div>
   <div class="code-split">
-    <pre><code><span class='ln'>98</span># 方案 A — ControlNet/Fill 通道拼接 (dim=-1): in_channels 从 64 扩到 128
-<span class='ln'>332</span>if img_cond is not None: img_input = torch.cat((img, img_cond), dim=-1)
-<span class='ln'>192</span># 方案 B — Redux 语义变体拼接: SigLIP 视觉特征拼在 T5 文本序列尾部
-<span class='ln'>192</span>txt = torch.cat((txt, img_cond.to(txt)), dim=-2)
-<span class='ln'>241</span># 方案 C — FLUX.1 Kontext 上下文编辑 (序列拼接 dim=1 + 3D RoPE 第0轴置1):
-<span class='ln'>241</span>img_cond = ae.encode(img_cond.to(device))            # 原图经同一个 16ch VAE 编码
-<span class='ln'>244</span>img_cond = rearrange(img_cond, &quot;b c (h ph) (w pw) -&gt; b (h w) (c ph pw)&quot;, ph=2, pw=2)
-<span class='ln'>250</span>img_cond_ids = torch.zeros(height // 2, width // 2, 3)
-<span class='ln'>251</span>img_cond_ids[..., 0] = 1                             # 关键一行! 第 0 轴设为 1 区分参考图与待生图
-<span class='ln'>252</span>img_cond_ids[..., 1] += torch.arange(height // 2)[:, None]
-<span class='ln'>253</span>img_cond_ids[..., 2] += torch.arange(width // 2)[None, :]
-<span class='ln'>337</span>img_input = torch.cat((img_input, img_cond_seq), dim=1)       # 沿 Token 序列维拼入干净参考图
-<span class='ln'>338</span>img_input_ids = torch.cat((img_input_ids, img_cond_seq_ids), dim=1)
-<span class='ln'>339</span>pred = model(img=img_input, img_ids=img_input_ids, txt=txt, ...)
-<span class='ln'>349</span>pred = pred[:, : img.shape[1]]                       # 只取前半段待生成图的速度场做欧拉更新!
-<span class='ln'>351</span>img = img + (t_prev - t_curr) * pred</code></pre>
+    <pre class="od-editor"><code><div class='od-line'><span class='ln'>98</span><span class='lc'><span class='od-cm'># 方案 A — ControlNet/Fill 通道拼接 (dim=-1): in_channels 从 64 扩到 128</span></span></div>
+<div class='od-line'><span class='ln'>332</span><span class='lc'><span class='od-kw'>if</span> img_cond <span class='od-kw'>is</span> <span class='od-kw'>not</span> <span class='od-num'>None</span>: img_input <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>cat</span><span class='od-br1'>(</span><span class='od-br2'>(</span>img, img_cond<span class='od-br2'>)</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-op'>-</span><span class='od-num'>1</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>192</span><span class='lc'><span class='od-cm'># 方案 B — Redux 语义变体拼接: SigLIP 视觉特征拼在 T5 文本序列尾部</span></span></div>
+<div class='od-line'><span class='ln'>192</span><span class='lc'>txt <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>cat</span><span class='od-br1'>(</span><span class='od-br2'>(</span>txt, img_cond.<span class='od-fn'>to</span><span class='od-br3'>(</span>txt<span class='od-br3'>)</span><span class='od-br2'>)</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-op'>-</span><span class='od-num'>2</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>241</span><span class='lc'><span class='od-cm'># 方案 C — FLUX.1 Kontext 上下文编辑 (序列拼接 dim=1 + 3D RoPE 第0轴置1):</span></span></div>
+<div class='od-line'><span class='ln'>241</span><span class='lc'>img_cond <span class='od-op'>=</span> ae.<span class='od-fn'>encode</span><span class='od-br1'>(</span>img_cond.<span class='od-fn'>to</span><span class='od-br2'>(</span>device<span class='od-br2'>)</span><span class='od-br1'>)</span>            <span class='od-cm'># 原图经同一个 16ch VAE 编码</span></span></div>
+<div class='od-line'><span class='ln'>244</span><span class='lc'>img_cond <span class='od-op'>=</span> <span class='od-fn'>rearrange</span><span class='od-br1'>(</span>img_cond, <span class='od-str'>&quot;b c (h ph) (w pw) -&gt; b (h w) (c ph pw)&quot;</span>, <span class='od-arg'>ph</span><span class='od-op'>=</span><span class='od-num'>2</span>, <span class='od-arg'>pw</span><span class='od-op'>=</span><span class='od-num'>2</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>250</span><span class='lc'>img_cond_ids <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>zeros</span><span class='od-br1'>(</span>height <span class='od-op'>//</span> <span class='od-num'>2</span>, width <span class='od-op'>//</span> <span class='od-num'>2</span>, <span class='od-num'>3</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>251</span><span class='lc'>img_cond_ids<span class='od-br1'>[</span>..., <span class='od-num'>0</span><span class='od-br1'>]</span> <span class='od-op'>=</span> <span class='od-num'>1</span>                             <span class='od-cm'># 关键一行! 第 0 轴设为 1 区分参考图与待生图</span></span></div>
+<div class='od-line'><span class='ln'>252</span><span class='lc'>img_cond_ids<span class='od-br1'>[</span>..., <span class='od-num'>1</span><span class='od-br1'>]</span> <span class='od-op'>+=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>arange</span><span class='od-br1'>(</span>height <span class='od-op'>//</span> <span class='od-num'>2</span><span class='od-br1'>)</span><span class='od-br1'>[</span>:, <span class='od-num'>None</span><span class='od-br1'>]</span></span></div>
+<div class='od-line'><span class='ln'>253</span><span class='lc'>img_cond_ids<span class='od-br1'>[</span>..., <span class='od-num'>2</span><span class='od-br1'>]</span> <span class='od-op'>+=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>arange</span><span class='od-br1'>(</span>width <span class='od-op'>//</span> <span class='od-num'>2</span><span class='od-br1'>)</span><span class='od-br1'>[</span><span class='od-num'>None</span>, :<span class='od-br1'>]</span></span></div>
+<div class='od-line'><span class='ln'>337</span><span class='lc'>img_input <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>cat</span><span class='od-br1'>(</span><span class='od-br2'>(</span>img_input, img_cond_seq<span class='od-br2'>)</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-num'>1</span><span class='od-br1'>)</span>       <span class='od-cm'># 沿 Token 序列维拼入干净参考图</span></span></div>
+<div class='od-line'><span class='ln'>338</span><span class='lc'>img_input_ids <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>cat</span><span class='od-br1'>(</span><span class='od-br2'>(</span>img_input_ids, img_cond_seq_ids<span class='od-br2'>)</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-num'>1</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>339</span><span class='lc'>pred <span class='od-op'>=</span> <span class='od-fn'>model</span><span class='od-br1'>(</span><span class='od-arg'>img</span><span class='od-op'>=</span>img_input, <span class='od-arg'>img_ids</span><span class='od-op'>=</span>img_input_ids, <span class='od-arg'>txt</span><span class='od-op'>=</span>txt, ...<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>349</span><span class='lc'>pred <span class='od-op'>=</span> pred<span class='od-br1'>[</span>:, : img.<span class='od-prop'>shape</span><span class='od-br2'>[</span><span class='od-num'>1</span><span class='od-br2'>]</span><span class='od-br1'>]</span>                       <span class='od-cm'># 只取前半段待生成图的速度场做欧拉更新!</span></span></div>
+<div class='od-line'><span class='ln'>351</span><span class='lc'>img <span class='od-op'>=</span> img <span class='od-op'>+</span> <span class='od-br1'>(</span>t_prev <span class='od-op'>-</span> t_curr<span class='od-br1'>)</span> <span class='od-op'>*</span> pred</span></div></code></pre>
     <div class="ann">
       <h4>🔍 读懂 FLUX 仓库里三种视觉条件注入方式，瞬间打通所有多模态控制范式！</h4>
       <ul><li><b>通道拼接（<code>flux-dev-canny / depth / fill</code>，第 332 行）：</b>适合<b>像素严格对齐</b>的边缘图、深度图和局部重绘蒙版——缺点是输入维度从 <code>64</code> 变 <code>128</code>（Fill 含 mask 变 <code>384</code>），必须微调第一层 <code>img_in</code>。</li><li><b>文本序列拼接（<code>flux-dev-redux</code>，第 192 行）：</b>把参考图过 SigLIP 提特征拼到 T5 后面——适合做“同风格概念变体”，但丢了精确像素级几何。</li><li><b>序列拼接 + 3D RoPE 偏置（<code>FLUX.1 Kontext</code>，<code>arXiv:2506.15742</code>，第 241–351 行）：</b><b>革命性范式！</b>连 <code>img_in (64→3072)</code> 的形状都不用改！干净参考图 Token 和带噪目标图 Token 肩并肩做全自注意力：当把杯子上的 Logo 改成文字而保持杯身不变时，同一个空间坐标 <code>(h, w)</code> 在目标图是 <code>[0, h, w]</code>、在参考图是 <code>[1, h, w]</code>，3D RoPE 的后 112 维相位差为 0（天然空间对齐），前 16 维告诉注意力头“我是参考原图，请直接把我的杯身纹理拷过去”！</li></ul>
@@ -279,21 +473,37 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
 
 <div class="code-walk">
   <div class="code-hdr">
-    <span class="path">📄 black-forest-labs/flux · src/flux/modules/lora.py</span>
-    <span class="lines">Lines 5–31 (replace_linear_with_lora) &amp; Lines 69–94 (LinearLora.forward)</span>
+    <div class="code-tab-left">
+      <span class="mac-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="vscode-tab"><span class="py-ico">PY</span><span>black-forest-labs/flux · src/flux/modules/lora.py</span></span>
+    </div>
+    <div class="code-hdr-right">
+      <span class="lines">Lines 5–31 (replace_linear_with_lora) &amp; Lines 69–94 (LinearLora.forward)</span>
+      <button type="button" class="copy-code-btn" data-copy="for name, child in module.named_children():
+    if isinstance(child, nn.Linear):
+        new_lora = LinearLora(child.in_features, child.out_features, rank=max_rank, scale=scale, ...)
+        new_lora.weight = child.weight               # 共享冻结的原 12B 线性层权重，零拷贝!
+        setattr(module, name, new_lora)
+self.lora_A = nn.Linear(in_features, self.rank, bias=False)   # 降维瓶颈 3072 -&gt; 128
+self.lora_B = nn.Linear(self.rank, out_features, bias=True)   # 升维恢复 128 -&gt; out
+def forward(self, input: Tensor) -&gt; Tensor:
+    base_out = super().forward(input)
+    _lora_out_B = self.lora_B(self.lora_A(input))
+    return base_out + _lora_out_B * self.scale">复制代码</button>
+    </div>
   </div>
   <div class="code-split">
-    <pre><code><span class='ln'>10</span>for name, child in module.named_children():
-<span class='ln'>11</span>    if isinstance(child, nn.Linear):
-<span class='ln'>12</span>        new_lora = LinearLora(child.in_features, child.out_features, rank=max_rank, scale=scale, ...)
-<span class='ln'>22</span>        new_lora.weight = child.weight               # 共享冻结的原 12B 线性层权重，零拷贝!
-<span class='ln'>25</span>        setattr(module, name, new_lora)
-<span class='ln'>69</span>self.lora_A = nn.Linear(in_features, self.rank, bias=False)   # 降维瓶颈 3072 -&gt; 128
-<span class='ln'>76</span>self.lora_B = nn.Linear(self.rank, out_features, bias=True)   # 升维恢复 128 -&gt; out
-<span class='ln'>88</span>def forward(self, input: Tensor) -&gt; Tensor:
-<span class='ln'>89</span>    base_out = super().forward(input)
-<span class='ln'>91</span>    _lora_out_B = self.lora_B(self.lora_A(input))
-<span class='ln'>92</span>    return base_out + _lora_out_B * self.scale</code></pre>
+    <pre class="od-editor"><code><div class='od-line'><span class='ln'>10</span><span class='lc'><span class='od-kw'>for</span> name, child <span class='od-kw'>in</span> module.<span class='od-fn'>named_children</span><span class='od-br1'>(</span><span class='od-br1'>)</span>:</span></div>
+<div class='od-line'><span class='ln'>11</span><span class='lc'>    <span class='od-kw'>if</span> <span class='od-fn'>isinstance</span><span class='od-br1'>(</span>child, <span class='od-cls'>nn</span>.<span class='od-cls'>Linear</span><span class='od-br1'>)</span>:</span></div>
+<div class='od-line'><span class='ln'>12</span><span class='lc'>        new_lora <span class='od-op'>=</span> <span class='od-cls'>LinearLora</span><span class='od-br1'>(</span>child.<span class='od-prop'>in_features</span>, child.<span class='od-prop'>out_features</span>, <span class='od-arg'>rank</span><span class='od-op'>=</span>max_rank, <span class='od-arg'>scale</span><span class='od-op'>=</span>scale, ...<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>22</span><span class='lc'>        new_lora.<span class='od-prop'>weight</span> <span class='od-op'>=</span> child.<span class='od-prop'>weight</span>               <span class='od-cm'># 共享冻结的原 12B 线性层权重，零拷贝!</span></span></div>
+<div class='od-line'><span class='ln'>25</span><span class='lc'>        <span class='od-fn'>setattr</span><span class='od-br1'>(</span>module, name, new_lora<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>69</span><span class='lc'><span class='od-self'>self</span>.<span class='od-prop'>lora_A</span> <span class='od-op'>=</span> <span class='od-cls'>nn</span>.<span class='od-cls'>Linear</span><span class='od-br1'>(</span>in_features, <span class='od-self'>self</span>.<span class='od-prop'>rank</span>, <span class='od-arg'>bias</span><span class='od-op'>=</span><span class='od-num'>False</span><span class='od-br1'>)</span>   <span class='od-cm'># 降维瓶颈 3072 -&gt; 128</span></span></div>
+<div class='od-line'><span class='ln'>76</span><span class='lc'><span class='od-self'>self</span>.<span class='od-prop'>lora_B</span> <span class='od-op'>=</span> <span class='od-cls'>nn</span>.<span class='od-cls'>Linear</span><span class='od-br1'>(</span><span class='od-self'>self</span>.<span class='od-prop'>rank</span>, out_features, <span class='od-arg'>bias</span><span class='od-op'>=</span><span class='od-num'>True</span><span class='od-br1'>)</span>   <span class='od-cm'># 升维恢复 128 -&gt; out</span></span></div>
+<div class='od-line'><span class='ln'>88</span><span class='lc'><span class='od-kw'>def</span> <span class='od-fn'>forward</span><span class='od-br1'>(</span><span class='od-self'>self</span>, input: <span class='od-cls'>Tensor</span><span class='od-br1'>)</span> <span class='od-op'>-&gt;</span> <span class='od-cls'>Tensor</span>:</span></div>
+<div class='od-line'><span class='ln'>89</span><span class='lc'>    base_out <span class='od-op'>=</span> <span class='od-fn'>super</span><span class='od-br1'>(</span><span class='od-br1'>)</span>.<span class='od-fn'>forward</span><span class='od-br1'>(</span>input<span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>91</span><span class='lc'>    _lora_out_B <span class='od-op'>=</span> <span class='od-self'>self</span>.<span class='od-fn'>lora_B</span><span class='od-br1'>(</span><span class='od-self'>self</span>.<span class='od-fn'>lora_A</span><span class='od-br2'>(</span>input<span class='od-br2'>)</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>92</span><span class='lc'>    <span class='od-kw'>return</span> base_out <span class='od-op'>+</span> _lora_out_B <span class='od-op'>*</span> <span class='od-self'>self</span>.<span class='od-prop'>scale</span></span></div></code></pre>
     <div class="ann">
       <h4>🔍 为什么给 12B FLUX 训一个人物/画风 LoRA 只需一张 24G 显卡？</h4>
       <ul><li><b>低秩旁路账本：</b>以单流块的巨型 <code>linear1 (3072 → 21504)</code> 为例，原权重有 <code>6606 万</code>参数；挂上 <code>rank=64</code> 的 <code>lora_A + lora_B</code> 仅有 <code>64×(3072+21504) = 157 万</code>可训练参数（不到 2.4%），优化器状态（Adam m/v）省去 97% 显存！</li><li><b>推理热插拔：</b>调用 <code>FluxLoraWrapper.set_lora_scale(0.8)</code> 即可无损混调风格浓度，甚至在部署时直接将 <code>scale * (B @ A)</code> 加回 <code>weight</code> 实现<b>零推理延迟</b>。</li></ul>
@@ -420,8 +630,37 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
     </main>
   </div>
 
+  <script src="assets/katex/katex.min.js"></script>
+  <script src="assets/katex/auto-render.min.js"></script>
   <script>
+window.typesetMath = (rootEl) => {
+  if (typeof window.renderMathInElement !== 'function') return;
+  window.renderMathInElement(rootEl || document.body, {
+    delimiters: [
+      { left: '$$', right: '$$', display: true },
+      { left: '$', right: '$', display: false }
+    ],
+    ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+    throwOnError: false
+  });
+};
+
 document.addEventListener('DOMContentLoaded', () => {
+  window.typesetMath(document.body);
+
+  // Copy code button in One Dark Pro Darker header
+  document.querySelectorAll('.copy-code-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy || '');
+        const old = btn.textContent;
+        btn.textContent = '✓ 已复制';
+        btn.style.color = '#98c379';
+        setTimeout(() => { btn.textContent = old; btn.style.color = ''; }, 1400);
+      } catch (_) {}
+    });
+  });
+
   // Scrollspy for sticky TOC
   const links = [...document.querySelectorAll('nav.toc ol a')];
   const secs = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
@@ -450,7 +689,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateProgressBanner(){
     const el = document.getElementById('day-prog-txt');
     if (!el) return;
-    const keys = ['m0','m1','m2','m3','m4','m5','m6'];
+    const keys = ['m0','m_math','m1','m2','m3','m4','m5','m6','m7'];
     const done = keys.filter(k => localStorage.getItem('t2i_1day_' + k) === '1').length;
     el.textContent = `今日通关进度：${done} / ${keys.length}`;
   }

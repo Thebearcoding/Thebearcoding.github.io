@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>模块 0：生成模型最小必会数理地基（VAE × 扩散 × 流匹配 × 流形对齐 7 大支柱） · athebear</title>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
+  <style>
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+}
+
+/* VS Code One Dark Pro Darker Code Walkthrough Card */
+.code-walk {
+  border: 1.5px solid #181a1f;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 4px 4px 0 var(--ink);
+  margin: 18px 0;
+  background: var(--paper);
+}
+.code-hdr {
+  background: #1e2227;
+  color: #9da5b4;
+  padding: 0 14px 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #181a1f;
+  font-family: "JetBrains Mono", var(--mono);
+  font-size: 12.2px;
+}
+.code-tab-left {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.mac-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 10px 14px;
+  background: #181a1f;
+  border-right: 1px solid #14161a;
+}
+.mac-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.mac-dots i:nth-child(1) { background: #ff5f56; }
+.mac-dots i:nth-child(2) { background: #ffbd2e; }
+.mac-dots i:nth-child(3) { background: #27c93f; }
+.vscode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 15px;
+  background: #23272e;
+  color: #dcdcdc;
+  border-top: 2px solid #528bff;
+  border-right: 1px solid #181a1f;
+  font-weight: 600;
+  word-break: break-all;
+}
+.vscode-tab .py-ico {
+  color: #61afef;
+  font-weight: 800;
+  font-size: 11px;
+  background: rgba(97, 175, 239, 0.14);
+  border: 1px solid rgba(97, 175, 239, 0.35);
+  border-radius: 4px;
+  padding: 0 5px;
+}
+.code-hdr-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  margin-left: auto;
+}
+.code-hdr .lines {
+  color: #7f848e;
+  font-size: 11.5px;
+}
+.copy-code-btn {
+  font-family: "JetBrains Mono", var(--mono);
+  font-size: 11.5px;
+  color: #abb2bf;
+  background: #2c313c;
+  border: 1px solid #3e4452;
+  border-radius: 6px;
+  padding: 2px 9px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.copy-code-btn:hover {
+  background: #3e4452;
+  color: #ffffff;
+}
+.code-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.code-split pre.od-editor {
+  margin: 0;
+  padding: 12px 0;
+  background: #23272e;
+  color: #abb2bf;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13.8px;
+  line-height: 1.68;
+  overflow-x: auto;
+  border-bottom: 1.5px solid var(--ink);
+  tab-size: 4;
+  -webkit-font-smoothing: antialiased;
+}
+.od-line {
+  display: flex;
+  padding: 0 18px 0 0;
+  min-width: max-content;
+}
+.od-line:hover {
+  background: #2c313c;
+}
+.od-line:hover .ln {
+  color: #abb2bf;
+}
+.ln {
+  color: #495162;
+  user-select: none;
+  display: inline-block;
+  width: 48px;
+  flex-shrink: 0;
+  text-align: right;
+  padding-right: 14px;
+  margin-right: 6px;
+  font-size: 12.2px;
+  border-right: 1px solid #2c313a;
+}
+.lc {
+  white-space: pre;
+}
+
+/* Exact One Dark Pro Darker Token Colors */
+.od-kw   { color: #c678dd; font-weight: 500; }          /* purple: def, class, return, if, for... */
+.od-fn   { color: #61afef; }                            /* blue: function & method names/calls */
+.od-cls  { color: #e5c07b; }                            /* warm gold: classes & type hints */
+.od-self { color: #e5c07b; font-style: italic; }        /* self / cls */
+.od-str  { color: #98c379; }                            /* green: strings */
+.od-num  { color: #d19a66; }                            /* orange: numbers, True/False/None */
+.od-arg  { color: #d19a66; font-style: italic; }        /* orange: keyword parameter names */
+.od-prop { color: #e06c75; }                            /* red: object attributes .weight / .scale_factor */
+.od-dec  { color: #61afef; font-style: italic; }        /* decorator @torch.no_grad */
+.od-op   { color: #56b6c2; }                            /* cyan: operators +, -, *, ->, == */
+.od-cm   { color: #7f848e; font-style: italic; }        /* slate grey italic: comments */
+.od-br1  { color: #d19a66; }                            /* rainbow bracket depth 1 */
+.od-br2  { color: #c678dd; }                            /* rainbow bracket depth 2 */
+.od-br3  { color: #56b6c2; }                            /* rainbow bracket depth 3 */
+
+.code-split .ann {
+  padding: 15px 20px;
+  font-size: 14.6px;
+  background: var(--paper);
+}
+.code-split .ann h4 {
+  margin: 0 0 9px;
+  font-size: 15.2px;
+}
+.code-split .ann ul {
+  margin: 0;
+  padding-left: 1.25em;
+}
+.code-split .ann li {
+  margin: 0.42em 0;
+}
+
+:root{
+  --bg:#f2efe7; --paper:#fbf9f3; --ink:#231e16; --mute:#756d5f; --line:#ddd6c8;
+  --mus:#f4b829; --tom:#ef6a4c; --mint:#93d3b0; --cob:#76a0e2; --blu:#f3a6bb;
+  --code-bg:#23272e; --code-fg:#abb2bf;
+  --sans:"PingFang SC","Noto Sans SC","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.78 var(--sans);overflow-x:hidden;
+  background-image:radial-gradient(rgba(35,30,22,.045) 1px, transparent 0);background-size:20px 20px}
+a{color:var(--ink);text-decoration-color:var(--mus);text-decoration-thickness:2px;text-underline-offset:3px}
+a:hover{background:rgba(244,184,41,.22)}
+code,.mono{font-family:var(--mono);font-size:.87em;background:#ebe5d6;padding:1.5px 5.5px;border-radius:4px;border:1px solid #d9d1c0}
+pre code{background:none;border:none;padding:0;font-size:inherit;color:inherit}
+h1,h2,h3,h4{line-height:1.34;margin:0;letter-spacing:-.01em}
+p{margin:.6em 0}
+ul,ol{padding-left:1.35em;margin:.55em 0}
+li{margin:.28em 0}
+img.fig-img{width:100%;height:auto;display:block;border:1.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);background:var(--paper);margin:12px 0}
+
+/* Top sticky bar */
+.topbar{border-bottom:1.5px solid var(--ink);background:#ebe6d8;padding:9px 22px;position:sticky;top:0;z-index:40}
+.topbar-in{max-width:1300px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px}
+.nav-pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+a.pill,button.pill{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--ink);background:var(--paper);border:1.5px solid var(--ink);border-radius:999px;padding:3.5px 11px;text-decoration:none;box-shadow:2px 2px 0 var(--ink);display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+a.pill:hover,button.pill:hover{background:var(--mus);transform:translate(-1px,-1px)}
+a.pill.active{background:var(--ink);color:var(--bg);box-shadow:none}
+a.pill.home{background:var(--mus)}
+
+/* Layout with sticky left TOC */
+.layout{display:grid;grid-template-columns:220px minmax(0,1000px);gap:38px;max-width:1300px;margin:0 auto;padding:0 26px 84px}
+nav.toc{position:sticky;top:60px;align-self:start;margin-top:30px;font-size:13.5px;max-height:calc(100vh - 80px);overflow-y:auto}
+nav.toc .toc-title{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+nav.toc ol{list-style:none;padding:0;margin:0;border-left:1.5px solid var(--line)}
+nav.toc li{margin:0}
+nav.toc a{display:block;padding:5px 0 5px 12px;margin-left:-1.5px;border-left:3px solid transparent;text-decoration:none;color:var(--mute);line-height:1.45}
+nav.toc a:hover{color:var(--ink);background:none}
+nav.toc a.on{color:var(--ink);border-left-color:var(--mus);font-weight:700}
+nav.toc .n{font-family:var(--mono);font-size:11px;margin-right:5px;opacity:.8}
+nav.toc .mod-box{margin-top:18px;padding:12px;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;box-shadow:2px 2px 0 var(--ink)}
+nav.toc .mod-box .mt{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--mute);margin-bottom:6px}
+nav.toc .mod-box a{border:none;padding:3px 0;margin:0;font-size:12.8px;color:var(--ink)}
+nav.toc .mod-box a.cur{font-weight:700;text-decoration:underline;text-decoration-color:var(--mus)}
+
+main{min-width:0}
+.hero{padding-top:32px}
+.kicker{font-family:var(--mono);font-size:12.5px;color:var(--mute);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hero h1{font-size:30px;margin:10px 0 12px}
+.hero .lead-box{font-size:16.2px;background:var(--paper);border:1.5px solid var(--ink);border-radius:12px;padding:14px 18px;box-shadow:3px 3px 0 var(--ink)}
+
+section{padding-top:42px;scroll-margin-top:64px}
+.sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.sec-no{font-family:var(--mono);font-size:12px;font-weight:700;background:var(--ink);color:var(--bg);border-radius:6px;padding:2px 8px}
+h2{font-size:23.5px}
+h3{font-size:18.5px;margin:22px 0 9px}
+h4{font-size:15.8px;margin:14px 0 6px}
+.lede{color:var(--mute);margin:2px 0 14px;font-size:14.8px}
+
+/* Cards, badges, callouts, formulas */
+.card{background:var(--paper);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);border-radius:12px;padding:18px 20px;margin:12px 0}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tag{display:inline-block;font-family:var(--mono);font-size:11.8px;font-weight:700;line-height:1.5;border:1.5px solid var(--ink);border-radius:999px;padding:1px 9px;background:var(--paper);white-space:nowrap}
+.tag.y{background:var(--mus)} .tag.t{background:var(--tom);color:#fff} .tag.m{background:var(--mint)} .tag.c{background:var(--cob);color:#fff} .tag.b{background:var(--blu)}
+.note{border-left:4px solid var(--mus);background:rgba(244,184,41,.14);padding:11px 15px;border-radius:0 9px 9px 0;margin:12px 0;font-size:14.8px}
+.note.mint{border-left-color:var(--mint);background:rgba(147,211,176,.22)}
+.note.warn{border-left-color:var(--tom);background:rgba(239,106,76,.13)}
+.note.cob{border-left-color:var(--cob);background:rgba(118,160,226,.15)}
+.eq{font-family:var(--sans);font-size:15px;background:#f8f4e8;border:1.5px solid var(--ink);border-left:5px solid var(--mus);border-radius:10px;padding:13px 18px;margin:12px 0;overflow-x:auto;line-height:1.9}
+.eq .katex-display{margin:.35em 0 !important}
+.katex{font-size:1.05em !important}
+.hl{background:linear-gradient(transparent 58%,rgba(244,184,41,.52) 58%);padding:0 2px}
+.muted{color:var(--mute)} .small{font-size:13.8px}
+a.pill.special{background:#ef6a4c;color:#fff}
+a.pill.special:hover{background:#d95538;color:#fff}
+a.pill.special.active{background:var(--ink);color:var(--mus)}
+
+/* Tables */
+.tblwrap{border:1.5px solid var(--ink);border-radius:12px;overflow-x:auto;box-shadow:3px 3px 0 var(--ink);margin:14px 0;background:var(--paper)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+.tbl th{background:var(--ink);color:var(--bg);font-weight:600;font-size:12.8px;font-family:var(--mono);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:none}
+
+/* Interactive Sandbox Box */
+.sbx{background:#f7f3e8;border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);padding:18px 20px;margin:18px 0}
+.sbx-hdr{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:9px;border-bottom:1.5px dashed var(--ink)}
+.sbx-title{font-weight:800;font-size:16.5px;display:flex;align-items:center;gap:8px}
+.sbx-ctrl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0;max-width:100%}
+.sbx-ctrl label{font-family:var(--mono);font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%}
+.sbx input[type=range]{accent-color:var(--ink);cursor:pointer;max-width:100%}
+.sbx select{font:600 12.5px var(--mono);background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);border-radius:8px;padding:4px 8px;max-width:100%}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:10px 0}
+.kpi{background:var(--paper);border:1.5px solid var(--ink);border-radius:9px;padding:8px 11px}
+.kpi .k{font-family:var(--mono);font-size:11px;color:var(--mute);text-transform:uppercase}
+.kpi .v{font-family:var(--mono);font-size:18px;font-weight:800;margin-top:2px}
+canvas.sbx-cv{width:100%;max-width:100%;height:auto;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;display:block}
+
+/* Embed iframe for 3D Figure */
+.fig-frame-wrap{background:#f2efe7;border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);overflow:hidden;margin:14px 0}
+.fig-frame-bar{background:var(--ink);color:var(--bg);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:12.5px;flex-wrap:wrap;gap:8px}
+.fig-frame-bar a{color:var(--mus);text-decoration:none;font-weight:700}
+iframe.synth-iframe{width:100%;height:780px;border:0;display:block;background:#f2efe7}
+
+/* Schedule checklist & Bottom Prev/Next Nav */
+.sched-item{display:grid;grid-template-columns:auto 125px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sched-item:last-child{border-bottom:none}
+.sched-item input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink);cursor:pointer}
+.sched-item.done{opacity:.68;background:rgba(147,211,176,.14)}
+.pager{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:44px;padding-top:20px;border-top:1.5px solid var(--ink)}
+.pager a{background:var(--paper);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);border-radius:11px;padding:11px 16px;text-decoration:none;font-weight:700;min-width:210px}
+.pager a:hover{background:var(--mus)}
+.pager .dir{display:block;font-family:var(--mono);font-size:11.5px;color:var(--mute);font-weight:600}
+
+/* Details Quiz Card */
+details.qa{background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:11px 15px;margin:10px 0;box-shadow:2px 2px 0 var(--ink)}
+details.qa summary{cursor:pointer;font-weight:700;font-size:15.2px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
+details.qa summary::-webkit-details-marker{display:none}
+details.qa summary::after{content:"展开解析 ▾";font-family:var(--mono);font-size:11.5px;background:var(--mus);border:1px solid var(--ink);border-radius:999px;padding:1px 8px;flex-shrink:0}
+details.qa[open] summary::after{content:"收起 ▴";background:var(--mint)}
+details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:14.6px}
+
+@media (max-width:960px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:12px;padding:0 14px 64px}
+  .topbar{padding:8px 14px}
+  .hero h1{font-size:23px}
+  h2{font-size:20px}
+  nav.toc{position:static;margin-top:14px;max-height:none;background:var(--paper);border:1.5px solid var(--ink);border-radius:10px;padding:10px 12px}
+  nav.toc ol{display:flex;flex-wrap:wrap;gap:6px;border-left:none}
+  nav.toc a{border:1px solid var(--ink);border-radius:999px;padding:2px 9px;margin:0;font-size:12px;background:#f5f1e6}
+  nav.toc a.on{background:var(--mus);border-left-width:1px}
+  nav.toc .mod-box{display:none}
+  .g2,.g3{grid-template-columns:minmax(0,1fr)}
+  .sched-item{grid-template-columns:auto minmax(0,1fr);gap:8px}
+  iframe.synth-iframe{height:820px}
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-in">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <a class="pill" href="https://athebear.com/teaching/" style="background:#ebe5d6">← 教学主页</a>
+        <b>文生图一日速通 (Flow × MMDiT × 高倍VAE对齐)</b>
+      </div>
+      <div class="nav-pills">
+        <a class='pill home' href='index.html'>总控台 &amp; 3D 机器</a>
+      <a class='pill active' href='m0-math-foundations.html'>M0 必会数理地基</a>
+      <a class='pill' href='m1-data-vae.html'>M1 数据·VAE·切块</a>
+      <a class='pill' href='m2-ddpm-rf.html'>M2 流匹配·TimeShift</a>
+      <a class='pill' href='m3-minrf.html'>M3 minRF 源码</a>
+      <a class='pill' href='m4-flux-mmdit.html'>M4 FLUX·MMDiT</a>
+      <a class='pill' href='m5-cfg-distill-kontext.html'>M5 CFG·蒸馏·Kontext</a>
+      <a class='pill' href='m6-frontier-2026.html'>M6 2026前沿·自测</a>
+      <a class='pill special' href='m7-vae-dit-special.html'>🔥 M7 高倍VAE·DiT对齐</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="本页目录">
+      <div class="toc-title">本节目录</div>
+      <ol>
+        <li><a href='#gaussian-reparam'><span class='n'>0.1</span>支柱一</a></li>
+        <li><a href='#kl-elbo'><span class='n'>0.2</span>支柱二</a></li>
+        <li><a href='#rdp-gan'><span class='n'>0.3</span>支柱三</a></li>
+        <li><a href='#continuity-cfm'><span class='n'>0.4</span>支柱四</a></li>
+        <li><a href='#score-tweedie'><span class='n'>0.5</span>支柱五</a></li>
+        <li><a href='#highdim-spectrum'><span class='n'>0.6</span>支柱六</a></li>
+        <li><a href='#svd-manifold'><span class='n'>0.7</span>支柱七</a></li>
+      </ol>
+      <div class="mod-box">
+        <div class="mt">全站模块直达</div>
+        <a class='' href='index.html'>• 总控台 &amp; 3D 机器</a>
+        <a class='cur' href='m0-math-foundations.html'>• M0 必会数理地基</a>
+        <a class='' href='m1-data-vae.html'>• M1 数据·VAE·切块</a>
+        <a class='' href='m2-ddpm-rf.html'>• M2 流匹配·TimeShift</a>
+        <a class='' href='m3-minrf.html'>• M3 minRF 源码</a>
+        <a class='' href='m4-flux-mmdit.html'>• M4 FLUX·MMDiT</a>
+        <a class='' href='m5-cfg-distill-kontext.html'>• M5 CFG·蒸馏·Kontext</a>
+        <a class='' href='m6-frontier-2026.html'>• M6 2026前沿·自测</a>
+        <a class='' href='m7-vae-dit-special.html'>• 🔥 M7 高倍VAE·DiT对齐</a>
+      </div>
+    </nav>
+
+    <main>
+      <div class="hero">
+        <div class="kicker"><span>45 MINS FOUNDATION · GAUSSIAN, ELBO, RATE-DISTORTION, CONTINUITY PDE, TWEEDIE &amp; SPECTRUM</span></div>
+        <h1>模块 0：生成模型最小必会数理地基（VAE × 扩散 × 流匹配 × 流形对齐 7 大支柱）</h1>
+        <div class="lead-box">读 VAE、DiT、Rectified Flow 或最新的 <code>DC-AE 1.5</code> / <code>VA-VAE</code> / <code>REPA-E</code> / <code>RAE</code> 论文时，看似满屏高深算子，其实翻来覆去只建立在 <b>7 条最核心的概率、变分、微分方程与高维频谱定理</b>之上。本模块不堆砌无用公理，把这 7 块「最小完备数理拼图」用可视化 KaTeX 公式一步不跳推到底，并逐一绑定到你每天要改的 PyTorch 代码行。</div>
+      </div>
+
+      
+    <section id="gaussian-reparam">
+      <div class="sec-head">
+        <span class="sec-no">0.1</span>
+        <h2>支柱一：多维高斯线性闭合性与重参数化技巧（Reparameterization Trick）</h2>
+      </div>
+      <p class="lede">为什么加噪 1000 步不用跑 for 循环？为什么随机采样节点能反向传播求梯度？全靠高斯分布的两条神奇性质。</p>
+      
+<div class="grid g2">
+  <div class="card" style="margin:0">
+    <span class="tag y">性质 A · 独立高斯线性可加性</span>
+    <h4>任意步加噪一步到位</h4>
+    <div class="eq">
+      $$X \sim \mathcal{N}(\mu_1, \Sigma_1),\; Y \sim \mathcal{N}(\mu_2, \Sigma_2),\; X \perp Y$$
+      $$\Longrightarrow\; aX + bY \sim \mathcal{N}\!\big(a\mu_1 + b\mu_2,\; a^2\Sigma_1 + b^2\Sigma_2\big)$$
+    </div>
+    <p class="small">这就是为什么无论 DDPM 还是流匹配，给定干净潜变量 $x_0$，任意时刻 $t$ 的条件加噪分布都无须递推：线性组合 $z_t = \alpha_t x_0 + \sigma_t \epsilon$（$\epsilon \sim \mathcal{N}(0,I)$）直接等价于精确边际分布 $q(z_t \mid x_0) = \mathcal{N}(z_t;\, \alpha_t x_0,\, \sigma_t^2 I)$。</p>
+  </div>
+  <div class="card" style="margin:0">
+    <span class="tag m">性质 B · 重参数化梯度路径替换</span>
+    <h4>把随机性剥离到叶节点</h4>
+    <div class="eq">
+      $$\nabla_\phi \mathbb{E}_{q_\phi(z|x)}\big[f(z)\big] = \nabla_\phi \mathbb{E}_{\epsilon \sim \mathcal{N}(0,I)}\!\Big[f\big(\mu_\phi(x) + \sigma_\phi(x)\odot\epsilon\big)\Big]$$
+      $$= \mathbb{E}_{\epsilon}\!\Big[\nabla_z f(z)\cdot \big(\nabla_\phi \mu_\phi(x) + \operatorname{diag}(\epsilon)\nabla_\phi \sigma_\phi(x)\big)\Big]$$
+    </div>
+    <p class="small">若直接从黑盒采样器 $z \sim \mathcal{N}(\mu_\phi, \sigma_\phi^2)$ 抽样，计算图在采样节点断路（无法对分布参数求导）；改写成确定性仿射变换 $z = \mu_\phi + \sigma_\phi \odot \epsilon$ 后，梯度顺着加法和乘法畅通无阻反传回编码器 $\phi$！</p>
+  </div>
+</div>
+
+    </section>
+    <section id="kl-elbo">
+      <div class="sec-head">
+        <span class="sec-no">0.2</span>
+        <h2>支柱二：KL 散度、VAE 变分下界（ELBO）零跳步推导与对角高斯闭式解</h2>
+      </div>
+      <p class="lede">为什么 VAE 训练损失刚好由「重建误差 + KL 正则」两项相加？那串 0.5 * (mu**2 + exp(logvar) - 1 - logvar) 到底怎么积分出来的？</p>
+      
+<div class="card">
+  <h4>1. 三行恒等变形推通 ELBO（完全不需要死记 Jensen 不等式！）</h4>
+  <p>我们想最大化真实图像的对数似然 $\log p_\theta(x)$，但潜变量后验 $p_\theta(z\mid x)$ 无法解析求得，于是引入编码器近似后验 $q_\phi(z\mid x)$，利用 $\int q_\phi(z\mid x)\,\mathrm{d}z = 1$ 与贝叶斯公式 $p_\theta(x) = \frac{p_\theta(x,z)}{p_\theta(z|x)}$：</p>
+  <div class="eq">
+    $$\begin{aligned}
+    \log p_\theta(x) &= \mathbb{E}_{q_\phi(z|x)}\!\left[\log \frac{p_\theta(x, z)}{q_\phi(z|x)} \cdot \frac{q_\phi(z|x)}{p_\theta(z|x)}\right] \\
+    &= \underbrace{\mathbb{E}_{q_\phi(z|x)}\big[\log p_\theta(x\mid z)\big] - D_{\mathrm{KL}}\!\big(q_\phi(z\mid x)\,\|\,p(z)\big)}_{\mathrm{ELBO}(\theta, \phi;\, x)\;\text{（可计算、可求导的证据下界）}} + \underbrace{D_{\mathrm{KL}}\!\big(q_\phi(z\mid x)\,\|\,p_\theta(z\mid x)\big)}_{\ge\, 0\;\text{（KL 非负性）}}
+    \end{aligned}$$
+  </div>
+  <h4>2. 对角高斯 $q_\phi(z|x) = \mathcal{N}(\mu, \operatorname{diag}(\sigma^2))$ 对标准正态 $p(z) = \mathcal{N}(0, I)$ 的闭式积分</h4>
+  <div class="eq">
+    $$D_{\mathrm{KL}}\!\big(\mathcal{N}(\mu, \sigma^2)\,\|\,\mathcal{N}(0,1)\big) = \int q(z)\left[\frac{1}{2}\ln(2\pi) + \frac{z^2}{2} - \frac{1}{2}\ln(2\pi\sigma^2) - \frac{(z-\mu)^2}{2\sigma^2}\right]\mathrm{d}z = \frac{1}{2}\Big(\mu^2 + \sigma^2 - 1 - \ln \sigma^2\Big)$$
+  </div>
+  <p class="small muted">（推导关键一步：利用二阶矩公式 $\mathbb{E}_q[z^2] = \operatorname{Var}_q(z) + (\mathbb{E}_q[z])^2 = \sigma^2 + \mu^2$，以及 $\mathbb{E}_q[(z-\mu)^2] = \sigma^2$，约分即得！）</p>
+</div>
+
+<div class="code-walk">
+  <div class="code-hdr">
+    <div class="code-tab-left">
+      <span class="mac-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="vscode-tab"><span class="py-ico">PY</span><span>vae_math_minimal.py · 重参数化与闭式对角高斯 KL 损失</span></span>
+    </div>
+    <div class="code-hdr-right">
+      <span class="lines">Lines 1–18 (所有现代连续 VAE 的 12 行数学心脏)</span>
+      <button type="button" class="copy-code-btn" data-copy="def diagonal_gaussian_reparam_and_kl(moments: Tensor) -&gt; tuple[Tensor, Tensor]:
+    # moments: [B, 2*C, H, W] -&gt; 沿通道维切分为后验均值 μ 与对数方差 log(σ²)
+    mean, logvar = torch.chunk(moments, 2, dim=1)
+    logvar = torch.clamp(logvar, -30.0, 20.0)       # 数值防溢出保护
+    std = torch.exp(0.5 * logvar)                   # σ = exp(0.5 * log(σ²)) &gt; 0
+    eps = torch.randn_like(std)                     # 叶节点独立采样 ε ~ N(0, I)，无参数!
+    z = mean + std * eps                            # 重参数化: ∂z/∂mean = 1, ∂z/∂std = ε
+    # 闭式积分结果: KL( N(μ, diag(σ²)) || N(0, I) ) = 0.5 * Σ (μ² + σ² - 1 - log(σ²))
+    kl_loss = 0.5 * torch.sum(mean.pow(2) + logvar.exp() - 1.0 - logvar, dim=[1, 2, 3])
+    return z, kl_loss.mean()">复制代码</button>
+    </div>
+  </div>
+  <div class="code-split">
+    <pre class="od-editor"><code><div class='od-line'><span class='ln'>1</span><span class='lc'><span class='od-kw'>def</span> <span class='od-fn'>diagonal_gaussian_reparam_and_kl</span><span class='od-br1'>(</span>moments: <span class='od-cls'>Tensor</span><span class='od-br1'>)</span> <span class='od-op'>-&gt;</span> <span class='od-cls'>tuple</span><span class='od-br1'>[</span><span class='od-cls'>Tensor</span>, <span class='od-cls'>Tensor</span><span class='od-br1'>]</span>:</span></div>
+<div class='od-line'><span class='ln'>2</span><span class='lc'>    <span class='od-cm'># moments: [B, 2*C, H, W] -&gt; 沿通道维切分为后验均值 μ 与对数方差 log(σ²)</span></span></div>
+<div class='od-line'><span class='ln'>3</span><span class='lc'>    mean, logvar <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>chunk</span><span class='od-br1'>(</span>moments, <span class='od-num'>2</span>, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-num'>1</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>4</span><span class='lc'>    logvar <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>clamp</span><span class='od-br1'>(</span>logvar, <span class='od-op'>-</span><span class='od-num'>30.0</span>, <span class='od-num'>20.0</span><span class='od-br1'>)</span>       <span class='od-cm'># 数值防溢出保护</span></span></div>
+<div class='od-line'><span class='ln'>5</span><span class='lc'>    std <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>exp</span><span class='od-br1'>(</span><span class='od-num'>0.5</span> <span class='od-op'>*</span> logvar<span class='od-br1'>)</span>                   <span class='od-cm'># σ = exp(0.5 * log(σ²)) &gt; 0</span></span></div>
+<div class='od-line'><span class='ln'>6</span><span class='lc'>    eps <span class='od-op'>=</span> <span class='od-cls'>torch</span>.<span class='od-fn'>randn_like</span><span class='od-br1'>(</span>std<span class='od-br1'>)</span>                     <span class='od-cm'># 叶节点独立采样 ε ~ N(0, I)，无参数!</span></span></div>
+<div class='od-line'><span class='ln'>7</span><span class='lc'>    z <span class='od-op'>=</span> mean <span class='od-op'>+</span> std <span class='od-op'>*</span> eps                            <span class='od-cm'># 重参数化: ∂z/∂mean = 1, ∂z/∂std = ε</span></span></div>
+<div class='od-line'><span class='ln'>8</span><span class='lc'>    <span class='od-cm'># 闭式积分结果: KL( N(μ, diag(σ²)) || N(0, I) ) = 0.5 * Σ (μ² + σ² - 1 - log(σ²))</span></span></div>
+<div class='od-line'><span class='ln'>9</span><span class='lc'>    kl_loss <span class='od-op'>=</span> <span class='od-num'>0.5</span> <span class='od-op'>*</span> <span class='od-cls'>torch</span>.<span class='od-fn'>sum</span><span class='od-br1'>(</span>mean.<span class='od-fn'>pow</span><span class='od-br2'>(</span><span class='od-num'>2</span><span class='od-br2'>)</span> <span class='od-op'>+</span> logvar.<span class='od-fn'>exp</span><span class='od-br2'>(</span><span class='od-br2'>)</span> <span class='od-op'>-</span> <span class='od-num'>1.0</span> <span class='od-op'>-</span> logvar, <span class='od-arg'>dim</span><span class='od-op'>=</span><span class='od-br2'>[</span><span class='od-num'>1</span>, <span class='od-num'>2</span>, <span class='od-num'>3</span><span class='od-br2'>]</span><span class='od-br1'>)</span></span></div>
+<div class='od-line'><span class='ln'>10</span><span class='lc'>    <span class='od-kw'>return</span> z, kl_loss.<span class='od-fn'>mean</span><span class='od-br1'>(</span><span class='od-br1'>)</span></span></div></code></pre>
+    <div class="ann">
+      <h4>🔍 对照下方公式 0.1 & 0.2：每一行代码都是精确的解析解</h4>
+      <ul><li><b>为什么网络输出 $\log\sigma^2$ 而不是直接输出标准差 $\sigma$？</b> 卷积层线性输出值域是 $(-\infty, +\infty)$，若直接当 $\sigma$ 会出现负数违法；预测 $l = \log\sigma^2 \in \mathbb{R}$ 后，$\sigma = \exp(0.5\,l)$ 恒正，且闭式 KL 里的 $-\log\sigma^2$ 直接变成线性减法 $-l$，数值最稳！</li><li><b>看第 9 行四个项的物理拔河：</b>$\mu^2$ 把潜变量中心拉向 $0$；$\exp(\text{logvar}) - \text{logvar} - 1$ 是凸函数 $g(v) = v - \ln v - 1$，唯一全局极小值在 $v = \sigma^2 = 1$（即 $\text{logvar}=0$）处取得，防止编码器把方差缩成 $0$ 退化成死记硬背的确定性点！</li></ul>
+    </div>
+  </div>
+</div>
+
+
+    </section>
+    <section id="rdp-gan">
+      <div class="sec-head">
+        <span class="sec-no">0.3</span>
+        <h2>支柱三：率失真—感知权衡（Rate–Distortion–Perception）与为什么纯 L2/L1 必糊</h2>
+      </div>
+      <p class="lede">入职做 VAE 训练的第一课：为什么单靠 MSE/L1 永远训不出清晰毛孔和笔画，非得引 LPIPS 和带梯度平衡的 PatchGAN？</p>
+      
+<div class="grid g2">
+  <div class="card" style="margin:0">
+    <span class="tag t">定理 · MSE 最优解是条件均值</span>
+    <h4>“平均十种纹理 = 一团浆糊”</h4>
+    <div class="eq">
+      $$\hat{x}^*(z) = \arg\min_{\hat{x}} \mathbb{E}_{p(x|z)}\!\big[\|x - \hat{x}\|_2^2\big] = \mathbb{E}[x \mid z]$$
+    </div>
+    <p class="small">当空间压缩比达到 $f8$ 甚至 $f32$ 时，潜变量 $z$ 必然丢弃部分亚像素相位信息，即真实后验 $p(x\mid z)$ 是<b>多峰分布</b>（毛发偏左 $0.5\text{px}$ 或偏右 $0.5\text{px}$ 都对应同一个 $z$）。像素级 $L_2/L_1$ 强迫解码器输出所有可能性的算术平均/中位数，高频细节瞬间相互抵消变糊！</p>
+  </div>
+  <div class="card" style="margin:0">
+    <span class="tag c">破局 · Blau &amp; Michaeli 三角权衡</span>
+    <h4>感知特征对齐 + 自适应对抗博弈</h4>
+    <div class="eq">
+      $$\mathcal{L}_{\mathrm{rec}} = \|x - \hat{x}\|_1 + \lambda_p \|\Phi_{\mathrm{VGG}}(x) - \Phi_{\mathrm{VGG}}(\hat{x})\|_2^2$$
+      $$\lambda_{\mathrm{adv}} = \frac{\big\|\nabla_{W_{\mathrm{last}}} \mathcal{L}_{\mathrm{rec}}\big\|_2}{\big\|\nabla_{W_{\mathrm{last}}} \mathcal{L}_{\mathrm{GAN}}\big\|_2 + 10^{-4}}$$
+    </div>
+    <p class="small">LPIPS 允许亚像素相位微移而保持纹理结构一致；PatchGAN 判别器逼迫解码器<b>从多峰条件分布中挑一个锐利峰值采样</b>而非取平均；解码器最后一层卷积权重 $W_{\mathrm{last}}$ 上的<b>梯度范数比值 $\lambda_{\mathrm{adv}}$</b> 动态防止 GAN 梯度压垮像素保真度！</p>
+  </div>
+</div>
+
+    </section>
+    <section id="continuity-cfm">
+      <div class="sec-head">
+        <span class="sec-no">0.4</span>
+        <h2>支柱四：流体连续性方程、概率流 ODE 与条件流匹配等价定理（CFM Theorem）</h2>
+      </div>
+      <p class="lede">Rectified Flow 最核心的数学合法性证明：为什么每对样本各连各的交叉直线，训出来的神经网络却能走出互不交叉的平滑概率流？</p>
+      
+<div class="card">
+  <h4>1. 质量守恒连续性偏微分方程（Continuity Equation）</h4>
+  <p>把概率密度 $p_t(z)$ 想象成可压缩流体，速度场 $u_t(z)$ 推动粒子按常微分方程 $\frac{\mathrm{d}z_t}{\mathrm{d}t} = u_t(z_t)$ 运动。根据散度定理，概率总质量恒为 $1$ 当且仅当满足：</p>
+  <div class="eq">
+    $$\frac{\partial p_t(z)}{\partial t} + \nabla_z \cdot \big(p_t(z)\, u_t(z)\big) = 0$$
+  </div>
+  <h4>2. 条件流匹配梯度恒等定理（Lipman et al., ICLR 2023 / Liu et al., ICLR 2023）</h4>
+  <p>虽然单对样本 $(x_0, z_1)$ 的条件直线速度 $u_t(z \mid x_0, z_1) = z_1 - x_0$ 极其简单，但多对样本的直线会在空间中交叉！驱动整体分布演化的<b>真实边际速度场</b>其实是所有穿过点 $z$ 的直线速度的后验加权条件期望：</p>
+  <div class="eq">
+    $$u_t(z) = \mathbb{E}_{(x_0, z_1) \sim p_t(x_0, z_1 \mid z)}\big[\,z_1 - x_0\,\big]$$
+  </div>
+  <p>直接算 $u_t(z)$ 需要对全数据集积分，根本算不出来！但展开平方损失的交叉项并应用全期望公式，奇迹发生了：</p>
+  <div class="eq">
+    $$\nabla_\theta \mathbb{E}_{t, z \sim p_t}\!\Big[\|v_\theta(z, t) - u_t(z)\|_2^2\Big] \;\equiv\; \nabla_\theta \mathbb{E}_{t, x_0, z_1}\!\Big[\|v_\theta\big((1-t)x_0 + t z_1,\, t\big) - (z_1 - x_0)\|_2^2\Big]$$
+  </div>
+  <div class="note mint" style="margin-bottom:0">
+    <b>一句话顿悟：</b>因为 $L_2$ 回归损失的全局极小值天然就是条件期望 $\mathbb{E}[Y \mid X]$！你在训练时喂给模型交叉的直线目标 $z_1 - x_0$，神经网络通过最小化 MSE 自动在每个交叉路口求出了不交叉的后验平均速度场 $u_t(z)$！
+  </div>
+</div>
+
+    </section>
+    <section id="score-tweedie">
+      <div class="sec-head">
+        <span class="sec-no">0.5</span>
+        <h2>支柱五：得分函数（Score Function）、Tweedie 公式与四元参数化互换字典</h2>
+      </div>
+      <p class="lede">有的论文写 v-prediction，有的写 ε-prediction，最新的 RAE / JiT 写 x0-prediction——掌握 Tweedie 公式，三秒互相改写！</p>
+      
+<div class="card">
+  <p>对于任意线性高斯加噪通道 $z_t = \alpha_t x_0 + \sigma_t \epsilon$（$\epsilon \sim \mathcal{N}(0,I)$），边际密度对数梯度 $\nabla_{z_t}\log p_t(z_t)$ 称为<b>得分函数（Score Function）</b>。经典的 <b>Tweedie 公式</b>指出后验去噪均值直接由得分函数唯一决定：</p>
+  <div class="eq">
+    $$\mathbb{E}[x_0 \mid z_t] = \frac{z_t + \sigma_t^2 \nabla_{z_t}\log p_t(z_t)}{\alpha_t}, \qquad \nabla_{z_t}\log p_t(z_t) = -\frac{\mathbb{E}[\epsilon \mid z_t]}{\sigma_t}$$
+  </div>
+  <p>代入现代文生图统一的直线流系数 $\alpha_t = 1 - t,\; \sigma_t = t$，四个常见预测目标存在严格的一一线性双射：</p>
+  <div class="eq">
+    $$v_\theta = \epsilon_\theta - \hat{x}_0 = \frac{z_t - \hat{x}_0}{t}, \qquad \hat{x}_0 = z_t - t\,v_\theta, \qquad \epsilon_\theta = z_t + (1-t)\,v_\theta, \qquad s_\theta(z_t, t) = -\frac{z_t + (1-t)v_\theta}{t}$$
+  </div>
+</div>
+
+<div class="code-walk">
+  <div class="code-hdr">
+    <div class="code-tab-left">
+      <span class="mac-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="vscode-tab"><span class="py-ico">PY</span><span>parameterization_bridge.py · (v_θ, ε_θ, x̂_0, score) 四元零损耗互换器</span></span>
+    </div>
+    <div class="code-hdr-right">
+      <span class="lines">Lines 1–21 (读懂 DDPM / EDM / SD3 / FLUX / RAE 不同论文符号的万能翻译器)</span>
+      <button type="button" class="copy-code-btn" data-copy="# 通用线性高斯路径: z_t = α_t * x_0 + σ_t * ε, 其中 ε ~ N(0, I)
+# 在 Rectified Flow 中取最简直线系数: α_t = 1 - t, σ_t = t, α&#x27;_t = -1, σ&#x27;_t = +1
+def velocity_to_all(zt: Tensor, v_pred: Tensor, t: Tensor) -&gt; dict[str, Tensor]:
+    x0_hat = zt - t * v_pred                        # 一步直推干净潜变量 E[x_0 | z_t]
+    eps_hat = zt + (1.0 - t) * v_pred               # 等价预测的高斯噪声 ε̂
+    score_hat = -eps_hat / t.clamp_min(1e-4)        # Tweedie 得分函数 ∇_{z_t} log p_t(z_t)
+    return {&#x27;x0&#x27;: x0_hat, &#x27;eps&#x27;: eps_hat, &#x27;score&#x27;: score_hat}
+def x0_to_velocity(zt: Tensor, x0_pred: Tensor, t: Tensor) -&gt; Tensor:
+    # JiT / RAE 等直接预测干净图 x̂_0 的模型，翻成速度场仅需一行除法:
+    return (zt - x0_pred) / t.clamp_min(1e-4)">复制代码</button>
+    </div>
+  </div>
+  <div class="code-split">
+    <pre class="od-editor"><code><div class='od-line'><span class='ln'>1</span><span class='lc'><span class='od-cm'># 通用线性高斯路径: z_t = α_t * x_0 + σ_t * ε, 其中 ε ~ N(0, I)</span></span></div>
+<div class='od-line'><span class='ln'>2</span><span class='lc'><span class='od-cm'># 在 Rectified Flow 中取最简直线系数: α_t = 1 - t, σ_t = t, α&#x27;_t = -1, σ&#x27;_t = +1</span></span></div>
+<div class='od-line'><span class='ln'>3</span><span class='lc'><span class='od-kw'>def</span> <span class='od-fn'>velocity_to_all</span><span class='od-br1'>(</span>zt: <span class='od-cls'>Tensor</span>, v_pred: <span class='od-cls'>Tensor</span>, t: <span class='od-cls'>Tensor</span><span class='od-br1'>)</span> <span class='od-op'>-&gt;</span> <span class='od-cls'>dict</span><span class='od-br1'>[</span><span class='od-cls'>str</span>, <span class='od-cls'>Tensor</span><span class='od-br1'>]</span>:</span></div>
+<div class='od-line'><span class='ln'>4</span><span class='lc'>    x0_hat <span class='od-op'>=</span> zt <span class='od-op'>-</span> t <span class='od-op'>*</span> v_pred                        <span class='od-cm'># 一步直推干净潜变量 E[x_0 | z_t]</span></span></div>
+<div class='od-line'><span class='ln'>5</span><span class='lc'>    eps_hat <span class='od-op'>=</span> zt <span class='od-op'>+</span> <span class='od-br1'>(</span><span class='od-num'>1.0</span> <span class='od-op'>-</span> t<span class='od-br1'>)</span> <span class='od-op'>*</span> v_pred               <span class='od-cm'># 等价预测的高斯噪声 ε̂</span></span></div>
+<div class='od-line'><span class='ln'>6</span><span class='lc'>    score_hat <span class='od-op'>=</span> <span class='od-op'>-</span>eps_hat <span class='od-op'>/</span> t.<span class='od-fn'>clamp_min</span><span class='od-br1'>(</span><span class='od-num'>1e-4</span><span class='od-br1'>)</span>        <span class='od-cm'># Tweedie 得分函数 ∇_{z_t} log p_t(z_t)</span></span></div>
+<div class='od-line'><span class='ln'>7</span><span class='lc'>    <span class='od-kw'>return</span> <span class='od-br1'>{</span><span class='od-str'>&#x27;x0&#x27;</span>: x0_hat, <span class='od-str'>&#x27;eps&#x27;</span>: eps_hat, <span class='od-str'>&#x27;score&#x27;</span>: score_hat<span class='od-br1'>}</span></span></div>
+<div class='od-line'><span class='ln'>9</span><span class='lc'><span class='od-kw'>def</span> <span class='od-fn'>x0_to_velocity</span><span class='od-br1'>(</span>zt: <span class='od-cls'>Tensor</span>, x0_pred: <span class='od-cls'>Tensor</span>, t: <span class='od-cls'>Tensor</span><span class='od-br1'>)</span> <span class='od-op'>-&gt;</span> <span class='od-cls'>Tensor</span>:</span></div>
+<div class='od-line'><span class='ln'>10</span><span class='lc'>    <span class='od-cm'># JiT / RAE 等直接预测干净图 x̂_0 的模型，翻成速度场仅需一行除法:</span></span></div>
+<div class='od-line'><span class='ln'>11</span><span class='lc'>    <span class='od-kw'>return</span> <span class='od-br1'>(</span>zt <span class='od-op'>-</span> x0_pred<span class='od-br1'>)</span> <span class='od-op'>/</span> t.<span class='od-fn'>clamp_min</span><span class='od-br1'>(</span><span class='od-num'>1e-4</span><span class='od-br1'>)</span></span></div></code></pre>
+    <div class="ann">
+      <h4>🔍 为什么近两年又有新论文改回预测 x̂_0（x-prediction）？</h4>
+      <ul><li><b>代数完全等价，但神经网络归纳偏置不同！</b> 在高维空间（如 $d=768$ 的 RAE 或直接像素扩散 JiT）中，干净图像 $x_0$ 躺在低维光滑语义流形上，而噪声 $z_1$ 铺满整个高维各向同性球壳；让有限宽度的 MLP/DiT 直接输出流形上的 $\hat{x}_0$ 再代回第 11 行算速度，能避开高维纯噪声通道的容量浪费！</li></ul>
+    </div>
+  </div>
+</div>
+
+
+    </section>
+    <section id="highdim-spectrum">
+      <div class="sec-head">
+        <span class="sec-no">0.6</span>
+        <h2>支柱六：高维高斯薄球壳定理与自然图像 1/‖ω‖^α 功率谱（高倍 VAE 必懂！）</h2>
+      </div>
+      <p class="lede">这两条物理定律直接解释了高分辨率/高维潜空间为什么要加 Time-Shift，以及为什么高通道 VAE 混入高频噪声会害惨 DiT！</p>
+      
+<div class="grid g2">
+  <div class="card" style="margin:0">
+    <span class="tag c">高维几何 · 测度集中现象</span>
+    <h4>$d$ 维高斯不在球心，全在半径 $\sqrt{d}$ 的薄壳上！</h4>
+    <div class="eq">
+      $$z \sim \mathcal{N}(0, I_d) \implies \|z\|_2^2 \sim \chi^2(d)$$
+      $$\mathbb{E}\|z\|_2 \approx \sqrt{d}, \qquad \operatorname{Std}(\|z\|_2) \approx \frac{1}{\sqrt{2}} \approx 0.707$$
+    </div>
+    <p class="small">当单 Token 维度从 $d=16$ 升到 $d=128$（DC-AE 1.5）乃至 $d=768$（谢赛宁 RAE）时，纯噪声向量的模长膨胀为 $\sqrt{d/16}$ 倍！若不把时间表向 $t\to 1$ 推高 $\mu \approx \frac{1}{2}\ln(d/d_0)$，同等 $t=0.5$ 下信号早已被高维噪声淹没或反向失衡。</p>
+  </div>
+  <div class="card" style="margin:0">
+    <span class="tag y">频域物理 · 粗到细频谱自回归</span>
+    <h4>自然图像功率谱 $P(\omega) \propto \|\omega\|^{-\alpha}$ ($\alpha\approx 2$)</h4>
+    <div class="eq">
+      $$\operatorname{SNR}_t(\omega) = \frac{(1-t)^2 P_{z_0}(\omega)}{t^2 \cdot 1}$$
+    </div>
+    <p class="small">高斯白噪声在所有空间频率 $\omega$ 上功率平坦为 $1$，而自然图像能量集中在低频！因此随着 $t: 1 \to 0$，低频 $\operatorname{SNR}_t(\omega_{\text{low}})$ 率先突破 $1$（先定全局轮廓），高频最后浮现（后补微纹理）。<b>若高压缩 VAE 在潜空间制造出反常高频尖峰，就会彻底打乱 DiT 从粗到细的去噪秩序！</b></p>
+  </div>
+</div>
+
+    </section>
+    <section id="svd-manifold">
+      <div class="sec-head">
+        <span class="sec-no">0.7</span>
+        <h2>支柱七：SVD 奇异值谱、参与比有效秩（Effective Rank）与流形对齐核</h2>
+      </div>
+      <p class="lede">入职后做潜空间质量诊断最常用的两个定量探针：怎么一眼测出 VAE 通道有没有闲置坍缩？怎么把潜空间对齐到 DINOv2？</p>
+      
+<div class="card">
+  <div class="eq">
+    $$C = \frac{1}{N} Z^\top Z = U \operatorname{diag}(\lambda_1, \dots, \lambda_c) U^\top, \qquad r_{\mathrm{eff}}(Z) = \frac{\big(\sum_{i=1}^c \lambda_i\big)^2}{\sum_{i=1}^c \lambda_i^2} \in [1, c]$$
+  </div>
+  <ul class="small">
+    <li><b>参与比有效秩 $r_{\mathrm{eff}}$：</b>若 $c=64$ 通道 VAE 的协方差特征值全挤在前 4 个主方向上，则 $r_{\mathrm{eff}} \approx 4 \ll 64$（说明其余 60 个通道要么坍缩闲置，要么沦为无结构高频垃圾桶）；健康的语义结构化潜空间兼具平滑衰减谱与高线性可分性。</li>
+    <li><b>关系矩阵对齐（Relational / Gram Alignment）：</b>当 VAE 通道维 $c=32$ 与 DINOv2 维度 $d=1024$ 不同构时，除了用线性层投射对齐单点方向 $\cos(Wz_i, f_i)$，更稳健的几何约束是匹配<b>两两样本/图像块之间的余弦相似度矩阵</b> $\|\hat{Z}\hat{Z}^\top - \hat{F}\hat{F}^\top\|_F$（即 <code>VA-VAE</code> 的 $\mathcal{L}_{\mathrm{mdms}}$ 核心思想）！</li>
+  </ul>
+</div>
+
+<div class="sbx" id="sbx-math0">
+  <div class="sbx-hdr">
+    <div class="sbx-title"><span class="tag y">交互沙盒 00</span> 高维高斯 $\sqrt{d}$ 薄球壳 · 对角 KL 曲线 · $(v_\theta, \epsilon_\theta, \hat{x}_0, s_\theta)$ 四元互换实验台</div>
+    <span class="small muted">把抽象公式变成肌肉直觉：拖动维度 $d$、时间 $t$ 与对数方差 $\log\sigma^2$</span>
+  </div>
+  <div class="sbx-ctrl">
+    <label>潜空间单位置维度 $d$：
+      <select id="m0-dim">
+        <option value="4">d = 4 (SD1.5 / SDXL 4ch)</option>
+        <option value="16" selected>d = 16 (FLUX.1 / SD3 16ch)</option>
+        <option value="32">d = 32 (VA-VAE / FLUX.2 / SANA 32ch)</option>
+        <option value="128">d = 128 (DC-AE 1.5 f64c128)</option>
+        <option value="768">d = 768 (谢赛宁 RAE / DINOv2-B)</option>
+      </select>
+    </label>
+    <label>流匹配时刻 $t$：<input type="range" id="m0-t" min="0.05" max="0.95" step="0.05" value="0.50"> <span id="m0-t-v" class="mono">0.50</span></label>
+    <label>VAE 后验 $\log\sigma^2$：<input type="range" id="m0-lv" min="-8.0" max="2.0" step="0.5" value="-4.0"> <span id="m0-lv-v" class="mono">-4.0</span></label>
+  </div>
+  <canvas id="m0-cv" class="sbx-cv" width="920" height="275"></canvas>
+  <div class="kpi-row">
+    <div class="kpi"><div class="k">高维噪声典型半径 $\mathbb{E}\|z_1\|_2 \approx \sqrt{d}$</div><div class="v" id="m0-k-rad">-</div></div>
+    <div class="kpi"><div class="k">维度感知 Shift $\mu_d = \frac{1}{2}\ln(d/16)$</div><div class="v" id="m0-k-shift">-</div></div>
+    <div class="kpi"><div class="k">单维对角 KL ($\mu=0.2$)</div><div class="v" id="m0-k-kl">-</div></div>
+    <div class="kpi"><div class="k">Tweedie 一步去噪 $\hat{x}_0 = z_t - t v_\theta$</div><div class="v" id="m0-k-x0" style="font-size:14px">-</div></div>
+  </div>
+  <div id="m0-eq" class="eq" style="margin-bottom:0"></div>
+</div>
+<script>
+(() => {
+  const cv = document.getElementById('m0-cv'), ctx = cv.getContext('2d');
+  const elD = document.getElementById('m0-dim'), elT = document.getElementById('m0-t'), elLV = document.getElementById('m0-lv');
+  function draw(){
+    const d = +elD.value, t = +elT.value, lv = +elLV.value;
+    document.getElementById('m0-t-v').textContent = t.toFixed(2);
+    document.getElementById('m0-lv-v').textContent = lv.toFixed(1);
+
+    const rad = Math.sqrt(d);
+    const stdShell = 1 / Math.sqrt(2); // std of ||z||_2 in R^d is ~ 1/sqrt(2) = 0.707 regardless of d!
+    const muShift = 0.5 * Math.log(d / 16);
+    const tShifted = Math.exp(muShift) * t / (1 + (Math.exp(muShift) - 1) * t);
+    const muPost = 0.20, varPost = Math.exp(lv);
+    const kl = 0.5 * (muPost * muPost + varPost - 1 - lv);
+
+    // Concrete 1D scalar example: x0 = 0.80, z1 = -0.60
+    const x0 = 0.80, z1 = -0.60;
+    const zt = (1 - t) * x0 + t * z1;
+    const v = z1 - x0;           // -1.40
+    const eps = z1;              // -0.60
+    const score = -eps / t;      // -(z_t - (1-t)x0)/t^2
+    const x0Hat = zt - t * v;
+
+    document.getElementById('m0-k-rad').textContent = `${rad.toFixed(2)} ± 0.71`;
+    document.getElementById('m0-k-shift').textContent = `${muShift >= 0 ? '+' : ''}${muShift.toFixed(2)} (t→${tShifted.toFixed(2)})`;
+    document.getElementById('m0-k-kl').textContent = kl.toFixed(3) + ' nats';
+    document.getElementById('m0-k-x0').textContent = `${zt.toFixed(2)} - ${t.toFixed(2)}×(${v.toFixed(2)}) = ${x0Hat.toFixed(2)}`;
+
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    // Left panel: Chi distribution of ||z_1||_2 / sqrt(d) showing soap-bubble concentration!
+    const lx = 20, lw = 425, ly = 16, lh = 242;
+    ctx.strokeStyle = '#ddd6c8'; ctx.strokeRect(lx, ly, lw, lh);
+    ctx.fillStyle = '#231e16'; ctx.font = 'bold 12.5px "JetBrains Mono", monospace';
+    ctx.fillText(`左图: N(0, I_${d}) 范数比 ||z||/√d 分布 (d 越大球壳越薄!)`, lx + 12, ly + 22);
+
+    const axY = ly + lh - 32, axX0 = lx + 28, axW = lw - 52;
+    ctx.strokeStyle = '#231e16'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(axX0, axY); ctx.lineTo(axX0 + axW, axY); ctx.stroke();
+
+    // Plot approximate density of r_rel = ||z|| / sqrt(d), which has mean ~1 and std ~ 1/sqrt(2d)
+    const sigRel = 1 / Math.sqrt(2 * d);
+    ctx.beginPath();
+    for (let k = 0; k <= 160; k++){
+      const rRel = 2.0 * (k / 160);
+      const pdf = Math.exp(-0.5 * Math.pow((rRel - 1) / sigRel, 2));
+      const px = axX0 + (rRel / 2.0) * axW;
+      const py = axY - pdf * 165;
+      k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = '#ef6a4c'; ctx.lineWidth = 2.8; ctx.stroke();
+
+    // Reference dashed line at r_rel = 1.0 (||z|| = sqrt(d))
+    const midX = axX0 + 0.5 * axW;
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = '#231e16';
+    ctx.beginPath(); ctx.moveTo(midX, ly + 40); ctx.lineTo(midX, axY); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#231e16'; ctx.font = '11.5px "JetBrains Mono", monospace';
+    ctx.fillText('0', axX0 - 4, axY + 18);
+    ctx.fillText(`√${d} = ${rad.toFixed(1)}`, midX - 28, axY + 18);
+    ctx.fillText(`2√${d}`, axX0 + axW - 24, axY + 18);
+    ctx.fillStyle = '#756d5f';
+    ctx.fillText('原点 0 处其实几乎没有概率质量!', axX0 + 8, ly + 52);
+
+    // Right panel: Closed-form KL(N(0.2, exp(lv)) || N(0,1)) vs logvar
+    const rx = 468, rw = 432;
+    ctx.strokeStyle = '#ddd6c8'; ctx.strokeRect(rx, ly, rw, lh);
+    ctx.fillStyle = '#231e16'; ctx.font = 'bold 12.5px "JetBrains Mono", monospace';
+    ctx.fillText('右图: 对角高斯 KL 散度随 log(σ²) 变化曲线', rx + 14, ly + 22);
+
+    const rx0 = rx + 32, rwPlot = rw - 56;
+    ctx.strokeStyle = '#231e16'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(rx0, axY); ctx.lineTo(rx0 + rwPlot, axY); ctx.stroke();
+
+    ctx.beginPath();
+    for (let k = 0; k <= 160; k++){
+      const lvk = -8 + 10 * (k / 160);
+      const klk = 0.5 * (0.04 + Math.exp(lvk) - 1 - lvk);
+      const px = rx0 + (k / 160) * rwPlot;
+      const py = axY - Math.min(1.0, klk / 4.2) * 165;
+      k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = '#4a74b8'; ctx.lineWidth = 2.6; ctx.stroke();
+
+    // Current lv marker
+    const curX = rx0 + ((lv + 8) / 10) * rwPlot;
+    const curY = axY - Math.min(1.0, kl / 4.2) * 165;
+    ctx.beginPath(); ctx.arc(curX, curY, 6, 0, Math.PI * 2);
+    ctx.fillStyle = '#f4b829'; ctx.fill(); ctx.strokeStyle = '#231e16'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#231e16'; ctx.font = '11.5px "JetBrains Mono", monospace';
+    ctx.fillText('logσ²=-8 (确定性退化)', rx0, axY + 18);
+    ctx.fillText('0 (σ=1 最优谷底)', rx0 + 0.72 * rwPlot, axY + 18);
+
+    const eqBox = document.getElementById('m0-eq');
+    eqBox.innerHTML =
+      `<b>单标量实例核验（取 $x_0 = 0.80,\\; z_1 = -0.60,\\; t = ${t.toFixed(2)}$）：</b>` +
+      `当前带噪点 $z_t = (1-t)x_0 + t z_1 = ${zt.toFixed(3)}$ ｜ ` +
+      `流速度 $v = z_1 - x_0 = ${v.toFixed(2)}$ ｜ ` +
+      `噪声 $\\epsilon = z_1 = ${eps.toFixed(2)}$ ｜ ` +
+      `条件得分 $s(z_t|x_0) = -\\frac{\\epsilon}{t} = ${score.toFixed(2)}$ ｜ ` +
+      `反解速度 $v = \\frac{z_t - x_0}{t} = ${((zt - x0)/t).toFixed(2)}$`;
+    if (window.typesetMath) window.typesetMath(eqBox);
+  }
+  [elD, elT, elLV].forEach(e => e.addEventListener('input', draw));
+  draw();
+})();
+</script>
+
+    </section>
+
+      <div class="pager">
+        <a href='index.html'><span class='dir'>← 上一节</span>总控台 &amp; 3D 流匹配合成机</a>
+        <a href='m1-data-vae.html' style='text-align:right'><span class='dir'>下一节 →</span>模块 1：数据集元图、16ch VAE 与 2×2 Patchify</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="assets/katex/katex.min.js"></script>
+  <script src="assets/katex/auto-render.min.js"></script>
+  <script>
+window.typesetMath = (rootEl) => {
+  if (typeof window.renderMathInElement !== 'function') return;
+  window.renderMathInElement(rootEl || document.body, {
+    delimiters: [
+      { left: '$$', right: '$$', display: true },
+      { left: '$', right: '$', display: false }
+    ],
+    ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+    throwOnError: false
+  });
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  window.typesetMath(document.body);
+
+  // Copy code button in One Dark Pro Darker header
+  document.querySelectorAll('.copy-code-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy || '');
+        const old = btn.textContent;
+        btn.textContent = '✓ 已复制';
+        btn.style.color = '#98c379';
+        setTimeout(() => { btn.textContent = old; btn.style.color = ''; }, 1400);
+      } catch (_) {}
+    });
+  });
+
+  // Scrollspy for sticky TOC
+  const links = [...document.querySelectorAll('nav.toc ol a')];
+  const secs = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  if (secs.length) {
+    const onScroll = () => {
+      let cur = 0;
+      for (let i = 0; i < secs.length; i++) {
+        if (secs[i].getBoundingClientRect().top <= 115) cur = i;
+      }
+      links.forEach((a, i) => a.classList.toggle('on', i === cur));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+  // Persist 1-day checklist checkboxes in localStorage
+  document.querySelectorAll('input[data-check-id]').forEach(cb => {
+    const key = 't2i_1day_' + cb.dataset.checkId;
+    cb.checked = localStorage.getItem(key) === '1';
+    if (cb.closest('.sched-item')) cb.closest('.sched-item').classList.toggle('done', cb.checked);
+    cb.addEventListener('change', () => {
+      localStorage.setItem(key, cb.checked ? '1' : '0');
+      if (cb.closest('.sched-item')) cb.closest('.sched-item').classList.toggle('done', cb.checked);
+      updateProgressBanner();
+    });
+  });
+  function updateProgressBanner(){
+    const el = document.getElementById('day-prog-txt');
+    if (!el) return;
+    const keys = ['m0','m_math','m1','m2','m3','m4','m5','m6','m7'];
+    const done = keys.filter(k => localStorage.getItem('t2i_1day_' + k) === '1').length;
+    el.textContent = `今日通关进度：${done} / ${keys.length}`;
+  }
+  updateProgressBanner();
+});
+</script>
+</body>
+</html>

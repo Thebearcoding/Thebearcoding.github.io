@@ -4,13 +4,191 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>模块 6：2025–2026 前沿文生图技术报告全景横评与一日通关 12 问 · athebear</title>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
   <style>
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+}
+
+/* VS Code One Dark Pro Darker Code Walkthrough Card */
+.code-walk {
+  border: 1.5px solid #181a1f;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 4px 4px 0 var(--ink);
+  margin: 18px 0;
+  background: var(--paper);
+}
+.code-hdr {
+  background: #1e2227;
+  color: #9da5b4;
+  padding: 0 14px 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #181a1f;
+  font-family: "JetBrains Mono", var(--mono);
+  font-size: 12.2px;
+}
+.code-tab-left {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.mac-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 10px 14px;
+  background: #181a1f;
+  border-right: 1px solid #14161a;
+}
+.mac-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.mac-dots i:nth-child(1) { background: #ff5f56; }
+.mac-dots i:nth-child(2) { background: #ffbd2e; }
+.mac-dots i:nth-child(3) { background: #27c93f; }
+.vscode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 15px;
+  background: #23272e;
+  color: #dcdcdc;
+  border-top: 2px solid #528bff;
+  border-right: 1px solid #181a1f;
+  font-weight: 600;
+  word-break: break-all;
+}
+.vscode-tab .py-ico {
+  color: #61afef;
+  font-weight: 800;
+  font-size: 11px;
+  background: rgba(97, 175, 239, 0.14);
+  border: 1px solid rgba(97, 175, 239, 0.35);
+  border-radius: 4px;
+  padding: 0 5px;
+}
+.code-hdr-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  margin-left: auto;
+}
+.code-hdr .lines {
+  color: #7f848e;
+  font-size: 11.5px;
+}
+.copy-code-btn {
+  font-family: "JetBrains Mono", var(--mono);
+  font-size: 11.5px;
+  color: #abb2bf;
+  background: #2c313c;
+  border: 1px solid #3e4452;
+  border-radius: 6px;
+  padding: 2px 9px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.copy-code-btn:hover {
+  background: #3e4452;
+  color: #ffffff;
+}
+.code-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.code-split pre.od-editor {
+  margin: 0;
+  padding: 12px 0;
+  background: #23272e;
+  color: #abb2bf;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13.8px;
+  line-height: 1.68;
+  overflow-x: auto;
+  border-bottom: 1.5px solid var(--ink);
+  tab-size: 4;
+  -webkit-font-smoothing: antialiased;
+}
+.od-line {
+  display: flex;
+  padding: 0 18px 0 0;
+  min-width: max-content;
+}
+.od-line:hover {
+  background: #2c313c;
+}
+.od-line:hover .ln {
+  color: #abb2bf;
+}
+.ln {
+  color: #495162;
+  user-select: none;
+  display: inline-block;
+  width: 48px;
+  flex-shrink: 0;
+  text-align: right;
+  padding-right: 14px;
+  margin-right: 6px;
+  font-size: 12.2px;
+  border-right: 1px solid #2c313a;
+}
+.lc {
+  white-space: pre;
+}
+
+/* Exact One Dark Pro Darker Token Colors */
+.od-kw   { color: #c678dd; font-weight: 500; }          /* purple: def, class, return, if, for... */
+.od-fn   { color: #61afef; }                            /* blue: function & method names/calls */
+.od-cls  { color: #e5c07b; }                            /* warm gold: classes & type hints */
+.od-self { color: #e5c07b; font-style: italic; }        /* self / cls */
+.od-str  { color: #98c379; }                            /* green: strings */
+.od-num  { color: #d19a66; }                            /* orange: numbers, True/False/None */
+.od-arg  { color: #d19a66; font-style: italic; }        /* orange: keyword parameter names */
+.od-prop { color: #e06c75; }                            /* red: object attributes .weight / .scale_factor */
+.od-dec  { color: #61afef; font-style: italic; }        /* decorator @torch.no_grad */
+.od-op   { color: #56b6c2; }                            /* cyan: operators +, -, *, ->, == */
+.od-cm   { color: #7f848e; font-style: italic; }        /* slate grey italic: comments */
+.od-br1  { color: #d19a66; }                            /* rainbow bracket depth 1 */
+.od-br2  { color: #c678dd; }                            /* rainbow bracket depth 2 */
+.od-br3  { color: #56b6c2; }                            /* rainbow bracket depth 3 */
+
+.code-split .ann {
+  padding: 15px 20px;
+  font-size: 14.6px;
+  background: var(--paper);
+}
+.code-split .ann h4 {
+  margin: 0 0 9px;
+  font-size: 15.2px;
+}
+.code-split .ann ul {
+  margin: 0;
+  padding-left: 1.25em;
+}
+.code-split .ann li {
+  margin: 0.42em 0;
+}
+
 :root{
   --bg:#f2efe7; --paper:#fbf9f3; --ink:#231e16; --mute:#756d5f; --line:#ddd6c8;
   --mus:#f4b829; --tom:#ef6a4c; --mint:#93d3b0; --cob:#76a0e2; --blu:#f3a6bb;
-  --code-bg:#1e2220; --code-fg:#f3efe4;
+  --code-bg:#23272e; --code-fg:#abb2bf;
   --sans:"PingFang SC","Noto Sans SC","Hiragino Sans GB",-apple-system,BlinkMacSystemFont,sans-serif;
-  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
@@ -75,23 +253,14 @@ h4{font-size:15.8px;margin:14px 0 6px}
 .note.mint{border-left-color:var(--mint);background:rgba(147,211,176,.22)}
 .note.warn{border-left-color:var(--tom);background:rgba(239,106,76,.13)}
 .note.cob{border-left-color:var(--cob);background:rgba(118,160,226,.15)}
-.eq{font-family:var(--mono);font-size:14.2px;background:#f5f1e4;border:1.5px dashed var(--ink);border-radius:9px;padding:11px 15px;margin:11px 0;overflow-x:auto;line-height:1.85}
+.eq{font-family:var(--sans);font-size:15px;background:#f8f4e8;border:1.5px solid var(--ink);border-left:5px solid var(--mus);border-radius:10px;padding:13px 18px;margin:12px 0;overflow-x:auto;line-height:1.9}
+.eq .katex-display{margin:.35em 0 !important}
+.katex{font-size:1.05em !important}
 .hl{background:linear-gradient(transparent 58%,rgba(244,184,41,.52) 58%);padding:0 2px}
 .muted{color:var(--mute)} .small{font-size:13.8px}
-
-/* Annotated Source Code Block */
-.code-walk{border:1.5px solid var(--ink);border-radius:12px;overflow:hidden;box-shadow:3px 3px 0 var(--ink);margin:16px 0;background:var(--paper)}
-.code-hdr{background:var(--ink);color:var(--bg);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:12.5px}
-.code-hdr .path{color:var(--mus);font-weight:700}
-.code-hdr .lines{color:#cfc8b8;font-size:11.8px}
-.code-split{display:grid;grid-template-columns:minmax(0,1fr)}
-.code-split pre{margin:0;padding:14px 18px;background:var(--code-bg);color:var(--code-fg);font:13px/1.66 var(--mono);overflow-x:auto;border-bottom:1.5px solid var(--ink)}
-.code-split .ann{padding:14px 18px;font-size:14.5px;background:var(--paper)}
-.code-split .ann h4{margin:0 0 8px;font-size:14.8px;font-family:var(--mono)}
-.code-split .ann ul{margin:0;padding-left:1.2em}
-.code-split .ann li{margin:.35em 0}
-.ln{color:#7c827d;user-select:none;display:inline-block;width:32px;text-align:right;margin-right:10px;font-size:11.5px}
-.kw{color:#ff9e7d;font-weight:600} .cm{color:#8fa194;font-style:italic} .fn{color:#8ad4ff} .st{color:#b5e8a4} .nu{color:#f7cb66}
+a.pill.special{background:#ef6a4c;color:#fff}
+a.pill.special:hover{background:#d95538;color:#fff}
+a.pill.special.active{background:var(--ink);color:var(--mus)}
 
 /* Tables */
 .tblwrap{border:1.5px solid var(--ink);border-radius:12px;overflow-x:auto;box-shadow:3px 3px 0 var(--ink);margin:14px 0;background:var(--paper)}
@@ -159,16 +328,18 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
     <div class="topbar-in">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <a class="pill" href="https://athebear.com/teaching/" style="background:#ebe5d6">← 教学主页</a>
-        <b>文生图一日速通 (Flow × MMDiT)</b>
+        <b>文生图一日速通 (Flow × MMDiT × 高倍VAE对齐)</b>
       </div>
       <div class="nav-pills">
         <a class='pill home' href='index.html'>总控台 &amp; 3D 机器</a>
+      <a class='pill' href='m0-math-foundations.html'>M0 必会数理地基</a>
       <a class='pill' href='m1-data-vae.html'>M1 数据·VAE·切块</a>
       <a class='pill' href='m2-ddpm-rf.html'>M2 流匹配·TimeShift</a>
       <a class='pill' href='m3-minrf.html'>M3 minRF 源码</a>
       <a class='pill' href='m4-flux-mmdit.html'>M4 FLUX·MMDiT</a>
       <a class='pill' href='m5-cfg-distill-kontext.html'>M5 CFG·蒸馏·Kontext</a>
       <a class='pill active' href='m6-frontier-2026.html'>M6 2026前沿·自测</a>
+      <a class='pill special' href='m7-vae-dit-special.html'>🔥 M7 高倍VAE·DiT对齐</a>
       </div>
     </div>
   </header>
@@ -181,14 +352,16 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
         <li><a href='#mastery-quiz'><span class='n'>6.2</span>一日速通终极检验</a></li>
       </ol>
       <div class="mod-box">
-        <div class="mt">全天模块切换</div>
+        <div class="mt">全站模块直达</div>
         <a class='' href='index.html'>• 总控台 &amp; 3D 机器</a>
+        <a class='' href='m0-math-foundations.html'>• M0 必会数理地基</a>
         <a class='' href='m1-data-vae.html'>• M1 数据·VAE·切块</a>
         <a class='' href='m2-ddpm-rf.html'>• M2 流匹配·TimeShift</a>
         <a class='' href='m3-minrf.html'>• M3 minRF 源码</a>
         <a class='' href='m4-flux-mmdit.html'>• M4 FLUX·MMDiT</a>
         <a class='' href='m5-cfg-distill-kontext.html'>• M5 CFG·蒸馏·Kontext</a>
         <a class='cur' href='m6-frontier-2026.html'>• M6 2026前沿·自测</a>
+        <a class='' href='m7-vae-dit-special.html'>• 🔥 M7 高倍VAE·DiT对齐</a>
       </div>
     </nav>
 
@@ -329,8 +502,8 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
         <h2>一日速通终极检验：12 道源码级高频深挖自测卡（先自己默答，再点开核对）</h2>
       </div>
       <p class="lede">如果你能不看笔记流畅讲清下面这 12 个问题，无论是自己魔改文生图训练仓库、读最新顶会报告，还是参加多模态生成算法面试，都已经稳稳过关！</p>
-      <details class='qa'><summary><span>Q1. 为什么现代文生图普遍从 DDPM 转向了 Rectified Flow（流匹配）？代码层面训练损失改了什么？</span></summary><div class='ans'>DDPM 采用方差保持曲线 <code>x_t = √ᾱ_t x_0 + √(1-ᾱ_t)ε</code>，轨迹弯曲导致大步长欧拉采样截断误差大，且常存在 <code>t=1</code> 信噪比不为零的问题。Rectified Flow 直接取直线插值 <code>z_t = (1-t)x_0 + t·z_1</code>（<code>minRF/rf.py:L21</code>），对 <code>t</code> 求导得到恒定速度目标 <code>v = z_1 - x_0</code>，损失就是 <code>‖(z_1 - x_0) - v_θ(z_t, t, c)‖²</code>。因为轨迹被拉直，一阶欧拉积分 <code>z ← z - dt·v_θ</code> 在 4～20 步内即可高质量成图。</div></details>
-<details class='qa'><summary><span>Q2. SD3 与 FLUX 为什么把 VAE 潜通道数从 4 通道扩到了 16 通道，却又在进 Transformer 前做 2×2 Patchify？</span></summary><div class='ans'>8× 空间降采样把 <code>8×8×3 = 192</code> 个像素值压成潜向量：4 通道压缩比高达 48:1，高频小字与手指细节在 VAE 阶段就已永久丢失（信息瓶颈）；扩到 16 通道后压缩比降至 12:1，重建锐度大幅跃升。而 <code>2×2 Patchify</code>（<code>rearrange ph=2 pw=2</code>）不丢信息，只是把相邻 <code>2×2</code> 潜像素无损折叠进通道维变成 <code>64</code> 维，让序列长度缩短 4 倍，使自注意力计算量下降 <b>16 倍</b>！</div></details>
+      <details class='qa'><summary><span>Q1. 为什么现代文生图普遍从 DDPM 转向了 Rectified Flow（流匹配）？代码层面训练损失改了什么？</span></summary><div class='ans'>DDPM 采用方差保持曲线 $x_t = \sqrt{\bar{\alpha}_t}\,x_0 + \sqrt{1-\bar{\alpha}_t}\,\epsilon$，轨迹弯曲导致大步长欧拉采样截断误差大，且常存在 $t=1$ 信噪比不为零的问题。Rectified Flow 直接取直线插值 $z_t = (1-t)x_0 + t z_1$（<code>minRF/rf.py:L21</code>），对 $t$ 求导得到恒定速度目标 $v = z_1 - x_0$，损失就是 $\|(z_1 - x_0) - v_\theta(z_t, t, c)\|_2^2$。因为轨迹被拉直，一阶欧拉积分 $z \leftarrow z - \Delta t\cdot v_\theta$ 在 $4\sim 20$ 步内即可高质量成图。</div></details>
+<details class='qa'><summary><span>Q2. SD3 与 FLUX 为什么把 VAE 潜通道数从 4 通道扩到了 16 通道，却又在进 Transformer 前做 2×2 Patchify？</span></summary><div class='ans'>8× 空间降采样把 $8\times 8\times 3 = 192$ 个像素值压成潜向量：4 通道压缩比高达 $48:1$，高频小字与手指细节在 VAE 阶段就已永久丢失（信息瓶颈）；扩到 16 通道后压缩比降至 $12:1$，重建锐度大幅跃升。而 $2\times 2$ Patchify（<code>rearrange ph=2 pw=2</code>）不丢信息，只是把相邻 $2\times 2$ 潜像素无损折叠进通道维变成 $64$ 维，让序列长度缩短 4 倍，使 $\mathcal{O}(N^2)$ 自注意力计算量下降 <b>16 倍</b>！</div></details>
 <details class='qa'><summary><span>Q3. 训练时为什么要用 Logit-Normal 分布抽时间步 t，推理时高分辨率为什么要加 time_shift？</span></summary><div class='ans'>训练期：<code>t→0</code>（几乎全清）和 <code>t→1</code>（几乎纯噪）梯度信息量低，<code>t = sigmoid(randn())</code> 把训练算力集中在决定构图与语义绑定的 <code>t≈0.5</code> 中段。推理期：同样比例的像素独立噪声在更高分辨率下经邻域平均后更容易被看穿（等效信噪比更高），所以 <code>flux/sampling.py:time_shift</code> 按图像 Token 数把时间刻度往 <code>t→1</code> 高噪端推，保证大图先把全局构图定稳。</div></details>
 <details class='qa'><summary><span>Q4. 传统 U-Net Cross-Attention 与 MMDiT（DoubleStreamBlock）的本质区别是什么？</span></summary><div class='ans'>U-Net 只有图像 Query 去查冻结的文本 Key/Value（单向注意力），文本表征不随扩散层演化，多主体属性绑定易串色。MMDiT 为文本与图像配置各自独立的 LayerNorm、QKV 投影和 MLP（适应不同模态统计分布），但在计算注意力时执行 <code>cat([txt_q, img_q])</code> 做四象限全双向联合注意力，文本和图像在每一层相互读写对齐。</div></details>
 <details class='qa'><summary><span>Q5. FLUX 为什么采用「19 层双流 + 38 层单流」，单流块又是如何做算子融合提速的？</span></summary><div class='ans'>前 19 层双流块已经把 4096 维 T5 语义与 64 维潜变量对齐到统一的 3072 维表征空间，后 38 层合并权重（<code>SingleStreamBlock</code>）可节省近一半参数从而把深度堆到 57 层。单流块内用 <code>self.linear1 (3072 → 3×3072 + 4×3072)</code> 一次大矩阵乘同时算出 QKV 和 MLP 升维输入，注意力与 GELU 分支并行算完再经 <code>linear2</code> 合流。</div></details>
@@ -345,13 +518,42 @@ details.qa .ans{margin-top:10px;padding-top:10px;border-top:1px dashed var(--lin
 
       <div class="pager">
         <a href='m5-cfg-distill-kontext.html'><span class='dir'>← 上一节</span>模块 5：CFG、蒸馏、LoRA 与 FLUX Kontext</a>
-        <a href='index.html' style='text-align:right'><span class='dir'>下一节 →</span>回到总控台：勾选通关清单 &amp; 再玩一遍 3D 合成机</a>
+        <a href='m7-vae-dit-special.html' style='text-align:right'><span class='dir'>下一节 →</span>🔥 特辑 M7：高压缩比 VAE 训练与 VAE–DiT 联合对齐全解</a>
       </div>
     </main>
   </div>
 
+  <script src="assets/katex/katex.min.js"></script>
+  <script src="assets/katex/auto-render.min.js"></script>
   <script>
+window.typesetMath = (rootEl) => {
+  if (typeof window.renderMathInElement !== 'function') return;
+  window.renderMathInElement(rootEl || document.body, {
+    delimiters: [
+      { left: '$$', right: '$$', display: true },
+      { left: '$', right: '$', display: false }
+    ],
+    ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+    throwOnError: false
+  });
+};
+
 document.addEventListener('DOMContentLoaded', () => {
+  window.typesetMath(document.body);
+
+  // Copy code button in One Dark Pro Darker header
+  document.querySelectorAll('.copy-code-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy || '');
+        const old = btn.textContent;
+        btn.textContent = '✓ 已复制';
+        btn.style.color = '#98c379';
+        setTimeout(() => { btn.textContent = old; btn.style.color = ''; }, 1400);
+      } catch (_) {}
+    });
+  });
+
   // Scrollspy for sticky TOC
   const links = [...document.querySelectorAll('nav.toc ol a')];
   const secs = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
@@ -380,7 +582,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateProgressBanner(){
     const el = document.getElementById('day-prog-txt');
     if (!el) return;
-    const keys = ['m0','m1','m2','m3','m4','m5','m6'];
+    const keys = ['m0','m_math','m1','m2','m3','m4','m5','m6','m7'];
     const done = keys.filter(k => localStorage.getItem('t2i_1day_' + k) === '1').length;
     el.textContent = `今日通关进度：${done} / ${keys.length}`;
   }
